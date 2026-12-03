@@ -583,8 +583,9 @@ export class SurgeryForm implements HasUnsavedChanges {
     }
 
     this.registry.saveSurgery(this.id() ?? null, payload).subscribe({
+      // `saving` stays on until the form has gone: the list can take a moment
+      // to load, and a second tap on Save meanwhile would add the row twice.
       next: () => {
-        this.saving.set(false);
         this.snackBar.open(
           this.isEdit()
             ? this.i18n.instant('surgeryForm.saved')
