@@ -1234,8 +1234,10 @@ describeIfWritable('inventory flows (e2e)', () => {
     expect(ids(await list({ filter: 'expiry' }))).toEqual([expiring.id]);
 
     // Sizes are found however they are typed, and listed in numeric order.
+    // The size goes first: a run id ending in a digit and an «x» («…t0x»)
+    // would otherwise be read as a size with the 5 after it, and match nothing.
     const all = await list({});
-    expect(ids(await list({ q: `${runId} 5*12` }))).toEqual([expiring.id]);
+    expect(ids(await list({ q: `5*12 ${runId}` }))).toEqual([expiring.id]);
     const specs = all.map((i) => (i as unknown as { spec: string }).spec);
     expect(specs.indexOf('5x8')).toBeLessThan(specs.indexOf('5x10'));
 

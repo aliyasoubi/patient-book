@@ -465,7 +465,14 @@ export class LabBoard {
           onCancel?.();
           return;
         }
-        this.run(c, this.labs.book(c.id, date), 'labs.bookedDone');
+        // A changed day is taken back to the day before, not cancelled.
+        const before = c.stage === 'booked' ? c.appointmentAt : null;
+        this.run(
+          c,
+          this.labs.book(c.id, date),
+          'labs.bookedDone',
+          before ? (moved) => this.labs.book(moved.id, before, moved.version) : undefined,
+        );
       });
   }
 
@@ -513,9 +520,9 @@ export class LabBoard {
     });
   }
 
-  protected undo(c: LabCase): void {
+  protected undo(c: LabCase, request = this.labs.undo(c.id, c.version)): void {
     this.busy.set(c.id);
-    this.labs.undo(c.id, c.version).subscribe({
+    request.subscribe({
       next: () => {
         this.busy.set(null);
         this.snackBar.open(this.i18n.instant('labs.undone'), this.i18n.instant('action.dismiss'));
@@ -592,8 +599,14 @@ export class LabBoard {
   /**
    * Run a move, then offer to take it back: the wrong button is the commonest
    * mistake on a board, and an undo right there beats a confirmation before.
+   * `takeBack` is how, when the case's own undo is not the way.
    */
-  private run(c: LabCase, request: Observable<LabCase>, message: string): void {
+  private run(
+    c: LabCase,
+    request: Observable<LabCase>,
+    message: string,
+    takeBack?: (moved: LabCase) => Observable<LabCase>,
+  ): void {
     this.busy.set(c.id);
     request.subscribe({
       next: (moved) => {
@@ -603,7 +616,7 @@ export class LabBoard {
           this.i18n.instant('labs.undo'),
           { duration: 8000 },
         );
-        ref.onAction().subscribe(() => this.undo(moved));
+        ref.onAction().subscribe(() => this.undo(moved, takeBack?.(moved)));
         this.reload();
       },
       error: (error: unknown) => this.writeFailed(error),

@@ -485,6 +485,55 @@ describeIfWritable('lab flows (e2e)', () => {
       expect(sent).toMatchObject({ stage: 'at_lab', appointmentAt: null });
     });
 
+    it('takes a changed day back to the day before, never over a newer booking', async () => {
+      const back = await received(`آزمون برگرداندن تغییر نوبت ${runId}`);
+      await book(back.id, daysAgo(-2)).expect(200);
+      const changed = (await book(back.id, daysAgo(-6)).expect(200))
+        .body as LabCaseBody;
+      const bookFrom = (date: string, version: number) =>
+        asStaff(http().post(`/api/lab-cases/${back.id}/book`)).send({
+          date,
+          expectedVersion: version,
+        });
+
+      // The undo books the day before again, from the version it was offered on.
+      const restored = (
+        await bookFrom(daysAgo(-2), changed.version).expect(200)
+      ).body as LabCaseBody;
+      expect(restored).toMatchObject({
+        stage: 'booked',
+        appointmentAt: daysAgo(-2),
+      });
+
+      // Offered on a card from before that, it is stale: the newer day stands.
+      const stale = await bookFrom(daysAgo(-6), changed.version).expect(409);
+      expect((stale.body as { code: string }).code).toBe(
+        ErrorCode.LabCaseModified,
+      );
+    });
+
+    it('books the day again when work sent back from a booking is undone', async () => {
+      const back = await received(`آزمون برگرداندن ارسال ${runId}`);
+      await book(back.id, daysAgo(-4)).expect(200);
+      const sent = (
+        await asStaff(http().post(`/api/lab-cases/${back.id}/send`))
+          .send({ kind: 'correction', waitDays: 3 })
+          .expect(200)
+      ).body as LabCaseBody;
+      expect(sent).toMatchObject({ stage: 'at_lab', appointmentAt: null });
+
+      const unsent = (
+        await asStaff(http().post(`/api/lab-cases/${back.id}/undo`))
+          .send({ expectedVersion: sent.version })
+          .expect(200)
+      ).body as LabCaseBody;
+      expect(unsent).toMatchObject({
+        stage: 'booked',
+        appointmentAt: daysAgo(-4),
+      });
+      expect(unsent.trips).toHaveLength(1);
+    });
+
     it('delivers straight from a booking, and an undone delivery returns to it', async () => {
       const back = await received(`آزمون تحویل نوبت ${runId}`);
       await book(back.id, daysAgo(-1)).expect(200);
