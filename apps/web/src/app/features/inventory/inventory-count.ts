@@ -193,9 +193,11 @@ export class InventoryCount implements HasUnsavedChanges {
         }
         this.items.set(items);
         this.loading.set(false);
+        this.saving.set(false);
       },
       error: () => {
         this.loading.set(false);
+        this.saving.set(false);
         this.failed.set(true);
       },
     });
@@ -223,8 +225,10 @@ export class InventoryCount implements HasUnsavedChanges {
     if (!lines.length) return;
     this.saving.set(true);
     this.inventory.count(lines).subscribe({
+      // `saving` stays on until the shelf has reloaded (`load` clears it): a
+      // second tap meanwhile would send the same sheet again, change nothing,
+      // and replace this message with one that says nothing was counted.
       next: ({ counted, minimums }) => {
-        this.saving.set(false);
         this.snackBar.open(
           this.i18n.instant('inventoryCount.saved', {
             counted: formatPersianCount(counted),
