@@ -468,8 +468,9 @@ export class PatientForm implements HasUnsavedChanges {
         : this.service.create(payload);
 
     request.subscribe({
+      // `saving` stays on until the form has gone: a second tap on Save while
+      // the record page loads would send it again, and fail as a clash.
       next: (patient) => {
-        this.saving.set(false);
         this.snackBar.open(
           this.isEdit()
             ? this.i18n.instant('patientForm.saved')
