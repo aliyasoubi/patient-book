@@ -271,6 +271,16 @@ export class BookLabCaseDto {
   @Validate(IsJalaliDateConstraint)
   @IsString()
   date!: string;
+
+  /**
+   * Sent by an undo of a changed day, which books the old day again: refused
+   * if the case has moved since, so it cannot overwrite a newer booking.
+   */
+  @ApiPropertyOptional()
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  expectedVersion?: number;
 }
 
 /** Back from the lab, and whether the implant parts came back with the work. */
