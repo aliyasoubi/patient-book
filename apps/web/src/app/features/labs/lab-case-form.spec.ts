@@ -165,6 +165,15 @@ describe('LabCaseForm patient link', () => {
     );
   });
 
+  it('opens the case once, however often Save is pressed before the form has gone', async () => {
+    const { labs, pick, save } = open();
+    await pick(first);
+    save();
+    save();
+
+    expect(labs.create).toHaveBeenCalledTimes(1);
+  });
+
   it('saves the patient picked last', async () => {
     const { labs, pick, save, linkedText } = open();
     await pick(first);
