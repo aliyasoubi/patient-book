@@ -26,6 +26,10 @@ const PERMISSIONS = {
    * roles, since those prices are the stock's.
    */
   editTariffs: ['admin', 'dentist', 'receptionist'],
+  /** What goes on a ready-made prescription: the dentist's, like the clinical notes. */
+  editPrescriptions: ['admin', 'dentist'],
+  /** Printing one for a patient: front-desk work too. */
+  printPrescriptions: ['admin', 'dentist', 'receptionist'],
   manageUsers: ['admin'],
   viewHistory: ['admin', 'dentist'],
 } as const satisfies Record<string, readonly UserRole[]>;

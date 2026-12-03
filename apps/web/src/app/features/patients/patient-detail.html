@@ -49,6 +49,16 @@
               {{ 'common.call' | translate }}
             </pb-button>
           }
+          @if (auth.can('printPrescriptions') && !p.isArchived) {
+            <pb-button
+              variant="stroked"
+              icon="medication"
+              [collapseBelow]="460"
+              (click)="prescribe()"
+            >
+              {{ 'patientDetail.prescribe' | translate }}
+            </pb-button>
+          }
           @if (auth.can('editPatients') && !p.isArchived) {
             <pb-button
               variant="stroked"
@@ -208,9 +218,39 @@
             </pb-surface>
           }
 
-          @if (!personalRows().length && !contactRows().length && !p.notes && !purchases().length) {
+          @if (
+            !personalRows().length &&
+            !contactRows().length &&
+            !p.notes &&
+            !purchases().length &&
+            !prescriptions().length
+          ) {
             <pb-surface>
               <p class="card__empty">{{ 'patientDetail.noAdditionalInfo' | translate }}</p>
+            </pb-surface>
+          }
+
+          @if (prescriptions().length) {
+            <pb-surface [title]="'patientDetail.prescriptions' | translate" icon="medication">
+              <ul class="registry">
+                @for (rx of prescriptions(); track rx.id) {
+                  <li>
+                    <mat-icon aria-hidden="true">medication</mat-icon>
+                    <span class="registry__lab">
+                      <span dir="auto">{{ rx.title }}</span>
+                      <small>{{ stamp(rx.issuedAt) }}</small>
+                    </span>
+                    @if (auth.can('printPrescriptions')) {
+                      <pb-icon-button
+                        icon="print"
+                        [ariaLabel]="'patientDetail.reprintAria' | translate: { name: rx.title }"
+                        [tooltip]="'patientDetail.reprint' | translate"
+                        (click)="printPrescription(rx)"
+                      />
+                    }
+                  </li>
+                }
+              </ul>
             </pb-surface>
           }
 

@@ -327,6 +327,35 @@ export interface InventoryItem {
  * `price` to `maxPrice`. Items sold to patients are not here — their price is
  * the inventory item's `salePrice`.
  */
+/**
+ * One drug on a prescription: the drug with its form and strength in Latin
+ * («Cap. Amoxicillin 500mg»), how many («20», printed «#20»), and how to
+ * take it in Persian.
+ */
+export interface PrescriptionLine {
+  drug: string;
+  quantity: string | null;
+  instruction: string | null;
+}
+
+/** A ready-made prescription the clinic prints again and again. */
+export interface PrescriptionTemplate {
+  id: string;
+  title: string;
+  lines: PrescriptionLine[];
+  /** Sent back on an edit. */
+  version: number;
+}
+
+/** A prescription printed for a patient, as it was printed. */
+export interface PatientPrescription {
+  id: string;
+  title: string;
+  lines: PrescriptionLine[];
+  /** The day on the paper (ISO). */
+  issuedAt: string;
+}
+
 export interface Tariff {
   id: string;
   /** The heading it is listed under: «عمومی», «ایمپلنت». */

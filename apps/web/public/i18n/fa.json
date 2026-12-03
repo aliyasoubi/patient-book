@@ -32,7 +32,8 @@
     "inventoryCount": "شمارش انبار — Dentixo",
     "inventoryOrder": "لیست سفارش — Dentixo",
     "stats": "آمار — Dentixo",
-    "tariffs": "تعرفه‌ها — Dentixo"
+    "tariffs": "تعرفه‌ها — Dentixo",
+    "prescriptions": "نسخه‌ها — Dentixo"
   },
   "common": {
     "back": "بازگشت",
@@ -75,7 +76,8 @@
     "labs": "لابراتوار",
     "inventory": "انبار",
     "stats": "آمار",
-    "tariffs": "تعرفه‌ها"
+    "tariffs": "تعرفه‌ها",
+    "prescriptions": "نسخه‌ها"
   },
   "dashboard": {
     "subtitle": "آنچه امروز به رسیدگی نیاز دارد",
@@ -679,6 +681,55 @@
     "discard": "دورریز",
     "count": "شمارش"
   },
+  "prescriptions": {
+    "title": "نسخه‌ها",
+    "subtitle": "نسخه‌های آماده‌ای که از پرونده بیمار چاپ می‌شوند.",
+    "newTemplate": "نسخه جدید",
+    "editOne": "ویرایش {{name}}",
+    "loadFailed": "نسخه‌ها بارگذاری نشد.",
+    "emptyTitle": "هنوز نسخه آماده‌ای نیست",
+    "emptyHint": "با «نسخه جدید» اولین نسخه آماده را ثبت کنید.",
+    "emptyHintViewer": "نسخه‌های آماده را دندانپزشک اینجا ثبت می‌کند.",
+    "added": "نسخه افزوده شد.",
+    "saved": "نسخه ذخیره شد.",
+    "deleteTitle": "حذف نسخه",
+    "deleteMessage": "نسخه «{{name}}» از نسخه‌های آماده حذف می‌شود. نسخه‌هایی که برای بیماران چاپ شده در پرونده‌شان می‌ماند.",
+    "deleteConfirm": "حذف کن",
+    "deleted": "نسخه حذف شد."
+  },
+  "prescriptionForm": {
+    "createTitle": "نسخه جدید",
+    "editTitle": "ویرایش نسخه",
+    "title": "نام نسخه",
+    "titleHint": "همان نامی که هنگام چاپ انتخاب می‌شود، مثل «درمان ریشه».",
+    "save": "ذخیره",
+    "delete": "حذف نسخه"
+  },
+  "prescriptionLines": {
+    "aria": "داروهای نسخه",
+    "drug": "دارو",
+    "quantity": "تعداد",
+    "instruction": "دستور مصرف",
+    "add": "افزودن دارو",
+    "moveUp": "بالا بردن داروی {{n}}",
+    "moveUpShort": "بالاتر",
+    "remove": "حذف داروی {{n}}",
+    "removeShort": "حذف"
+  },
+  "prescriptionPrint": {
+    "title": "چاپ نسخه",
+    "chooseAria": "نسخه‌های آماده",
+    "choose": "نسخه را انتخاب کنید.",
+    "editHint": "تغییر داروها فقط روی همین نسخه اثر دارد و نسخه آماده دست نمی‌خورد.",
+    "none": "هنوز نسخه آماده‌ای ثبت نشده است؛ دندانپزشک آن‌ها را در صفحه «نسخه‌ها» ثبت می‌کند.",
+    "loadFailed": "نسخه‌های آماده بارگذاری نشد.",
+    "print": "چاپ"
+  },
+  "prescriptionSheet": {
+    "patient": "نام بیمار",
+    "date": "تاریخ",
+    "rx": "Rx"
+  },
   "tariffs": {
     "title": "تعرفه‌ها",
     "subtitle": "قیمت خدمات مطب و کالاهایی که به بیمار فروخته می‌شود، به ریال.",
@@ -879,6 +930,10 @@
     "labWorkFailed": "کارهای لابراتوار بارگذاری نشد.",
     "noLabWork": "کاری برای این بیمار به لابراتوار ارسال نشده است.",
     "purchases": "خریدها",
+    "prescribe": "نسخه",
+    "prescriptions": "نسخه‌های چاپ‌شده",
+    "reprint": "چاپ دوباره",
+    "reprintAria": "چاپ دوباره نسخه {{name}}",
     "sendToLab": "ارسال به لابراتوار",
     "followUpsTab": "پیگیری‌ها",
     "followUps": "پیگیری‌های بعد از جراحی",
@@ -1162,7 +1217,10 @@
     "tariffNotFound": "این تعرفه دیگر وجود ندارد.",
     "tariffModified": "این تعرفه هم‌زمان توسط کاربر دیگری تغییر کرده است؛ فهرست به‌روز شد.",
     "tariffTitleTaken": "خدمتی با عنوان «{{title}}» در تعرفه‌ها هست.",
-    "tariffRangeInvalid": "سقف قیمت باید از قیمت بیشتر باشد."
+    "tariffRangeInvalid": "سقف قیمت باید از قیمت بیشتر باشد.",
+    "prescriptionTemplateNotFound": "این نسخه دیگر وجود ندارد.",
+    "prescriptionTemplateModified": "این نسخه هم‌زمان توسط کاربر دیگری تغییر کرده است؛ فهرست به‌روز شد.",
+    "prescriptionTemplateTitleTaken": "نسخه‌ای با نام «{{title}}» هست."
   },
   "paginator": {
     "itemsPerPage": "تعداد در هر صفحه:",
