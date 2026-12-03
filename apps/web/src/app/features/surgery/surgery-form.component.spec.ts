@@ -118,3 +118,14 @@ describe('SurgeryForm patient and implant file', () => {
     );
   });
 });
+
+describe('SurgeryForm saving', () => {
+  it('adds the row once, however often Save is pressed before the form has gone', async () => {
+    const { pick, save, saveSurgery } = open();
+    await pick(withoutFile);
+    save();
+    save();
+
+    expect(saveSurgery).toHaveBeenCalledTimes(1);
+  });
+});
