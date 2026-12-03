@@ -530,8 +530,9 @@ export class LabCaseForm implements HasUnsavedChanges {
       ? this.labs.update(loaded.id, { ...body, expectedVersion: loaded.version })
       : this.labs.create(body);
     request.subscribe({
+      // `saving` stays on until the form has gone: the board can take a moment
+      // to load, and a second tap on Save meanwhile would open the case twice.
       next: () => {
-        this.saving.set(false);
         this.saved = true;
         this.snackBar.open(
           this.i18n.instant(loaded ? 'labForm.saved' : 'labForm.created'),
