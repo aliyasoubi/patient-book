@@ -18,6 +18,7 @@ import {
   PbSurface,
   PbTextField,
 } from '../../shared/ui';
+import { ActiveSessions } from './active-sessions';
 
 /**
  * The two new-password fields must agree. Rather than surface this as a
@@ -52,6 +53,7 @@ function passwordsMatch(group: AbstractControl): null {
     PbPage,
     PbBanner,
     PbFormActions,
+    ActiveSessions,
   ],
   templateUrl: './account.html',
   styleUrl: './account.scss',

@@ -441,6 +441,7 @@ Persian sentence frozen into the database at import time.
 | `inventory_lots`      | Its batches: lot number, expiry, how many are left.        |
 | `inventory_movements` | Its stock card: each batch's deliveries, uses and counts.  |
 | `users`               | Staff accounts.                                            |
+| `user_sessions`       | Each signed-in browser: where from, when last active.      |
 | `audit_logs`          | Append-only record of who changed what.                    |
 
 ### Security
@@ -449,9 +450,13 @@ Persian sentence frozen into the database at import time.
   use `HttpOnly`, `SameSite=Strict` cookies (`Secure` in production). Patient
   sessions are therefore not persisted in `localStorage` and are not readable by
   browser JavaScript.
-- A `tokenVersion` on each user means a password change, logout, or deactivation
-  revokes existing refresh sessions. Seeded administrators must change their
-  initial password before they can access patient endpoints.
+- Each sign-in is a row in `user_sessions`, named by both tokens and checked on
+  every request. The account page («حساب کاربری») lists them — an administrator
+  sees every account's — and ends any one at once. Signing out ends only that
+  browser's session; a password change or reset, or deactivation, ends all of
+  the account's (`endAllSessions`, which also bumps the user's `tokenVersion`).
+  Seeded administrators must change their initial password before they can
+  access patient endpoints.
 - Every endpoint requires authentication by default; opting out is explicit
   (`@Public()`), so a new controller cannot accidentally expose patient records.
 - Roles: `admin` · `dentist` · `receptionist` · `viewer`. The frontend hides what

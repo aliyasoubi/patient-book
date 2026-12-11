@@ -14,8 +14,14 @@ import { ROLES_KEY } from './decorators/roles.decorator';
  * so a new one is covered without being listed.
  */
 
-/** Writes any signed-in user may make: their own password, nothing else. */
-const OPEN_TO_EVERY_ROLE = new Set(['AuthController.changePassword']);
+/**
+ * Writes any signed-in user may make: their own password, and signing out
+ * their own browsers (the controller keeps other accounts' to administrators).
+ */
+const OPEN_TO_EVERY_ROLE = new Set([
+  'AuthController.changePassword',
+  'SessionsController.end',
+]);
 
 type Controller = { name: string; prototype: Record<string, unknown> };
 

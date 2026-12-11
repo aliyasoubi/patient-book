@@ -1,0 +1,59 @@
+<pb-surface
+  icon="devices"
+  [title]="'sessions.title' | translate"
+  [description]="(everyone ? 'sessions.hintEveryone' : 'sessions.hint') | translate"
+>
+  @if (failed()) {
+    <pb-banner tone="error" icon="error" role="alert">
+      {{ 'sessions.loadFailed' | translate }}
+      <pb-button pbBannerAction variant="text" icon="refresh" (click)="load()">
+        {{ 'common.retry' | translate }}
+      </pb-button>
+    </pb-banner>
+  } @else {
+    <ul class="sessions">
+      @for (s of rows(); track s.id) {
+        <li class="session">
+          <mat-icon class="session__icon" aria-hidden="true">
+            {{ s.device.mobile ? 'mobile' : 'computer' }}
+          </mat-icon>
+          <div class="session__text">
+            <span class="session__name">
+              <bdi>{{ s.device.label ?? ('sessions.unknownDevice' | translate) }}</bdi>
+              @if (s.current) {
+                <pb-status-chip tone="primary">{{
+                  'sessions.thisDevice' | translate
+                }}</pb-status-chip>
+              }
+            </span>
+            @if (everyone) {
+              <span class="session__user">{{ s.user.fullName }}</span>
+            }
+            <span class="session__meta">
+              @if (s.ip) {
+                <bdi class="ltr-nums">{{ s.ip }}</bdi>
+                <span aria-hidden="true">·</span>
+              }
+              <span>{{ 'sessions.signedIn' | translate: { at: s.signedIn } }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ 'sessions.lastSeen' | translate: { at: s.lastSeen } }}</span>
+            </span>
+          </div>
+          @if (!s.current) {
+            <pb-button
+              variant="text"
+              tone="danger"
+              icon="logout"
+              [loading]="ending() === s.id"
+              [disabled]="ending() !== null"
+              [ariaLabel]="'sessions.endLabel' | translate: { device: s.device.label ?? '' }"
+              (click)="end(s)"
+            >
+              {{ 'sessions.end' | translate }}
+            </pb-button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</pb-surface>

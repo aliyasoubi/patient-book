@@ -178,6 +178,55 @@ describeIfWritable('clinic flows (e2e)', () => {
       expect((anonymous.body as ErrorBody).code).toBe(ErrorCode.Unauthorized);
     });
 
+    // Sign-in allows five attempts a minute and this suite has made four, so
+    // the one more browser this needs is all there is.
+    it('lists where an account is signed in, and an administrator ends one at once', async () => {
+      const second = await http()
+        .post('/api/auth/login')
+        .set('User-Agent', 'e2e-second-browser')
+        .send({ username: receptionistUsername, password })
+        .expect(200);
+      const secondToken = (second.body as { accessToken: string }).accessToken;
+
+      type Row = {
+        id: string;
+        current: boolean;
+        userAgent: string | null;
+        user: { username: string };
+      };
+      const mine = (
+        await asReceptionist(http().get('/api/auth/sessions')).expect(200)
+      ).body as Row[];
+      expect(mine.map((r) => r.user.username)).toEqual(
+        mine.map(() => receptionistUsername),
+      );
+      expect(mine.filter((r) => r.current)).toHaveLength(1);
+      const other = mine.find((r) => r.userAgent === 'e2e-second-browser')!;
+      expect(other.current).toBe(false);
+
+      const all = (await asAdmin(http().get('/api/auth/sessions')).expect(200))
+        .body as Row[];
+      expect(all.map((r) => r.id)).toContain(other.id);
+      const adminsOwn = all.find((r) => r.current)!;
+
+      // Not the receptionist's to end: nothing happens.
+      await asReceptionist(
+        http().delete(`/api/auth/sessions/${adminsOwn.id}`),
+      ).expect(204);
+      await asAdmin(http().get('/api/auth/me')).expect(200);
+
+      await asAdmin(http().delete(`/api/auth/sessions/${other.id}`)).expect(
+        204,
+      );
+      const ended = await http()
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${secondToken}`)
+        .expect(401);
+      expect((ended.body as ErrorBody).code).toBe(ErrorCode.SessionRevoked);
+      // The receptionist's other browser carries on.
+      await asReceptionist(http().get('/api/auth/me')).expect(200);
+    });
+
     it('names the release to a signed-in client, and to nobody else', async () => {
       const me = await asAdmin(http().get('/api/auth/me')).expect(200);
       expect(me.headers['x-app-version']).toBe(

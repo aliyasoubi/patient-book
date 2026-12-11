@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 
 import { BCRYPT_COST, User } from '../users/user.entity';
@@ -16,6 +17,17 @@ import type { AppConfig } from '../../config/configuration';
 import { AppException } from '../../application/errors/app.exception';
 import { ErrorCode } from '../../domain';
 import { AuditService } from '../../application/services/audit.service';
+import {
+  endAllSessions,
+  liveSession,
+  UserSession,
+} from './user-session.entity';
+
+/** The browser signing in, as the session list shows it. */
+export interface ClientInfo {
+  ip?: string;
+  userAgent?: string;
+}
 
 /** What `jsonwebtoken` accepts for a duration: "30m", "7d", seconds, … */
 type ExpiresIn = NonNullable<Parameters<JwtService['sign']>[1]>['expiresIn'];
@@ -39,6 +51,8 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    @InjectRepository(UserSession)
+    private readonly sessions: Repository<UserSession>,
   ) {}
 
   /**
@@ -51,8 +65,9 @@ export class AuthService {
   async login(
     username: string,
     password: string,
-    ip?: string,
+    client: ClientInfo = {},
   ): Promise<AuthTokens> {
+    const { ip } = client;
     const user = await this.users
       .createQueryBuilder('u')
       .addSelect('u.passwordHash')
@@ -80,9 +95,21 @@ export class AuthService {
       throw AppException.forbidden(ErrorCode.AccountDisabled);
     }
 
+    const sessionId = randomUUID();
+    const tokens = await this.issueTokens(user, sessionId);
+    const now = new Date();
     await this.users.manager.transaction(async (manager) => {
-      await manager.getRepository(User).update(user.id, {
-        lastLoginAt: new Date(),
+      await manager.getRepository(User).update(user.id, { lastLoginAt: now });
+      const sessions = manager.getRepository(UserSession);
+      // Sessions whose refresh token has run out can never be used again.
+      await sessions.delete({ expiresAt: LessThan(now) });
+      await sessions.insert({
+        id: sessionId,
+        userId: user.id,
+        ip: ip ?? null,
+        userAgent: client.userAgent?.slice(0, 512) || null,
+        lastSeenAt: now,
+        expiresAt: this.expiryOf(tokens.refreshToken),
       });
       await this.audit.recordRequired(
         {
@@ -96,32 +123,29 @@ export class AuthService {
         manager,
       );
     });
-    return this.issueTokens(user);
+    return tokens;
   }
 
-  /** Exchange a refresh token for a new pair. */
-  async refresh(refreshToken: string): Promise<AuthTokens> {
-    const jwtConfig = this.config.get<AppConfig['jwt']>('jwt')!;
-    let payload: JwtPayload;
-    try {
-      payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
-        secret: jwtConfig.refreshSecret,
-        algorithms: [JWT_ALGORITHM],
-      });
-    } catch {
-      throw AppException.unauthorized(ErrorCode.SessionExpired);
-    }
+  /** Exchange a refresh token for a new pair, and keep its session alive. */
+  async refresh(refreshToken: string, ip?: string): Promise<AuthTokens> {
+    const payload = await this.verifyRefreshToken(refreshToken);
+    if (!payload) throw AppException.unauthorized(ErrorCode.SessionExpired);
 
-    const user = await this.users.findOne({ where: { id: payload.sub } });
-    if (!user || !user.isActive) {
-      throw AppException.unauthorized(ErrorCode.SessionRevoked);
-    }
-    // A password change or a forced logout bumps tokenVersion, retiring every
-    // refresh token issued before it.
-    if (user.tokenVersion !== payload.tv) {
-      throw AppException.unauthorized(ErrorCode.SessionRevoked);
-    }
-    return this.issueTokens(user);
+    const session = await liveSession(this.sessions, payload);
+    if (!session) throw AppException.unauthorized(ErrorCode.SessionRevoked);
+
+    const tokens = await this.issueTokens(session.user, session.id);
+    const { affected } = await this.sessions.update(
+      { id: session.id },
+      {
+        lastSeenAt: new Date(),
+        expiresAt: this.expiryOf(tokens.refreshToken),
+        ip: ip ?? session.ip,
+      },
+    );
+    // Ended while this refresh was under way.
+    if (!affected) throw AppException.unauthorized(ErrorCode.SessionRevoked);
+    return tokens;
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
@@ -142,8 +166,7 @@ export class AuthService {
         passwordHash,
         mustChangePassword: false,
       });
-      // Atomic increment avoids losing a concurrent logout/deactivation bump.
-      await users.increment({ id: user.id }, 'tokenVersion', 1);
+      await endAllSessions(manager, user.id);
       await this.audit.recordRequired(
         {
           userId: user.id,
@@ -158,36 +181,49 @@ export class AuthService {
     });
   }
 
-  /** Revoke every token represented by a still-valid refresh cookie. */
+  /**
+   * End the session a still-valid refresh cookie belongs to. Other browsers
+   * stay signed in; the account page ends those.
+   */
   async logout(refreshToken: string): Promise<void> {
-    if (!refreshToken) return;
+    // Idempotent: an expired or invalid cookie is still cleared by the
+    // controller and does not need to become a user-visible error.
+    const payload = refreshToken
+      ? await this.verifyRefreshToken(refreshToken)
+      : null;
+    if (typeof payload?.sid !== 'string') return;
+    await this.sessions.delete({ id: payload.sid, userId: payload.sub });
+  }
 
+  private async verifyRefreshToken(token: string): Promise<JwtPayload | null> {
     const jwtConfig = this.config.get<AppConfig['jwt']>('jwt')!;
-    let payload: JwtPayload;
     try {
-      payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
+      return await this.jwt.verifyAsync<JwtPayload>(token, {
         secret: jwtConfig.refreshSecret,
         algorithms: [JWT_ALGORITHM],
       });
     } catch {
-      // Idempotent logout: an expired/invalid cookie is still cleared by the
-      // controller and does not need to become a user-visible error.
-      return;
-    }
-
-    const user = await this.users.findOne({ where: { id: payload.sub } });
-    if (user?.isActive && user.tokenVersion === payload.tv) {
-      await this.users.increment({ id: user.id }, 'tokenVersion', 1);
+      return null;
     }
   }
 
-  private async issueTokens(user: User): Promise<AuthTokens> {
+  /** When a just-signed refresh token runs out: its session lasts as long. */
+  private expiryOf(refreshToken: string): Date {
+    const { exp } = this.jwt.decode<{ exp: number }>(refreshToken);
+    return new Date(exp * 1000);
+  }
+
+  private async issueTokens(
+    user: User,
+    sessionId: string,
+  ): Promise<AuthTokens> {
     const jwtConfig = this.config.get<AppConfig['jwt']>('jwt')!;
     const payload: JwtPayload = {
       sub: user.id,
       username: user.username,
       role: user.role,
       tv: user.tokenVersion,
+      sid: sessionId,
     };
 
     const [accessToken, refreshToken] = await Promise.all([

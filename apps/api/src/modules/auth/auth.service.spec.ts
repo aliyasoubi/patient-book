@@ -7,74 +7,166 @@ import * as bcrypt from 'bcryptjs';
 
 import { AuthService } from './auth.service';
 import { BCRYPT_COST, type User } from '../users/user.entity';
+import type { UserSession } from './user-session.entity';
 import type {
   AuditEntry,
   AuditService,
 } from '../../application/services/audit.service';
 import { ErrorCode } from '../../domain';
 
+type Payload = {
+  sub: string;
+  username: string;
+  role: string;
+  tv: number;
+  sid?: string;
+};
+
 const makeService = (options: {
-  payload?: { sub: string; username: string; role: string; tv: number };
+  payload?: Payload;
   verifyError?: Error;
-  user?: Partial<User> | null;
+  session?: Partial<UserSession> | null;
+  updated?: number;
 }) => {
-  const findOne = jest.fn(() => Promise.resolve(options.user ?? null));
-  const increment = jest.fn<
-    (
-      criteria: { id: string },
-      propertyPath: string,
-      value: number,
-    ) => Promise<void>
-  >(() => Promise.resolve());
+  const findOne = jest.fn(() => Promise.resolve(options.session ?? null));
+  const update = jest.fn<
+    (criteria: unknown, values: unknown) => Promise<{ affected: number }>
+  >(() => Promise.resolve({ affected: options.updated ?? 1 }));
+  const deleteSessions = jest.fn<
+    (criteria: unknown) => Promise<{ affected: number }>
+  >(() => Promise.resolve({ affected: 1 }));
   const verifyAsync = options.verifyError
     ? jest.fn(() => Promise.reject(new Error(options.verifyError?.message)))
     : jest.fn(() => Promise.resolve(options.payload!));
+  const exp = 1_900_000_000;
 
   const service = new AuthService(
-    { findOne, increment } as unknown as Repository<User>,
-    { verifyAsync } as unknown as JwtService,
+    {} as Repository<User>,
+    {
+      verifyAsync,
+      signAsync: jest.fn(() => Promise.resolve('signed-token')),
+      decode: jest.fn(() => ({ exp })),
+    } as unknown as JwtService,
     {
       get: jest.fn(() => ({ refreshSecret: 'test-refresh-secret' })),
     } as unknown as ConfigService,
     {} as AuditService,
+    {
+      findOne,
+      update,
+      delete: deleteSessions,
+    } as unknown as Repository<UserSession>,
   );
 
-  return { service, findOne, increment };
+  return {
+    service,
+    findOne,
+    update,
+    deleteSessions,
+    expiresAt: new Date(exp * 1000),
+  };
 };
 
+const payload: Payload = {
+  sub: 'user-1',
+  username: 'admin',
+  role: 'admin',
+  tv: 4,
+  sid: 'session-1',
+};
+const activeUser = { id: 'user-1', isActive: true, tokenVersion: 4 } as User;
+
 describe('AuthService logout', () => {
-  it('revokes the token family represented by a valid refresh cookie', async () => {
-    const { service, increment } = makeService({
-      payload: { sub: 'user-1', username: 'admin', role: 'admin', tv: 4 },
-      user: { id: 'user-1', isActive: true, tokenVersion: 4 },
-    });
+  it('ends only the session its refresh cookie belongs to', async () => {
+    const { service, deleteSessions } = makeService({ payload });
 
     await service.logout('valid-refresh-token');
 
-    expect(increment).toHaveBeenCalledWith({ id: 'user-1' }, 'tokenVersion', 1);
+    expect(deleteSessions).toHaveBeenCalledWith({
+      id: 'session-1',
+      userId: 'user-1',
+    });
   });
 
   it('is idempotent when the refresh cookie is expired or invalid', async () => {
-    const { service, findOne, increment } = makeService({
+    const { service, deleteSessions } = makeService({
       verifyError: new Error('expired'),
     });
 
     await expect(
       service.logout('expired-refresh-token'),
     ).resolves.toBeUndefined();
-    expect(findOne).not.toHaveBeenCalled();
-    expect(increment).not.toHaveBeenCalled();
+    expect(deleteSessions).not.toHaveBeenCalled();
   });
 
-  it('does not let an already-revoked cookie revoke a newer session', async () => {
-    const { service, increment } = makeService({
-      payload: { sub: 'user-1', username: 'admin', role: 'admin', tv: 3 },
-      user: { id: 'user-1', isActive: true, tokenVersion: 4 },
+  it('leaves everything alone for a cookie from before sessions existed', async () => {
+    const { service, deleteSessions } = makeService({
+      payload: { ...payload, sid: undefined },
     });
 
     await service.logout('old-refresh-token');
 
-    expect(increment).not.toHaveBeenCalled();
+    expect(deleteSessions).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService refresh', () => {
+  it('keeps a live session going, from where it was last used', async () => {
+    const { service, update, expiresAt } = makeService({
+      payload,
+      session: { id: 'session-1', userId: 'user-1', user: activeUser },
+    });
+
+    await service.refresh('valid-refresh-token', '10.0.0.7');
+
+    expect(update).toHaveBeenCalledWith(
+      { id: 'session-1' },
+      expect.objectContaining({ expiresAt, ip: '10.0.0.7' }),
+    );
+  });
+
+  it.each([
+    ['ended', null],
+    [
+      'signed out everywhere since',
+      { id: 'session-1', user: { ...activeUser, tokenVersion: 5 } },
+    ],
+    [
+      'of a disabled account',
+      { id: 'session-1', user: { ...activeUser, isActive: false } },
+    ],
+  ])('refuses a session %s', async (_label, session) => {
+    const { service } = makeService({
+      payload,
+      session: session as Partial<UserSession> | null,
+    });
+
+    await expect(service.refresh('refresh-token')).rejects.toMatchObject({
+      code: ErrorCode.SessionRevoked,
+    });
+  });
+
+  it('refuses a token from before sessions existed', async () => {
+    const { service, findOne } = makeService({
+      payload: { ...payload, sid: undefined },
+    });
+
+    await expect(service.refresh('old-refresh-token')).rejects.toMatchObject({
+      code: ErrorCode.SessionRevoked,
+    });
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
+  it('refuses a session ended while the refresh was under way', async () => {
+    const { service } = makeService({
+      payload,
+      session: { id: 'session-1', userId: 'user-1', user: activeUser },
+      updated: 0,
+    });
+
+    await expect(service.refresh('refresh-token')).rejects.toMatchObject({
+      code: ErrorCode.SessionRevoked,
+    });
   });
 });
 
@@ -94,6 +186,7 @@ describe('AuthService login', () => {
       {} as JwtService,
       {} as ConfigService,
       { record } as unknown as AuditService,
+      {} as Repository<UserSession>,
     );
     return { service, record };
   };

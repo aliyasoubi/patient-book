@@ -41,6 +41,8 @@ export interface JwtPayload {
   role: string;
   /** Matched against the user row to invalidate sessions on password change. */
   tv: number;
+  /** The `user_sessions` row this token belongs to. */
+  sid: string;
 }
 
 export interface AuthUserResponse {
@@ -63,4 +65,16 @@ export class AuthSession {
 export class AuthTokens extends AuthSession {
   @ApiProperty()
   refreshToken!: string;
+}
+
+/** A signed-in browser, as the account page lists it. */
+export interface ActiveSession {
+  id: string;
+  user: { fullName: string; username: string };
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: Date;
+  lastSeenAt: Date;
+  /** The browser asking. */
+  current: boolean;
 }
