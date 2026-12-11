@@ -35,7 +35,9 @@ export class PrintService {
     this.current = { ref, host };
     document.body.classList.add('pb-printing');
     // The Persian face may not be loaded yet if nothing on screen used its
-    // weight; printing before it arrives prints the fallback font.
+    // weight; printing before it arrives prints the fallback font. A face
+    // starts loading only once laid out, so lay the sheet out first.
+    void host.offsetHeight;
     await document.fonts.ready;
     window.addEventListener('afterprint', () => this.clear(), { once: true });
     window.print();

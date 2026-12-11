@@ -99,8 +99,8 @@ const TEMPLATES: [title: string, lines: Line[]][] = [
  * one keeps its own copy of the lines, so changing a ready-made one never
  * rewrites what a patient was handed.
  */
-export class Prescriptions1793300000000 implements MigrationInterface {
-  name = 'Prescriptions1793300000000';
+export class Prescriptions1793500000000 implements MigrationInterface {
+  name = 'Prescriptions1793500000000';
 
   public async up(q: QueryRunner): Promise<void> {
     await q.query(`
