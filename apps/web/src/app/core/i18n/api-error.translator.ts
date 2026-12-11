@@ -151,6 +151,18 @@ export class ApiErrorTranslator {
         return this.t('error.tariffTitleTaken', params);
       case 'ERR_TARIFF_RANGE_INVALID':
         return this.t('error.tariffRangeInvalid');
+      case 'ERR_PRESCRIPTION_TEMPLATE_NOT_FOUND':
+        return this.t('error.prescriptionTemplateNotFound');
+      case 'ERR_PRESCRIPTION_TEMPLATE_MODIFIED':
+        return this.t('error.prescriptionTemplateModified');
+      case 'ERR_PRESCRIPTION_TEMPLATE_TITLE_TAKEN':
+        return this.t('error.prescriptionTemplateTitleTaken', params);
+      case 'ERR_INSURANCE_LETTER_TEMPLATE_NOT_FOUND':
+        return this.t('error.insuranceLetterTemplateNotFound');
+      case 'ERR_INSURANCE_LETTER_TEMPLATE_MODIFIED':
+        return this.t('error.insuranceLetterTemplateModified');
+      case 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN':
+        return this.t('error.insuranceLetterTemplateTitleTaken', params);
       case 'ERR_NOT_FOUND':
         return this.t('error.notFound');
 

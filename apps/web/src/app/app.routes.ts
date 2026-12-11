@@ -144,6 +144,20 @@ export const routes: Routes = [
         title: translatedTitle('route.tariffs'),
       },
       {
+        path: 'prescriptions',
+        loadComponent: () =>
+          import('./features/prescriptions/prescription-list').then((m) => m.PrescriptionList),
+        title: translatedTitle('route.prescriptions'),
+      },
+      {
+        path: 'insurance-letters',
+        loadComponent: () =>
+          import('./features/insurance-letters/insurance-letter-list').then(
+            (m) => m.InsuranceLetterList,
+          ),
+        title: translatedTitle('route.insuranceLetters'),
+      },
+      {
         path: 'stats',
         loadComponent: () => import('./features/stats/stats').then((m) => m.Stats),
         title: translatedTitle('route.stats'),

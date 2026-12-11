@@ -96,6 +96,7 @@ man
 manage_accounts
 masks
 medical_information
+medication
 menu
 mobile
 more
@@ -116,6 +117,9 @@ phone_callback
 phone_missed
 pin_drop
 post
+prescriptions
+print
+receipt_long
 refresh
 remove
 remove_shopping_cart

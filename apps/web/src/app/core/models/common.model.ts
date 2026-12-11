@@ -353,6 +353,72 @@ export interface InventoryItem {
  * `price` to `maxPrice`. Items sold to patients are not here — their price is
  * the inventory item's `salePrice`.
  */
+/**
+ * One drug on a prescription: the drug with its form and strength in Latin
+ * («Cap. Amoxicillin 500mg»), how many («20», printed «#20»), and how to
+ * take it in Persian.
+ */
+export interface PrescriptionLine {
+  drug: string;
+  quantity: string | null;
+  instruction: string | null;
+}
+
+/** A ready-made prescription the clinic prints again and again. */
+export interface PrescriptionTemplate {
+  id: string;
+  title: string;
+  lines: PrescriptionLine[];
+  /** Sent back on an edit. */
+  version: number;
+}
+
+/** A prescription printed for a patient, as it was printed. */
+export interface PatientPrescription {
+  id: string;
+  title: string;
+  lines: PrescriptionLine[];
+  /** The day on the paper (ISO). */
+  issuedAt: string;
+}
+
+/** One service on an insurance letter; the day is the letter's. */
+export interface InsuranceLetterLine {
+  service: string;
+  /** «36», «16 و 17»; null where the work is not on one tooth. */
+  tooth: string | null;
+  /** In rials. */
+  amount: number;
+}
+
+/** A draft of the letter a patient takes to their supplementary insurer. */
+export interface InsuranceLetterTemplate {
+  id: string;
+  /** Printed as the letter's heading. */
+  title: string;
+  /** The paragraph above the services. */
+  body: string;
+  /** Tariff headings the services are picked from: never «زیبایی», which insurers refuse. */
+  categories: string[];
+  /** Sent back on an edit. */
+  version: number;
+}
+
+/** An insurance letter issued for a patient, as it was printed. */
+export interface PatientInsuranceLetter {
+  id: string;
+  /** Printed on it, for an insurer calling about it. */
+  number: number;
+  title: string;
+  insurer: string | null;
+  /** Jalali `yyyy/MM/dd`, the day the work was done and paid. */
+  serviceDate: string | null;
+  body: string;
+  lines: InsuranceLetterLine[];
+  /** The day on the paper (ISO). */
+  issuedAt: string;
+}
+
 export interface Tariff {
   id: string;
   /** The heading it is listed under: «عمومی», «ایمپلنت». */

@@ -271,6 +271,25 @@ mat-icon.material-symbols-rounded {
   font-feature-settings: var(--pb-font-numeric);
 }
 
+/**
+ * Latin text that keeps Latin digits, as it prints: a drug and its strength,
+ * «Cap. Amoxicillin 500mg». The Farsi-Digits face draws every digit Persian,
+ * so the digits alone come from a system Latin face, ahead of it in the
+ * stack; letters, and a field's Persian label, stay Vazirmatn. On a
+ * `pb-text-field` it goes through Material's field font token, which the
+ * input inherits.
+ */
+@font-face {
+  font-family: 'Latin Digits';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Roboto');
+  unicode-range: U+0030-0039;
+}
+
+.latin-text {
+  --mat-form-field-container-text-font: 'Latin Digits', Vazirmatn, 'Segoe UI', Tahoma, sans-serif;
+  font-family: 'Latin Digits', Vazirmatn, 'Segoe UI', Tahoma, sans-serif;
+}
+
 /* ── Scrollbars ────────────────────────────────────────────────────── */
 * {
   scrollbar-width: thin;
@@ -409,4 +428,39 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
 
 .spacer {
   flex: 1 1 auto;
+}
+
+/* ── Printing ──────────────────────────────────────────────────────── */
+/**
+ * What `PrintService` prints: one component at the end of the body, hidden
+ * on screen. While it is printing, the app itself is hidden from the
+ * printer — the shell, any open dialog — and only that component goes to
+ * paper. A Ctrl+P anywhere else prints the page as before.
+ */
+.pb-print {
+  display: none;
+  /*
+   * Where the clinic's pre-printed A5 letterhead leaves room to write: below
+   * its header, above its footer. Every sheet printed on it keeps to these,
+   * so a test print that runs into either is put right here, once.
+   */
+  --pb-letterhead-top: 48mm;
+  --pb-letterhead-bottom: 26mm;
+  --pb-letterhead-side: 14mm;
+}
+
+@media print {
+  body.pb-printing > :not(.pb-print) {
+    display: none !important;
+  }
+
+  body.pb-printing > .pb-print {
+    display: block;
+  }
+}
+
+/* The clinic's A5 letterhead; the sheet keeps its own margins, as above. */
+@page letterhead {
+  size: A5 portrait;
+  margin: 0;
 }

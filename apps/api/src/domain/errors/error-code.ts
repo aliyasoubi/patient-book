@@ -144,6 +144,20 @@ export enum ErrorCode {
   /** A top price with no price under it, or one below its own bottom. */
   TariffRangeInvalid = 'ERR_TARIFF_RANGE_INVALID',
 
+  // -- Prescriptions ----------------------------------------------------
+  PrescriptionTemplateNotFound = 'ERR_PRESCRIPTION_TEMPLATE_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for a ready-made prescription. */
+  PrescriptionTemplateModified = 'ERR_PRESCRIPTION_TEMPLATE_MODIFIED',
+  /** Another ready-made prescription already has this title. `params.title`. */
+  PrescriptionTemplateTitleTaken = 'ERR_PRESCRIPTION_TEMPLATE_TITLE_TAKEN',
+
+  // -- Insurance letters ------------------------------------------------
+  InsuranceLetterTemplateNotFound = 'ERR_INSURANCE_LETTER_TEMPLATE_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for an insurance letter draft. */
+  InsuranceLetterTemplateModified = 'ERR_INSURANCE_LETTER_TEMPLATE_MODIFIED',
+  /** Another insurance letter draft already has this title. `params.title`. */
+  InsuranceLetterTemplateTitleTaken = 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN',
+
   // -- Value objects ----------------------------------------------------
   NationalIdLength = 'ERR_NATIONAL_ID_LENGTH',
   NationalIdChecksum = 'ERR_NATIONAL_ID_CHECKSUM',

@@ -49,6 +49,26 @@
               {{ 'common.call' | translate }}
             </pb-button>
           }
+          @if (auth.can('printPrescriptions') && !p.isArchived) {
+            <pb-button
+              variant="stroked"
+              icon="medication"
+              [collapseBelow]="460"
+              (click)="prescribe()"
+            >
+              {{ 'patientDetail.prescribe' | translate }}
+            </pb-button>
+          }
+          @if (auth.can('printInsuranceLetters') && !p.isArchived) {
+            <pb-button
+              variant="stroked"
+              icon="receipt_long"
+              [collapseBelow]="460"
+              (click)="issueLetter()"
+            >
+              {{ 'patientDetail.insuranceLetter' | translate }}
+            </pb-button>
+          }
           @if (auth.can('editPatients') && !p.isArchived) {
             <pb-button
               variant="stroked"
@@ -208,9 +228,68 @@
             </pb-surface>
           }
 
-          @if (!personalRows().length && !contactRows().length && !p.notes && !purchases().length) {
+          @if (
+            !personalRows().length &&
+            !contactRows().length &&
+            !p.notes &&
+            !purchases().length &&
+            !printed().length
+          ) {
             <pb-surface>
               <p class="card__empty">{{ 'patientDetail.noAdditionalInfo' | translate }}</p>
+            </pb-surface>
+          }
+
+          @if (printed().length) {
+            <pb-surface [title]="'patientDetail.prescriptions' | translate" icon="print">
+              <ul class="registry">
+                @for (row of printed(); track row.item.id) {
+                  @if (row.kind === 'rx') {
+                    <li>
+                      <mat-icon aria-hidden="true">medication</mat-icon>
+                      <span class="registry__lab">
+                        <span dir="auto">{{ row.item.title }}</span>
+                        <small>{{ stamp(row.item.issuedAt) }}</small>
+                      </span>
+                      @if (auth.can('printPrescriptions')) {
+                        <pb-icon-button
+                          icon="print"
+                          [ariaLabel]="
+                            'patientDetail.reprintAria' | translate: { name: row.item.title }
+                          "
+                          [tooltip]="'patientDetail.reprint' | translate"
+                          (click)="printPrescription(row.item)"
+                        />
+                      }
+                    </li>
+                  } @else {
+                    <li>
+                      <mat-icon aria-hidden="true">receipt_long</mat-icon>
+                      <span class="registry__lab">
+                        <span dir="auto">{{ row.item.title }}</span>
+                        <small>
+                          {{ 'patientDetail.letterMeta' | translate: { number: row.item.number } }}
+                          · {{ stamp(row.item.issuedAt) }}
+                          @if (row.item.insurer) {
+                            · {{ row.item.insurer }}
+                          }
+                        </small>
+                      </span>
+                      @if (auth.can('printInsuranceLetters')) {
+                        <pb-icon-button
+                          icon="print"
+                          [ariaLabel]="
+                            'patientDetail.reprintLetterAria'
+                              | translate: { number: row.item.number }
+                          "
+                          [tooltip]="'patientDetail.reprint' | translate"
+                          (click)="printLetter(row.item)"
+                        />
+                      }
+                    </li>
+                  }
+                }
+              </ul>
             </pb-surface>
           }
 
