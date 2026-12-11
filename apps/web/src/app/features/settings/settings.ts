@@ -6,16 +6,17 @@ import { ThemeService, ThemeMode } from '../../core/services/theme.service';
 import { roleLabel } from '../../shared/labels';
 import { PbButton, PbPage, PbPageHeader, PbSegmentedButton, PbSurface } from '../../shared/ui';
 import type { SegmentOption } from '../../shared/ui';
+import { Users } from './users';
 
 /**
- * Appearance and account. The labs are managed on the lab board. Backups and the
+ * Appearance, account and, for an administrator, the staff accounts. The labs are managed on the lab board. Backups and the
  * Excel export/reconcile tools are deliberately not here: they are operated from
  * the server's terminal (see the README), not from the clinic's screens.
  */
 @Component({
   selector: 'pb-settings',
   standalone: true,
-  imports: [PbSegmentedButton, PbButton, PbSurface, PbPageHeader, TranslatePipe, PbPage],
+  imports: [PbSegmentedButton, PbButton, PbSurface, PbPageHeader, TranslatePipe, PbPage, Users],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })

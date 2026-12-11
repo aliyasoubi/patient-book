@@ -27,4 +27,8 @@
       </pb-button>
     </div>
   </pb-surface>
+
+  @if (auth.can('manageUsers')) {
+    <pb-users />
+  }
 </pb-page>

@@ -1,0 +1,67 @@
+.users {
+  margin: 0 0 var(--pb-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-3);
+  padding-block: var(--pb-space-3);
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--pb-space-1);
+    min-width: 0;
+  }
+
+  &__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pb-space-2);
+    font: var(--mat-sys-title-small);
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--pb-space-1) var(--pb-space-2);
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--pb-space-1);
+  }
+
+  &--off &__name {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+// A phone: the actions go under the name rather than squeezing it.
+@media (max-width: 599.98px) {
+  .user {
+    flex-wrap: wrap;
+
+    &__actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+}
