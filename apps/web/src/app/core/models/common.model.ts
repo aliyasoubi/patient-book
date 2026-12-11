@@ -65,6 +65,18 @@ export interface AuthSession {
 }
 
 /** A signed-in browser, as the account page lists it. */
+/** A staff account, as user management lists it. */
+export interface UserAccount {
+  id: string;
+  username: string;
+  fullName: string;
+  role: UserRole;
+  isActive: boolean;
+  /** Set by an administrator's password; cleared when its owner picks one. */
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+}
+
 export interface ActiveSession {
   id: string;
   user: { fullName: string; username: string };
