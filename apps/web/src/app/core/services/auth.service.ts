@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 
-import { AuthSession, AuthUser, UserRole } from '../models/common.model';
+import { ActiveSession, AuthSession, AuthUser, UserRole } from '../models/common.model';
 import { environment } from '../../../environments/environment';
 
 /** Who may do what. Mirrors the guards on the API — the server still enforces. */
@@ -96,6 +96,16 @@ export class AuthService {
       },
       { withCredentials: true },
     );
+  }
+
+  /** Where this account is signed in; an administrator's list has every account's. */
+  sessions(): Observable<ActiveSession[]> {
+    return this.http.get<ActiveSession[]>(`${environment.apiUrl}/auth/sessions`);
+  }
+
+  /** Sign one browser out; it stops at its next request. */
+  endSession(id: string): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/auth/sessions/${id}`);
   }
 
   logout(redirect = true): void {

@@ -42,9 +42,9 @@ export class User {
   mustChangePassword!: boolean;
 
   /**
-   * Bumped whenever the password changes or the account is disabled. Refresh
-   * tokens carry the value they were minted with, so incrementing it revokes
-   * every outstanding session for this user at once.
+   * Bumped whenever the password changes or the account is disabled
+   * (`endAllSessions`). Tokens carry the value they were minted with, so
+   * incrementing it revokes every outstanding session for this user at once.
    */
   @Column({ type: 'int', default: 0 })
   tokenVersion!: number;

@@ -27,6 +27,7 @@ cleaning_services
 close
 cloud_off
 colorize
+computer
 contact_phone
 content_copy
 content_cut
@@ -40,6 +41,7 @@ delete_sweep
 dentistry
 deployed_code
 description
+devices
 diamond
 done
 edit
