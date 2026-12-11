@@ -439,6 +439,14 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
  */
 .pb-print {
   display: none;
+  /*
+   * Where the clinic's pre-printed A5 letterhead leaves room to write: below
+   * its header, above its footer. Every sheet printed on it keeps to these,
+   * so a test print that runs into either is put right here, once.
+   */
+  --pb-letterhead-top: 48mm;
+  --pb-letterhead-bottom: 26mm;
+  --pb-letterhead-side: 14mm;
 }
 
 @media print {
@@ -451,8 +459,8 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
   }
 }
 
-/* A prescription on the clinic's A5 letterhead; the sheet keeps its own margins. */
-@page prescription {
+/* The clinic's A5 letterhead; the sheet keeps its own margins, as above. */
+@page letterhead {
   size: A5 portrait;
   margin: 0;
 }

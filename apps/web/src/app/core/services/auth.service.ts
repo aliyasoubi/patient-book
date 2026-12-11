@@ -30,6 +30,10 @@ const PERMISSIONS = {
   editPrescriptions: ['admin', 'dentist'],
   /** Printing one for a patient: front-desk work too. */
   printPrescriptions: ['admin', 'dentist', 'receptionist'],
+  /** The wording of an insurance letter draft: it certifies in the dentist's name. */
+  editInsuranceLetters: ['admin', 'dentist'],
+  /** Issuing one when a patient asks: front-desk work. */
+  printInsuranceLetters: ['admin', 'dentist', 'receptionist'],
   manageUsers: ['admin'],
   viewHistory: ['admin', 'dentist'],
 } as const satisfies Record<string, readonly UserRole[]>;

@@ -95,6 +95,12 @@ function navItems(): NavItem[] {
       icon: 'medication',
       primary: false,
     },
+    {
+      path: '/insurance-letters',
+      label: 'nav.insuranceLetters',
+      icon: 'receipt_long',
+      primary: false,
+    },
     // The practice's numbers: looked at now and then, not worked from, so
     // it sits at the end with settings rather than among the registers.
     {

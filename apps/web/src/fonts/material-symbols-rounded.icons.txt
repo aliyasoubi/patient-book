@@ -119,6 +119,7 @@ pin_drop
 post
 prescriptions
 print
+receipt_long
 refresh
 remove
 remove_shopping_cart

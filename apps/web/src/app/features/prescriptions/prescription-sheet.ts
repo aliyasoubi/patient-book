@@ -17,9 +17,8 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
  * The drugs print in a Latin face so «500mg» keeps its Latin digits; the
  * Persian lines are in Vazirmatn like the app.
  *
- * The top padding leaves the letterhead's header clear and the bottom its
- * footer; if a printed sheet runs into either, these two numbers are what
- * to change.
+ * The margins that keep it clear of the letterhead's header and footer are
+ * `--pb-letterhead-*` in styles.scss, shared with the insurance letter.
  */
 @Component({
   selector: 'pb-prescription-sheet',
@@ -56,10 +55,10 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
   `,
   styles: `
     .sheet {
-      page: prescription;
+      page: letterhead;
       box-sizing: border-box;
       width: 148mm;
-      padding: 48mm 14mm 26mm;
+      padding: var(--pb-letterhead-top) var(--pb-letterhead-side) var(--pb-letterhead-bottom);
       direction: rtl;
       color: #000;
       font-family: Vazirmatn, Tahoma, sans-serif;
