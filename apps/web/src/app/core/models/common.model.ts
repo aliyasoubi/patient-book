@@ -64,6 +64,18 @@ export interface AuthSession {
   user: AuthUser;
 }
 
+/** A signed-in browser, as the account page lists it. */
+export interface ActiveSession {
+  id: string;
+  user: { fullName: string; username: string };
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  /** The browser asking. */
+  current: boolean;
+}
+
 export interface RegistryCase {
   id: string;
   registryNo: string;

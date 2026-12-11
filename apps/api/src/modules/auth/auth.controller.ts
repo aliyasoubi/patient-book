@@ -43,7 +43,7 @@ export class AuthController {
     const { refreshToken, ...session } = await this.auth.login(
       dto.username,
       dto.password,
-      request.ip,
+      { ip: request.ip, userAgent: request.headers['user-agent'] },
     );
     this.setRefreshCookie(response, refreshToken);
     return session;
@@ -60,6 +60,7 @@ export class AuthController {
   ): Promise<AuthSession> {
     const { refreshToken, ...session } = await this.auth.refresh(
       this.readRefreshCookie(request),
+      request.ip,
     );
     this.setRefreshCookie(response, refreshToken);
     return session;
@@ -89,7 +90,7 @@ export class AuthController {
   @Post('logout')
   @Public()
   @HttpCode(204)
-  @ApiOperation({ summary: 'Revoke the current session on every device' })
+  @ApiOperation({ summary: 'End this browser’s session' })
   async logout(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,

@@ -70,4 +70,8 @@
       </pb-form-actions>
     </form>
   </pb-surface>
+
+  @if (!auth.user()?.mustChangePassword) {
+    <pb-active-sessions />
+  }
 </pb-page>
