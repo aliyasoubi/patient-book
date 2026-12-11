@@ -8,8 +8,6 @@ import { Repository } from 'typeorm';
 import { JWT_ALGORITHM, type JwtPayload } from '../dto/auth.dto';
 import { liveSession, UserSession } from '../user-session.entity';
 import type { AppConfig } from '../../../config/configuration';
-import { AppException } from '../../../application/errors/app.exception';
-import { ErrorCode } from '../../../domain';
 
 /** The authenticated principal attached to every request. */
 export interface RequestUser {
@@ -47,7 +45,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    */
   async validate(payload: JwtPayload): Promise<RequestUser> {
     const session = await liveSession(this.sessions, payload);
-    if (!session) throw AppException.unauthorized(ErrorCode.SessionRevoked);
 
     const now = new Date();
     if (

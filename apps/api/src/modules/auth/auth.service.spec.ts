@@ -7,7 +7,7 @@ import * as bcrypt from 'bcryptjs';
 
 import { AuthService } from './auth.service';
 import { BCRYPT_COST, type User } from '../users/user.entity';
-import type { UserSession } from './user-session.entity';
+import { sessionDayEnd, type UserSession } from './user-session.entity';
 import type {
   AuditEntry,
   AuditService,
@@ -110,19 +110,81 @@ describe('AuthService logout', () => {
   });
 });
 
+describe('sessionDayEnd', () => {
+  it('ends a sign-in at the next 04:00', () => {
+    expect(sessionDayEnd(new Date(2026, 11, 12, 8, 30))).toEqual(
+      new Date(2026, 11, 13, 4, 0),
+    );
+    expect(sessionDayEnd(new Date(2026, 11, 12, 23, 59))).toEqual(
+      new Date(2026, 11, 13, 4, 0),
+    );
+  });
+
+  it('ends one made after midnight at 04:00 the same night', () => {
+    expect(sessionDayEnd(new Date(2026, 11, 13, 1, 15))).toEqual(
+      new Date(2026, 11, 13, 4, 0),
+    );
+    expect(sessionDayEnd(new Date(2026, 11, 13, 4, 0))).toEqual(
+      new Date(2026, 11, 14, 4, 0),
+    );
+  });
+});
+
 describe('AuthService refresh', () => {
-  it('keeps a live session going, from where it was last used', async () => {
-    const { service, update, expiresAt } = makeService({
-      payload,
-      session: { id: 'session-1', userId: 'user-1', user: activeUser },
-    });
+  // Signed in this morning, so the day has not ended yet.
+  const signedInToday = (): Date => {
+    const now = new Date();
+    const morning = new Date(now);
+    morning.setHours(now.getHours() >= 4 ? 4 : -20, 1, 0, 0);
+    return morning;
+  };
+  const liveRow = (): Partial<UserSession> => ({
+    id: 'session-1',
+    userId: 'user-1',
+    user: activeUser,
+    createdAt: signedInToday(),
+    expiresAt: new Date(Date.now() + 60_000),
+  });
+
+  it('keeps a live session going, until the end of the day it signed in', async () => {
+    const session = liveRow();
+    const { service, update } = makeService({ payload, session });
 
     await service.refresh('valid-refresh-token', '10.0.0.7');
 
     expect(update).toHaveBeenCalledWith(
       { id: 'session-1' },
-      expect.objectContaining({ expiresAt, ip: '10.0.0.7' }),
+      expect.objectContaining({
+        expiresAt: sessionDayEnd(session.createdAt!),
+        ip: '10.0.0.7',
+      }),
     );
+  });
+
+  it('ends it with the refresh token, if that runs out first', async () => {
+    const { service, update, expiresAt } = makeService({
+      payload,
+      session: { ...liveRow(), createdAt: new Date(2030, 2, 17, 9, 0) },
+    });
+
+    await service.refresh('valid-refresh-token');
+
+    expect(update).toHaveBeenCalledWith(
+      { id: 'session-1' },
+      expect.objectContaining({ expiresAt }),
+    );
+  });
+
+  it('refuses a session whose day is over', async () => {
+    const { service, update } = makeService({
+      payload,
+      session: { ...liveRow(), expiresAt: new Date(Date.now() - 1) },
+    });
+
+    await expect(service.refresh('refresh-token')).rejects.toMatchObject({
+      code: ErrorCode.SessionExpired,
+    });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -160,7 +222,7 @@ describe('AuthService refresh', () => {
   it('refuses a session ended while the refresh was under way', async () => {
     const { service } = makeService({
       payload,
-      session: { id: 'session-1', userId: 'user-1', user: activeUser },
+      session: liveRow(),
       updated: 0,
     });
 

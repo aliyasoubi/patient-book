@@ -20,6 +20,7 @@ import { AuditService } from '../../application/services/audit.service';
 import {
   endAllSessions,
   liveSession,
+  sessionDayEnd,
   UserSession,
 } from './user-session.entity';
 
@@ -109,7 +110,7 @@ export class AuthService {
         ip: ip ?? null,
         userAgent: client.userAgent?.slice(0, 512) || null,
         lastSeenAt: now,
-        expiresAt: this.expiryOf(tokens.refreshToken),
+        expiresAt: this.expiryOf(tokens.refreshToken, now),
       });
       await this.audit.recordRequired(
         {
@@ -126,20 +127,22 @@ export class AuthService {
     return tokens;
   }
 
-  /** Exchange a refresh token for a new pair, and keep its session alive. */
+  /**
+   * Exchange a refresh token for a new pair, and keep its session alive until
+   * the end of the day it signed in.
+   */
   async refresh(refreshToken: string, ip?: string): Promise<AuthTokens> {
     const payload = await this.verifyRefreshToken(refreshToken);
     if (!payload) throw AppException.unauthorized(ErrorCode.SessionExpired);
 
     const session = await liveSession(this.sessions, payload);
-    if (!session) throw AppException.unauthorized(ErrorCode.SessionRevoked);
 
     const tokens = await this.issueTokens(session.user, session.id);
     const { affected } = await this.sessions.update(
       { id: session.id },
       {
         lastSeenAt: new Date(),
-        expiresAt: this.expiryOf(tokens.refreshToken),
+        expiresAt: this.expiryOf(tokens.refreshToken, session.createdAt),
         ip: ip ?? session.ip,
       },
     );
@@ -207,10 +210,14 @@ export class AuthService {
     }
   }
 
-  /** When a just-signed refresh token runs out: its session lasts as long. */
-  private expiryOf(refreshToken: string): Date {
+  /**
+   * When a session ends now that it has this refresh token: when the token
+   * runs out, or at the end of the day it signed in, whichever is first.
+   */
+  private expiryOf(refreshToken: string, signedInAt: Date): Date {
     const { exp } = this.jwt.decode<{ exp: number }>(refreshToken);
-    return new Date(exp * 1000);
+    const dayEnd = sessionDayEnd(signedInAt);
+    return exp * 1000 < dayEnd.getTime() ? new Date(exp * 1000) : dayEnd;
   }
 
   private async issueTokens(
