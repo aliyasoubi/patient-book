@@ -1,0 +1,84 @@
+.setup-steps {
+  margin: 0 0 var(--pb-space-4);
+  padding-inline-start: var(--pb-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-1);
+  font: var(--mat-sys-body-medium);
+}
+
+.scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-space-4);
+  margin-bottom: var(--pb-space-4);
+
+  &__qr {
+    flex: none;
+    border-radius: var(--mat-sys-corner-small);
+    // The code is black on white whatever the theme: scanners need contrast.
+    background: #fff;
+  }
+
+  &__manual {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--pb-space-2);
+    min-width: 12rem;
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  // Unlike the rest of the app, Latin digits on purpose (the mono stack has
+  // no Persian ones): the secret and the recovery codes are typed into an
+  // authenticator app or the sign-in box exactly as written.
+  &__secret {
+    direction: ltr;
+    font: var(--mat-sys-title-small);
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.04em;
+    color: var(--mat-sys-on-surface);
+    // Breaks between the groups of four, not inside one.
+    overflow-wrap: anywhere;
+  }
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--pb-space-2);
+  margin: var(--pb-space-4) 0;
+  padding: 0;
+  list-style: none;
+
+  &__code {
+    display: block;
+    direction: ltr;
+    text-align: center;
+    padding: var(--pb-space-2);
+    border-radius: var(--mat-sys-corner-small);
+    background: var(--mat-sys-surface-container-high);
+    font: var(--mat-sys-title-small);
+    font-family: ui-monospace, monospace;
+    letter-spacing: 0.06em;
+  }
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-space-2);
+  margin: 0 0 var(--pb-space-3);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pb-space-2);
+}

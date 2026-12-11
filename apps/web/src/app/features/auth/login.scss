@@ -403,3 +403,15 @@ pb-text-field {
   display: block;
   margin-bottom: var(--pb-space-3);
 }
+
+.login__code-hint {
+  margin: 0 0 var(--pb-space-3);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.login__back {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--pb-space-2);
+}

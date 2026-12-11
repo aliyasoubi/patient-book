@@ -58,23 +58,37 @@
           </pb-banner>
         }
 
-        <pb-text-field
-          [control]="form.controls.username"
-          [label]="'auth.username' | translate"
-          prefixIcon="person"
-          [ltr]="true"
-          nativeAutocomplete="username"
-        />
+        @if (askCode()) {
+          <p class="login__code-hint">{{ 'auth.codeHint' | translate }}</p>
+          <pb-text-field
+            class="login__code"
+            [control]="codeControl"
+            [label]="'auth.code' | translate"
+            prefixIcon="password"
+            [ltr]="true"
+            inputmode="numeric"
+            [maxlength]="32"
+            nativeAutocomplete="one-time-code"
+          />
+        } @else {
+          <pb-text-field
+            [control]="form.controls.username"
+            [label]="'auth.username' | translate"
+            prefixIcon="person"
+            [ltr]="true"
+            nativeAutocomplete="username"
+          />
 
-        <pb-text-field
-          [control]="form.controls.password"
-          [label]="'auth.password' | translate"
-          type="password"
-          prefixIcon="lock"
-          [ltr]="true"
-          [hint]="capsLock() ? ('auth.capsLock' | translate) : null"
-          nativeAutocomplete="current-password"
-        />
+          <pb-text-field
+            [control]="form.controls.password"
+            [label]="'auth.password' | translate"
+            type="password"
+            prefixIcon="lock"
+            [ltr]="true"
+            [hint]="capsLock() ? ('auth.capsLock' | translate) : null"
+            nativeAutocomplete="current-password"
+          />
+        }
 
         <pb-button
           variant="flat"
@@ -88,6 +102,18 @@
         >
           {{ 'auth.signIn' | translate }}
         </pb-button>
+
+        @if (askCode()) {
+          <pb-button
+            variant="text"
+            type="button"
+            icon="arrow_forward"
+            class="login__back"
+            (click)="back()"
+          >
+            {{ 'auth.backToPassword' | translate }}
+          </pb-button>
+        }
       </form>
 
       <p class="login__footer">

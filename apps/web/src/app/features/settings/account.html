@@ -72,6 +72,9 @@
   </pb-surface>
 
   @if (!auth.user()?.mustChangePassword) {
-    <pb-active-sessions />
+    @if (auth.can('manageUsers')) {
+      <pb-two-step (turnedOn)="sessions.load()" />
+    }
+    <pb-active-sessions #sessions />
   }
 </pb-page>
