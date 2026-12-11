@@ -3,8 +3,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository } from 'typeorm';
+import { LessThan, Not, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
+import * as QRCode from 'qrcode';
 
 import { BCRYPT_COST, User } from '../users/user.entity';
 import {
@@ -23,12 +24,32 @@ import {
   sessionDayEnd,
   UserSession,
 } from './user-session.entity';
+import {
+  hashRecoveryCode,
+  looksLikeTotp,
+  matchTotp,
+  newRecoveryCodes,
+  newTotpSecret,
+  normalizeCode,
+  otpauthUrl,
+} from './totp';
 
 /** The browser signing in, as the session list shows it. */
 export interface ClientInfo {
   ip?: string;
   userAgent?: string;
 }
+
+/** A new authenticator secret, shown once to be scanned; nothing is stored yet. */
+export interface TotpSetup {
+  secret: string;
+  otpauthUrl: string;
+  /** The same, as a QR code image (`data:image/png`). */
+  qrDataUrl: string;
+}
+
+/** The name an authenticator app lists the account under. */
+const TOTP_ISSUER = 'Dentixo';
 
 /** What `jsonwebtoken` accepts for a duration: "30m", "7d", seconds, … */
 type ExpiresIn = NonNullable<Parameters<JwtService['sign']>[1]>['expiresIn'];
@@ -62,16 +83,26 @@ export class AuthService {
    * The same message is returned for an unknown username and a wrong password,
    * and the bcrypt comparison runs either way, so the response neither reveals
    * which usernames exist nor leaks it through timing.
+   *
+   * An account with two-step sign-in on also needs `code`: without one the
+   * answer is ERR_TOTP_REQUIRED, and the client asks for it and sends the
+   * password again with it.
    */
   async login(
     username: string,
     password: string,
     client: ClientInfo = {},
+    code?: string,
   ): Promise<AuthTokens> {
     const { ip } = client;
     const user = await this.users
       .createQueryBuilder('u')
-      .addSelect('u.passwordHash')
+      .addSelect([
+        'u.passwordHash',
+        'u.totpSecret',
+        'u.totpLastStep',
+        'u.totpRecoveryCodes',
+      ])
       .where('lower(u.username) = lower(:username)', { username })
       .getOne();
 
@@ -94,6 +125,20 @@ export class AuthService {
     }
     if (!user.isActive) {
       throw AppException.forbidden(ErrorCode.AccountDisabled);
+    }
+    if (user.totpEnabled) {
+      if (!code?.trim())
+        throw AppException.unauthorized(ErrorCode.TotpRequired);
+      if (!(await this.spendSecondFactor(user, code))) {
+        await this.audit.record({
+          userId: user.id,
+          username: user.username,
+          action: 'login_failed',
+          entity: 'auth',
+          ip,
+        });
+        throw AppException.unauthorized(ErrorCode.TotpInvalid);
+      }
     }
 
     const sessionId = randomUUID();
@@ -198,6 +243,140 @@ export class AuthService {
     await this.sessions.delete({ id: payload.sid, userId: payload.sub });
   }
 
+  /** A new secret for the account page to show as a QR code. */
+  async totpSetup(userId: string): Promise<TotpSetup> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw AppException.unauthorized(ErrorCode.Unauthorized);
+    if (user.totpEnabled) {
+      throw AppException.conflict(ErrorCode.TotpAlreadyEnabled);
+    }
+    const secret = newTotpSecret();
+    const url = otpauthUrl(secret, user.username, TOTP_ISSUER);
+    return {
+      secret,
+      otpauthUrl: url,
+      qrDataUrl: await QRCode.toDataURL(url, { margin: 1, width: 240 }),
+    };
+  }
+
+  /**
+   * Turn two-step sign-in on, once a code shows the app has the secret. The
+   * secret comes back from the client that was shown it: it is the caller's
+   * own, so there is nothing to gain by sending another. Every other browser
+   * signed in to the account is signed out, since none of them passed the
+   * second step. Returns the recovery codes, which are never shown again.
+   */
+  async totpEnable(
+    userId: string,
+    sessionId: string,
+    secret: string,
+    code: string,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const step = matchTotp(secret, normalizeCode(code));
+    if (step === null) throw AppException.badRequest(ErrorCode.TotpInvalid);
+
+    const recoveryCodes = newRecoveryCodes();
+    await this.users.manager.transaction(async (manager) => {
+      const users = manager.getRepository(User);
+      const user = await users.findOne({
+        where: { id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!user) throw AppException.unauthorized(ErrorCode.Unauthorized);
+      if (user.totpEnabled) {
+        throw AppException.conflict(ErrorCode.TotpAlreadyEnabled);
+      }
+      await users.update(userId, {
+        totpEnabled: true,
+        totpSecret: secret,
+        totpLastStep: step,
+        totpRecoveryCodes: recoveryCodes.map(hashRecoveryCode),
+      });
+      await manager
+        .getRepository(UserSession)
+        .delete({ userId, id: Not(sessionId) });
+      await this.audit.recordRequired(
+        {
+          userId,
+          username: user.username,
+          action: 'update',
+          entity: 'user',
+          entityId: userId,
+          changes: { totpEnabled: true },
+        },
+        manager,
+      );
+    });
+    return { recoveryCodes };
+  }
+
+  /** Turn two-step sign-in off: the password is asked for again. */
+  async totpDisable(userId: string, password: string): Promise<void> {
+    const user = await this.users
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .where('u.id = :userId', { userId })
+      .getOne();
+    if (!user) throw AppException.unauthorized(ErrorCode.Unauthorized);
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      throw AppException.unauthorized(ErrorCode.CurrentPasswordWrong);
+    }
+    await this.users.manager.transaction(async (manager) => {
+      await manager.getRepository(User).update(userId, {
+        totpEnabled: false,
+        totpSecret: null,
+        totpLastStep: null,
+        totpRecoveryCodes: null,
+      });
+      await this.audit.recordRequired(
+        {
+          userId,
+          username: user.username,
+          action: 'update',
+          entity: 'user',
+          entityId: userId,
+          changes: { totpEnabled: false },
+        },
+        manager,
+      );
+    });
+  }
+
+  /**
+   * Accept the authenticator's code, or one of the recovery codes, once.
+   * Each is spent by a conditional update, so two sign-ins racing with the
+   * same code cannot both get in.
+   */
+  private async spendSecondFactor(user: User, typed: string): Promise<boolean> {
+    const code = normalizeCode(typed);
+    const update = this.users
+      .createQueryBuilder()
+      .update(User)
+      .where('id = :id', { id: user.id });
+
+    if (looksLikeTotp(code)) {
+      const step = user.totpSecret ? matchTotp(user.totpSecret, code) : null;
+      if (step === null) return false;
+      const { affected } = await update
+        .set({ totpLastStep: step })
+        .andWhere('("totpLastStep" IS NULL OR "totpLastStep" < :step)', {
+          step,
+        })
+        .execute();
+      return affected === 1;
+    }
+
+    const { affected } = await update
+      .set({
+        totpRecoveryCodes: () => 'array_remove("totpRecoveryCodes", :hash)',
+      })
+      .andWhere(':hash = ANY("totpRecoveryCodes")', {
+        hash: hashRecoveryCode(code),
+      })
+      .execute();
+    return affected === 1;
+  }
+
   private async verifyRefreshToken(token: string): Promise<JwtPayload | null> {
     const jwtConfig = this.config.get<AppConfig['jwt']>('jwt')!;
     try {
@@ -255,6 +434,7 @@ export class AuthService {
         fullName: user.fullName,
         role: user.role,
         mustChangePassword: user.mustChangePassword,
+        totpEnabled: user.totpEnabled,
       },
     };
   }

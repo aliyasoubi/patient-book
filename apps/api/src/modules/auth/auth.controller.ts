@@ -30,7 +30,8 @@ export class AuthController {
   ) {}
 
   @Public()
-  // Password guessing is the realistic attack on a clinic's public URL.
+  // Password guessing is the realistic attack on a clinic's public URL. The
+  // same limit holds an authenticator code to five tries a minute.
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
@@ -44,6 +45,7 @@ export class AuthController {
       dto.username,
       dto.password,
       { ip: request.ip, userAgent: request.headers['user-agent'] },
+      dto.code,
     );
     this.setRefreshCookie(response, refreshToken);
     return session;

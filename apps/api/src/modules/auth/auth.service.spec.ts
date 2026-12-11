@@ -235,9 +235,14 @@ describe('AuthService refresh', () => {
 describe('AuthService login', () => {
   const makeLoginService = (user: Partial<User> | null) => {
     const getOne = jest.fn(() => Promise.resolve(user));
+    const execute = jest.fn(() => Promise.resolve({ affected: 0 }));
     const qb = {
       addSelect: () => qb,
       where: () => qb,
+      andWhere: () => qb,
+      update: () => qb,
+      set: () => qb,
+      execute,
       getOne,
     };
     const record = jest.fn<(entry: AuditEntry) => Promise<void>>(() =>
@@ -250,8 +255,54 @@ describe('AuthService login', () => {
       { record } as unknown as AuditService,
       {} as Repository<UserSession>,
     );
-    return { service, record };
+    return { service, record, execute };
   };
+
+  describe('with two-step sign-in on', () => {
+    const totpUser = async (): Promise<Partial<User>> => ({
+      id: 'user-1',
+      username: 'admin',
+      isActive: true,
+      passwordHash: await bcrypt.hash('right password', 4),
+      totpEnabled: true,
+      totpSecret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+    });
+
+    it('asks for the code once the password is right', async () => {
+      const { service, execute } = makeLoginService(await totpUser());
+
+      await expect(
+        service.login('admin', 'right password'),
+      ).rejects.toMatchObject({ code: ErrorCode.TotpRequired });
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('does not reveal that it would ask, to a wrong password', async () => {
+      const { service } = makeLoginService(await totpUser());
+
+      await expect(
+        service.login('admin', 'wrong password', {}, '123456'),
+      ).rejects.toMatchObject({ code: ErrorCode.InvalidCredentials });
+    });
+
+    it.each([
+      ['a code that is not the app’s', '000000'],
+      ['a recovery code that is not one', 'abcde-fghjk'],
+    ])('refuses %s, and records the try', async (_label, code) => {
+      const { service, record } = makeLoginService(await totpUser());
+
+      await expect(
+        service.login('admin', 'right password', { ip: '10.0.0.7' }, code),
+      ).rejects.toMatchObject({ code: ErrorCode.TotpInvalid });
+      expect(record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'login_failed',
+          username: 'admin',
+          ip: '10.0.0.7',
+        }),
+      );
+    });
+  });
 
   it('spends as long on an unknown username as on a wrong password', async () => {
     // A malformed dummy hash is rejected by bcrypt in microseconds while a

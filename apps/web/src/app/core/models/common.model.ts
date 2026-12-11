@@ -57,6 +57,8 @@ export interface AuthUser {
   fullName: string;
   role: UserRole;
   mustChangePassword: boolean;
+  /** Two-step sign-in is on: signing in also asks for an authenticator code. */
+  totpEnabled: boolean;
 }
 
 export interface AuthSession {

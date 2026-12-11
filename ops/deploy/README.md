@@ -621,3 +621,12 @@ policy in `Caddyfile`.
 **Migrations failed and the API never started.** That ordering is intentional.
 `docker compose -f compose.prod.yml logs migrate` shows what failed; fix it and
 re-run `./ops/deploy/deploy.sh`.
+
+**An administrator lost the phone with the authenticator, and the recovery
+codes.** Two-step sign-in can be turned off for that account from the server;
+the password still applies, and it can be set up again from the account page
+afterwards. Replace `the-username`:
+
+```bash
+docker compose -f compose.prod.yml exec db psql -U dental -d patient_book -c "UPDATE users SET \"totpEnabled\" = false, \"totpSecret\" = NULL, \"totpLastStep\" = NULL, \"totpRecoveryCodes\" = NULL WHERE username = 'the-username'"
+```

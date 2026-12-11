@@ -19,6 +19,7 @@ import {
   PbTextField,
 } from '../../shared/ui';
 import { ActiveSessions } from './active-sessions';
+import { TwoStep } from './two-step';
 
 /**
  * The two new-password fields must agree. Rather than surface this as a
@@ -54,6 +55,7 @@ function passwordsMatch(group: AbstractControl): null {
     PbBanner,
     PbFormActions,
     ActiveSessions,
+    TwoStep,
   ],
   templateUrl: './account.html',
   styleUrl: './account.scss',

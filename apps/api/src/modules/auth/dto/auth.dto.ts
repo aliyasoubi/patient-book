@@ -1,5 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class LoginDto {
   @ApiProperty({ example: 'admin' })
@@ -9,6 +16,37 @@ export class LoginDto {
   username!: string;
 
   @ApiProperty({ example: 'ChangeMe!2026' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  password!: string;
+
+  /**
+   * The authenticator's code, or a recovery code, for an account with
+   * two-step sign-in on. Sent once the first try answers ERR_TOTP_REQUIRED.
+   */
+  @ApiPropertyOptional({ example: '123456' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  code?: string;
+}
+
+export class EnableTotpDto {
+  /** The secret `POST /auth/totp/setup` gave, as shown in the QR code. */
+  @ApiProperty()
+  @Matches(/^[A-Z2-7]{32}$/)
+  secret!: string;
+
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  code!: string;
+}
+
+export class DisableTotpDto {
+  @ApiProperty()
   @IsString()
   @IsNotEmpty()
   @MaxLength(128)
@@ -51,6 +89,8 @@ export interface AuthUserResponse {
   fullName: string;
   role: string;
   mustChangePassword: boolean;
+  /** Two-step sign-in is on for this account. */
+  totpEnabled: boolean;
 }
 
 export class AuthSession {

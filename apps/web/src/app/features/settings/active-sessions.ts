@@ -50,7 +50,8 @@ export class ActiveSessions {
     this.load();
   }
 
-  protected load(): void {
+  /** Public so the account page can show the list again after signing browsers out. */
+  load(): void {
     this.failed.set(false);
     this.auth.sessions().subscribe({
       next: (list) => this.sessions.set(list),

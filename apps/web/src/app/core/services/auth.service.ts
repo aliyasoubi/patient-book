@@ -4,6 +4,12 @@ import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 
 import { ActiveSession, AuthSession, AuthUser, UserRole } from '../models/common.model';
+
+/** A new authenticator secret to scan; nothing is stored until a code confirms it. */
+export interface TotpSetup {
+  secret: string;
+  qrDataUrl: string;
+}
 import { environment } from '../../../environments/environment';
 
 /** Who may do what. Mirrors the guards on the API — the server still enforces. */
@@ -65,11 +71,15 @@ export class AuthService {
     );
   }
 
-  login(username: string, password: string): Observable<AuthSession> {
+  /**
+   * Sign in. An account with two-step sign-in answers ERR_TOTP_REQUIRED to
+   * the password alone; the page then asks for the code and calls again.
+   */
+  login(username: string, password: string, code?: string): Observable<AuthSession> {
     return this.http
       .post<AuthSession>(
         `${environment.apiUrl}/auth/login`,
-        { username, password },
+        { username, password, ...(code ? { code } : {}) },
         {
           withCredentials: true,
         },
@@ -92,6 +102,26 @@ export class AuthService {
       },
       { withCredentials: true },
     );
+  }
+
+  totpSetup(): Observable<TotpSetup> {
+    return this.http.post<TotpSetup>(`${environment.apiUrl}/auth/totp/setup`, {});
+  }
+
+  /** Turn two-step sign-in on; answers the recovery codes, shown this once. */
+  totpEnable(secret: string, code: string): Observable<string[]> {
+    return this.http
+      .post<{ recoveryCodes: string[] }>(`${environment.apiUrl}/auth/totp/enable`, { secret, code })
+      .pipe(
+        map((r) => r.recoveryCodes),
+        tap(() => this.patchUser({ totpEnabled: true })),
+      );
+  }
+
+  totpDisable(password: string): Observable<void> {
+    return this.http
+      .post<void>(`${environment.apiUrl}/auth/totp/disable`, { password })
+      .pipe(tap(() => this.patchUser({ totpEnabled: false })));
   }
 
   /** Where this account is signed in; an administrator's list has every account's. */
@@ -121,6 +151,10 @@ export class AuthService {
   /** Clear local authentication after a rejected refresh without another request. */
   expireSession(redirect = true): void {
     this.clearSession(redirect);
+  }
+
+  private patchUser(changes: Partial<AuthUser>): void {
+    this._user.update((user) => (user ? { ...user, ...changes } : user));
   }
 
   private store(session: AuthSession): void {

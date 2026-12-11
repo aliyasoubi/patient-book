@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { SessionsController } from './sessions.controller';
+import { TotpController } from './totp.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { UserSession } from './user-session.entity';
 import { User } from '../users/user.entity';
@@ -35,7 +36,7 @@ type ExpiresIn = NonNullable<Parameters<JwtService['sign']>[1]>['expiresIn'];
       }),
     }),
   ],
-  controllers: [AuthController, SessionsController],
+  controllers: [AuthController, SessionsController, TotpController],
   providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })

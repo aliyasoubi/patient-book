@@ -1,0 +1,94 @@
+<pb-surface
+  icon="shield"
+  [title]="'twoStep.title' | translate"
+  [description]="'twoStep.hint' | translate"
+>
+  @if (recoveryCodes(); as codes) {
+    <pb-banner tone="warning" icon="warning">{{ 'twoStep.codesWarning' | translate }}</pb-banner>
+    <ol class="codes">
+      @for (c of codes; track c) {
+        <li>
+          <bdi class="codes__code">{{ c }}</bdi>
+        </li>
+      }
+    </ol>
+    <div class="actions">
+      <pb-button variant="stroked" icon="content_copy" (click)="copyCodes()">
+        {{ 'twoStep.copy' | translate }}
+      </pb-button>
+      <pb-button variant="flat" icon="check" (click)="doneWithCodes()">
+        {{ 'twoStep.codesSaved' | translate }}
+      </pb-button>
+    </div>
+  } @else if (setup(); as s) {
+    <ol class="setup-steps">
+      <li>{{ 'twoStep.step1' | translate }}</li>
+      <li>{{ 'twoStep.step2' | translate }}</li>
+      <li>{{ 'twoStep.step3' | translate }}</li>
+    </ol>
+    <div class="scan">
+      <img
+        class="scan__qr"
+        [src]="s.qrDataUrl"
+        [alt]="'twoStep.qrAlt' | translate"
+        width="200"
+        height="200"
+      />
+      <div class="scan__manual">
+        <span>{{ 'twoStep.manual' | translate }}</span>
+        <bdi class="scan__secret">{{ secretGroups() }}</bdi>
+      </div>
+    </div>
+    <form [formGroup]="codeForm" (ngSubmit)="confirm()" novalidate>
+      <pb-text-field
+        [control]="codeForm.controls.code"
+        [label]="'twoStep.code' | translate"
+        prefixIcon="password"
+        [ltr]="true"
+        inputmode="numeric"
+        [maxlength]="32"
+        nativeAutocomplete="one-time-code"
+      />
+      <div class="actions">
+        <pb-button variant="text" (click)="cancel()" [disabled]="busy()">
+          {{ 'action.cancel' | translate }}
+        </pb-button>
+        <pb-button variant="flat" type="submit" icon="check" [loading]="busy()">
+          {{ 'twoStep.turnOn' | translate }}
+        </pb-button>
+      </div>
+    </form>
+  } @else if (enabled()) {
+    <p class="status">
+      <pb-status-chip tone="success" icon="check">{{ 'twoStep.on' | translate }}</pb-status-chip>
+      <span>{{ 'twoStep.onHint' | translate }}</span>
+    </p>
+    @if (turningOff()) {
+      <form [formGroup]="offForm" (ngSubmit)="turnOff()" novalidate>
+        <pb-text-field
+          [control]="offForm.controls.password"
+          [label]="'twoStep.password' | translate"
+          type="password"
+          [ltr]="true"
+          nativeAutocomplete="current-password"
+        />
+        <div class="actions">
+          <pb-button variant="text" (click)="cancelTurnOff()" [disabled]="busy()">
+            {{ 'action.cancel' | translate }}
+          </pb-button>
+          <pb-button variant="flat" type="submit" tone="danger" [loading]="busy()">
+            {{ 'twoStep.turnOff' | translate }}
+          </pb-button>
+        </div>
+      </form>
+    } @else {
+      <pb-button variant="stroked" tone="danger" (click)="turningOff.set(true)">
+        {{ 'twoStep.turnOff' | translate }}
+      </pb-button>
+    }
+  } @else {
+    <pb-button variant="flat" icon="shield" [loading]="busy()" (click)="start()">
+      {{ 'twoStep.setUp' | translate }}
+    </pb-button>
+  }
+</pb-surface>

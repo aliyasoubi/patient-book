@@ -59,6 +59,12 @@ export class ApiErrorTranslator {
         return this.t('error.passwordChangeRequired');
       case 'ERR_CURRENT_PASSWORD_WRONG':
         return this.t('error.currentPasswordWrong');
+      case 'ERR_TOTP_REQUIRED':
+        return this.t('error.totpRequired');
+      case 'ERR_TOTP_INVALID':
+        return this.t('error.totpInvalid');
+      case 'ERR_TOTP_ALREADY_ENABLED':
+        return this.t('error.totpAlreadyEnabled');
       case 'ERR_USERNAME_TAKEN':
         return this.t('error.usernameTaken');
       case 'ERR_CANNOT_DISABLE_SELF':

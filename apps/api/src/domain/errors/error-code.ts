@@ -30,6 +30,12 @@ export enum ErrorCode {
   CannotDisableSelf = 'ERR_CANNOT_DISABLE_SELF',
   CannotDemoteSelf = 'ERR_CANNOT_DEMOTE_SELF',
   CannotDeleteSelf = 'ERR_CANNOT_DELETE_SELF',
+  /** The password was right; the account also asks for an authenticator code. */
+  TotpRequired = 'ERR_TOTP_REQUIRED',
+  /** That code is not the authenticator's, or was already used. */
+  TotpInvalid = 'ERR_TOTP_INVALID',
+  /** Two-step sign-in is already on; turn it off before setting it up again. */
+  TotpAlreadyEnabled = 'ERR_TOTP_ALREADY_ENABLED',
 
   // -- Patient ----------------------------------------------------------
   PatientNotFound = 'ERR_PATIENT_NOT_FOUND',
