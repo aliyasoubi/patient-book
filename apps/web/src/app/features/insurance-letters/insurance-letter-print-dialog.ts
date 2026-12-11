@@ -145,7 +145,8 @@ export type InsuranceLetterPrintDialogResult = PatientInsuranceLetter | undefine
     .head {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-      gap: 0 var(--pb-space-3);
+      /* Stacked on a phone, each field's hint keeps clear of the next label. */
+      gap: var(--pb-space-2) var(--pb-space-3);
     }
 
     .note {
