@@ -388,6 +388,8 @@ export class LabCasesService {
             expectedAt: expectedReturn(sentAt, dto.waitDays),
             receivedAt: null,
             note: dto.note ?? null,
+            // Kept so an undo of this trip books the patient again.
+            cancelledAppointmentAt: c.appointmentAt ?? null,
           }),
         );
         return {
@@ -396,6 +398,9 @@ export class LabCasesService {
           kind: trip.kind,
           date: jalali(trip.sentAt),
           waitDays: trip.waitDays,
+          ...(c.appointmentAt
+            ? { bookingCancelled: jalali(c.appointmentAt) }
+            : {}),
         };
       },
     );
@@ -405,6 +410,8 @@ export class LabCasesService {
    * The front desk gave the patient a day for the fitting — or changed it. The
    * day is what the case waits for, so a booking from the clinic column moves
    * it to the booked one, and a new day on a booked case moves it nowhere.
+   * With `expectedVersion` — an undo of a changed day booking the old one —
+   * it is refused once the case has moved on since.
    */
   book(
     id: string,
@@ -416,6 +423,12 @@ export class LabCasesService {
       userId,
       ['at_clinic', 'booked'],
       async (c, manager) => {
+        if (
+          dto.expectedVersion !== undefined &&
+          c.version !== dto.expectedVersion
+        ) {
+          throw AppException.conflict(ErrorCode.LabCaseModified);
+        }
         const appointmentAt = JalaliDate.parse(dto.date).date;
         await manager.getRepository(LabCase).update(c.id, { appointmentAt });
         return {
@@ -447,8 +460,12 @@ export class LabCasesService {
   /**
    * Take back the last move, for the wrong button pressed: a delivery goes
    * back to the clinic, a receipt back to the lab, and a trip sent by mistake
-   * is removed. A case's first trip is what opened it, so it has nothing
-   * before it to go back to — that case is archived instead.
+   * is removed — booked again for its day, if it was sent from a booking. A
+   * changed day is not taken back here: its undo books the old day again
+   * ({@link book}), since this, on a booked case, cancels the booking.
+   *
+   * A case's first trip is what opened it, so it has nothing before it to go
+   * back to — that case is archived instead.
    */
   async undo(
     id: string,
@@ -512,12 +529,20 @@ export class LabCasesService {
           throw AppException.conflict(ErrorCode.LabCaseNothingToUndo);
         }
         await trips.delete(latest.id);
+        // Sent back from a booking: the patient is booked for that day again.
+        const rebooked = latest.cancelledAppointmentAt;
+        if (rebooked) {
+          await manager
+            .getRepository(LabCase)
+            .update(c.id, { appointmentAt: rebooked });
+        }
         return {
           event: 'undo',
           undone: 'send',
           sequence: latest.sequence,
           kind: latest.kind,
           date: jalali(latest.sentAt),
+          ...(rebooked ? { rebooked: jalali(rebooked) } : {}),
         };
       },
     );

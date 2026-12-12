@@ -50,6 +50,7 @@ interface ItemBody {
   isArchived: boolean;
   soldToPatients: boolean;
   salePrice: number | null;
+  salePriceChangedAt: string | null;
   lots: Array<{
     id: string;
     lotNumber: string | null;
@@ -142,7 +143,10 @@ describeIfWritable('inventory flows (e2e)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    // Listening for the whole suite, on a free port. Left to itself the test
+    // client starts the server for a request and closes it after, and a
+    // request sent meanwhile is cut off: "socket hang up", in whichever test.
+    await app.listen(0);
     db = app.get(DataSource);
 
     const users = db.getRepository(User);
@@ -899,8 +903,23 @@ describeIfWritable('inventory flows (e2e)', () => {
       ErrorCode.InventoryPatientRequired,
     );
 
+    // And what it went for: a sale with no price is refused, a gift is zero.
+    const unpriced = await move(item.id, {
+      kind: 'use',
+      quantity: 2,
+      patientId,
+    }).expect(400);
+    expect((unpriced.body as { code: string }).code).toBe(
+      ErrorCode.InventoryPriceRequired,
+    );
+
     const sold = (
-      await move(item.id, { kind: 'use', quantity: 2, patientId }).expect(200)
+      await move(item.id, {
+        kind: 'use',
+        quantity: 2,
+        patientId,
+        unitPrice: 0,
+      }).expect(200)
     ).body as ItemBody;
     expect(sold.quantity).toBe(3);
     expect(sold.movements[0]).toMatchObject({
@@ -949,13 +968,25 @@ describeIfWritable('inventory flows (e2e)', () => {
     ).body as ItemBody;
     expect(sold.movements[0].unitPrice).toBe(900_000);
 
+    // Sent no price, a sale goes at the item's price on the tariff list.
+    const listed = (
+      await move(item.id, { kind: 'use', quantity: 1, patientId }).expect(200)
+    ).body as ItemBody;
+    expect(listed.movements[0].unitPrice).toBe(1_000_000);
+    // A sale moves the item, not the date its price was set.
+    expect(item.salePriceChangedAt).not.toBeNull();
+    expect(listed.salePriceChangedAt).toBe(item.salePriceChangedAt);
+
     const repriced = (
       await asStaff(http().patch(`/api/inventory/items/${item.id}`))
-        .send({ salePrice: 2_000_000, expectedVersion: sold.version })
+        .send({ salePrice: 2_000_000, expectedVersion: listed.version })
         .expect(200)
     ).body as ItemBody;
     expect(repriced.salePrice).toBe(2_000_000);
-    expect(repriced.movements[0].unitPrice).toBe(900_000);
+    expect(Date.parse(repriced.salePriceChangedAt!)).toBeGreaterThan(
+      Date.parse(item.salePriceChangedAt!),
+    );
+    expect(repriced.movements[0].unitPrice).toBe(1_000_000);
 
     // A typo of extra zeros is refused, not stored.
     await move(item.id, {
@@ -1203,8 +1234,10 @@ describeIfWritable('inventory flows (e2e)', () => {
     expect(ids(await list({ filter: 'expiry' }))).toEqual([expiring.id]);
 
     // Sizes are found however they are typed, and listed in numeric order.
+    // The size goes first: a run id ending in a digit and an «x» («…t0x»)
+    // would otherwise be read as a size with the 5 after it, and match nothing.
     const all = await list({});
-    expect(ids(await list({ q: `${runId} 5*12` }))).toEqual([expiring.id]);
+    expect(ids(await list({ q: `5*12 ${runId}` }))).toEqual([expiring.id]);
     const specs = all.map((i) => (i as unknown as { spec: string }).spec);
     expect(specs.indexOf('5x8')).toBeLessThan(specs.indexOf('5x10'));
 

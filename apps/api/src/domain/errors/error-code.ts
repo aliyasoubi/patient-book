@@ -30,6 +30,12 @@ export enum ErrorCode {
   CannotDisableSelf = 'ERR_CANNOT_DISABLE_SELF',
   CannotDemoteSelf = 'ERR_CANNOT_DEMOTE_SELF',
   CannotDeleteSelf = 'ERR_CANNOT_DELETE_SELF',
+  /** The password was right; the account also asks for an authenticator code. */
+  TotpRequired = 'ERR_TOTP_REQUIRED',
+  /** That code is not the authenticator's, or was already used. */
+  TotpInvalid = 'ERR_TOTP_INVALID',
+  /** Two-step sign-in is already on; turn it off before setting it up again. */
+  TotpAlreadyEnabled = 'ERR_TOTP_ALREADY_ENABLED',
 
   // -- Patient ----------------------------------------------------------
   PatientNotFound = 'ERR_PATIENT_NOT_FOUND',
@@ -99,6 +105,12 @@ export enum ErrorCode {
    */
   InventoryPatientRequired = 'ERR_INVENTORY_PATIENT_REQUIRED',
   /**
+   * An item sold to patients taken out with no price on the tariff list and
+   * none sent: the sale shows in the patient's file by its price. Zero is a
+   * price; none is not.
+   */
+  InventoryPriceRequired = 'ERR_INVENTORY_PRICE_REQUIRED',
+  /**
    * An implant used without the tooth it goes into: the follow-up and the
    * patient's implant file are kept by tooth.
    */
@@ -122,6 +134,29 @@ export enum ErrorCode {
    * on the box.
    */
   InventoryCountUntraced = 'ERR_INVENTORY_COUNT_UNTRACED',
+
+  // -- Tariffs ----------------------------------------------------------
+  TariffNotFound = 'ERR_TARIFF_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for a line of the price list. */
+  TariffModified = 'ERR_TARIFF_MODIFIED',
+  /** Another line already has this title: one service, one price. `params.title`. */
+  TariffTitleTaken = 'ERR_TARIFF_TITLE_TAKEN',
+  /** A top price with no price under it, or one below its own bottom. */
+  TariffRangeInvalid = 'ERR_TARIFF_RANGE_INVALID',
+
+  // -- Prescriptions ----------------------------------------------------
+  PrescriptionTemplateNotFound = 'ERR_PRESCRIPTION_TEMPLATE_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for a ready-made prescription. */
+  PrescriptionTemplateModified = 'ERR_PRESCRIPTION_TEMPLATE_MODIFIED',
+  /** Another ready-made prescription already has this title. `params.title`. */
+  PrescriptionTemplateTitleTaken = 'ERR_PRESCRIPTION_TEMPLATE_TITLE_TAKEN',
+
+  // -- Insurance letters ------------------------------------------------
+  InsuranceLetterTemplateNotFound = 'ERR_INSURANCE_LETTER_TEMPLATE_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for an insurance letter draft. */
+  InsuranceLetterTemplateModified = 'ERR_INSURANCE_LETTER_TEMPLATE_MODIFIED',
+  /** Another insurance letter draft already has this title. `params.title`. */
+  InsuranceLetterTemplateTitleTaken = 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN',
 
   // -- Value objects ----------------------------------------------------
   NationalIdLength = 'ERR_NATIONAL_ID_LENGTH',

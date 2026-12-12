@@ -3,7 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
 
-import { AuthSession, AuthUser, UserRole } from '../models/common.model';
+import { ActiveSession, AuthSession, AuthUser, UserRole } from '../models/common.model';
+
+/** A new authenticator secret to scan; nothing is stored until a code confirms it. */
+export interface TotpSetup {
+  secret: string;
+  qrDataUrl: string;
+  qrModules?: number;
+}
 import { environment } from '../../../environments/environment';
 
 /** Who may do what. Mirrors the guards on the API — the server still enforces. */
@@ -21,6 +28,19 @@ const PERMISSIONS = {
   editLabs: ['admin', 'dentist', 'receptionist'],
   /** The stock: items, deliveries, use and counts. Any staff role, like the lab board. */
   editInventory: ['admin', 'dentist', 'receptionist'],
+  /**
+   * The price list, and what items sold to patients go for: the stock's
+   * roles, since those prices are the stock's.
+   */
+  editTariffs: ['admin', 'dentist', 'receptionist'],
+  /** What goes on a ready-made prescription: the dentist's, like the clinical notes. */
+  editPrescriptions: ['admin', 'dentist'],
+  /** Printing one for a patient: front-desk work too. */
+  printPrescriptions: ['admin', 'dentist', 'receptionist'],
+  /** The wording of an insurance letter draft: it certifies in the dentist's name. */
+  editInsuranceLetters: ['admin', 'dentist'],
+  /** Issuing one when a patient asks: front-desk work. */
+  printInsuranceLetters: ['admin', 'dentist', 'receptionist'],
   manageUsers: ['admin'],
   viewHistory: ['admin', 'dentist'],
 } as const satisfies Record<string, readonly UserRole[]>;
@@ -60,11 +80,15 @@ export class AuthService {
     );
   }
 
-  login(username: string, password: string): Observable<AuthSession> {
+  /**
+   * Sign in. An account with two-step sign-in answers ERR_TOTP_REQUIRED to
+   * the password alone; the page then asks for the code and calls again.
+   */
+  login(username: string, password: string, code?: string): Observable<AuthSession> {
     return this.http
       .post<AuthSession>(
         `${environment.apiUrl}/auth/login`,
-        { username, password },
+        { username, password, ...(code ? { code } : {}) },
         {
           withCredentials: true,
         },
@@ -89,6 +113,36 @@ export class AuthService {
     );
   }
 
+  totpSetup(): Observable<TotpSetup> {
+    return this.http.post<TotpSetup>(`${environment.apiUrl}/auth/totp/setup`, {});
+  }
+
+  /** Turn two-step sign-in on; answers the recovery codes, shown this once. */
+  totpEnable(secret: string, code: string): Observable<string[]> {
+    return this.http
+      .post<{ recoveryCodes: string[] }>(`${environment.apiUrl}/auth/totp/enable`, { secret, code })
+      .pipe(
+        map((r) => r.recoveryCodes),
+        tap(() => this.patchUser({ totpEnabled: true })),
+      );
+  }
+
+  totpDisable(password: string): Observable<void> {
+    return this.http
+      .post<void>(`${environment.apiUrl}/auth/totp/disable`, { password })
+      .pipe(tap(() => this.patchUser({ totpEnabled: false })));
+  }
+
+  /** Where this account is signed in; an administrator's list has every account's. */
+  sessions(): Observable<ActiveSession[]> {
+    return this.http.get<ActiveSession[]>(`${environment.apiUrl}/auth/sessions`);
+  }
+
+  /** Sign one browser out; it stops at its next request. */
+  endSession(id: string): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/auth/sessions/${id}`);
+  }
+
   logout(redirect = true): void {
     this.http
       .post<void>(`${environment.apiUrl}/auth/logout`, {}, { withCredentials: true })
@@ -106,6 +160,10 @@ export class AuthService {
   /** Clear local authentication after a rejected refresh without another request. */
   expireSession(redirect = true): void {
     this.clearSession(redirect);
+  }
+
+  private patchUser(changes: Partial<AuthUser>): void {
+    this._user.update((user) => (user ? { ...user, ...changes } : user));
   }
 
   private store(session: AuthSession): void {

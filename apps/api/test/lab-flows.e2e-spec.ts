@@ -136,7 +136,10 @@ describeIfWritable('lab flows (e2e)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    // Listening for the whole suite, on a free port. Left to itself the test
+    // client starts the server for a request and closes it after, and a
+    // request sent meanwhile is cut off: "socket hang up", in whichever test.
+    await app.listen(0);
     db = app.get(DataSource);
 
     const users = db.getRepository(User);
@@ -482,6 +485,55 @@ describeIfWritable('lab flows (e2e)', () => {
       expect(sent).toMatchObject({ stage: 'at_lab', appointmentAt: null });
     });
 
+    it('takes a changed day back to the day before, never over a newer booking', async () => {
+      const back = await received(`آزمون برگرداندن تغییر نوبت ${runId}`);
+      await book(back.id, daysAgo(-2)).expect(200);
+      const changed = (await book(back.id, daysAgo(-6)).expect(200))
+        .body as LabCaseBody;
+      const bookFrom = (date: string, version: number) =>
+        asStaff(http().post(`/api/lab-cases/${back.id}/book`)).send({
+          date,
+          expectedVersion: version,
+        });
+
+      // The undo books the day before again, from the version it was offered on.
+      const restored = (
+        await bookFrom(daysAgo(-2), changed.version).expect(200)
+      ).body as LabCaseBody;
+      expect(restored).toMatchObject({
+        stage: 'booked',
+        appointmentAt: daysAgo(-2),
+      });
+
+      // Offered on a card from before that, it is stale: the newer day stands.
+      const stale = await bookFrom(daysAgo(-6), changed.version).expect(409);
+      expect((stale.body as { code: string }).code).toBe(
+        ErrorCode.LabCaseModified,
+      );
+    });
+
+    it('books the day again when work sent back from a booking is undone', async () => {
+      const back = await received(`آزمون برگرداندن ارسال ${runId}`);
+      await book(back.id, daysAgo(-4)).expect(200);
+      const sent = (
+        await asStaff(http().post(`/api/lab-cases/${back.id}/send`))
+          .send({ kind: 'correction', waitDays: 3 })
+          .expect(200)
+      ).body as LabCaseBody;
+      expect(sent).toMatchObject({ stage: 'at_lab', appointmentAt: null });
+
+      const unsent = (
+        await asStaff(http().post(`/api/lab-cases/${back.id}/undo`))
+          .send({ expectedVersion: sent.version })
+          .expect(200)
+      ).body as LabCaseBody;
+      expect(unsent).toMatchObject({
+        stage: 'booked',
+        appointmentAt: daysAgo(-4),
+      });
+      expect(unsent.trips).toHaveLength(1);
+    });
+
     it('delivers straight from a booking, and an undone delivery returns to it', async () => {
       const back = await received(`آزمون تحویل نوبت ${runId}`);
       await book(back.id, daysAgo(-1)).expect(200);
@@ -795,18 +847,28 @@ describeIfWritable('lab flows (e2e)', () => {
         teeth: '',
       });
 
-      // Not teeth the chart offers: a wisdom tooth, a primary tooth, a repeat.
-      for (const teeth of [[18], [51], [0], [16, 16]]) {
+      // The adult chart includes wisdom teeth. Primary teeth and duplicates are invalid.
+      const withWisdomTooth = (
+        await asStaff(http().patch(`/api/lab-cases/${opened.id}`))
+          .send({
+            toothWork: [{ tooth: 18, workType: 'crown' }],
+            expectedVersion: edited.version,
+          })
+          .expect(200)
+      ).body as LabCaseBody;
+      expect(withWisdomTooth.teethFdi).toEqual([18]);
+
+      for (const teeth of [[51], [0], [16, 16]]) {
         await asStaff(http().patch(`/api/lab-cases/${opened.id}`))
           .send({
             toothWork: teeth.map((tooth) => ({ tooth, workType: 'crown' })),
-            expectedVersion: edited.version,
+            expectedVersion: withWisdomTooth.version,
           })
           .expect(400);
       }
       // Not a jaw the form offers.
       await asStaff(http().patch(`/api/lab-cases/${opened.id}`))
-        .send({ jaw: 'left', expectedVersion: edited.version })
+        .send({ jaw: 'left', expectedVersion: withWisdomTooth.version })
         .expect(400);
     });
 

@@ -47,7 +47,7 @@ export interface SurgeryBookResult {
       <pb-button variant="text" type="button" (click)="ref.close()">
         {{ 'action.cancel' | translate }}
       </pb-button>
-      <pb-button variant="text" type="button" icon="event_available" (click)="submit()">
+      <pb-button variant="flat" type="button" icon="event_available" (click)="submit()">
         {{ 'surgeryBook.confirm' | translate }}
       </pb-button>
     </mat-dialog-actions>

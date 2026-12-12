@@ -9,13 +9,17 @@
  * maps them (styles/_brand.scss) restyles its fields with it.
  */
 
+$label-font-size: 0.9rem;
+$label-line-height: 1.4;
+$box-height: 48px;
+
 @mixin label {
   display: block;
   margin-block-end: var(--pb-space-2);
   margin-inline-start: var(--pb-space-3);
-  font-size: 0.9rem;
+  font-size: $label-font-size;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: $label-line-height;
   color: var(--mat-sys-on-surface);
 }
 
@@ -25,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: var(--pb-space-3);
-  block-size: 48px;
+  block-size: $box-height;
   padding-inline: var(--pb-space-4);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 12px;
@@ -88,6 +92,9 @@
   caret-color: var(--_ring);
 
   &::placeholder {
+    // Use the UI font even when typed values use the Latin font.
+    font-family: var(--mat-sys-body-large-font);
+    letter-spacing: normal;
     color: var(--mat-sys-on-surface-variant);
     opacity: 0.6;
   }
@@ -204,7 +211,7 @@
 /**
  * The hint, inside the box at its end, once the field has a value (while it
  * is empty the hint is the placeholder). Never wider than a share of the
- * box; the whole text is in its title.
+ * box; the tooltip shows the whole text.
  */
 @mixin inline-hint {
   // Its own width, up to the cap: the typed text gives way first.

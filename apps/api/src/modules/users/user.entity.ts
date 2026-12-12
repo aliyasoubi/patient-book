@@ -42,15 +42,35 @@ export class User {
   mustChangePassword!: boolean;
 
   /**
-   * Bumped whenever the password changes or the account is disabled. Refresh
-   * tokens carry the value they were minted with, so incrementing it revokes
-   * every outstanding session for this user at once.
+   * Bumped whenever the password changes or the account is disabled
+   * (`endAllSessions`). Tokens carry the value they were minted with, so
+   * incrementing it revokes every outstanding session for this user at once.
    */
   @Column({ type: 'int', default: 0 })
   tokenVersion!: number;
 
   @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt!: Date | null;
+
+  /**
+   * Two-step sign-in: after the password, a code from an authenticator app.
+   * Turned on from the account page, by an administrator for their own
+   * account. The fields below are set and cleared together with it.
+   */
+  @Column({ type: 'boolean', default: false })
+  totpEnabled!: boolean;
+
+  /** The authenticator's shared secret, base32. Never sent to a client again. */
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  totpSecret!: string | null;
+
+  /** The last 30-second step a code was accepted for, so a code works once. */
+  @Column({ type: 'int', nullable: true, select: false })
+  totpLastStep!: number | null;
+
+  /** SHA-256 of each recovery code not yet used (`hashRecoveryCode`). */
+  @Column({ type: 'text', array: true, nullable: true, select: false })
+  totpRecoveryCodes!: string[] | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

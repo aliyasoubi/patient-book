@@ -1,0 +1,75 @@
+<pb-surface
+  icon="group"
+  [title]="'users.title' | translate"
+  [description]="'users.hint' | translate"
+>
+  @if (failed()) {
+    <pb-banner tone="error" icon="error" role="alert">
+      {{ 'users.loadFailed' | translate }}
+      <pb-button pbBannerAction variant="text" icon="refresh" (click)="load()">
+        {{ 'common.retry' | translate }}
+      </pb-button>
+    </pb-banner>
+  } @else {
+    <ul class="users">
+      @for (u of rows(); track u.id) {
+        <li class="user" [class.user--off]="!u.isActive">
+          <pb-avatar [name]="u.fullName" [tone]="u.isActive ? 'primary' : 'neutral'" />
+          <div class="user__text">
+            <span class="user__name">
+              {{ u.fullName }}
+              @if (u.self) {
+                <pb-status-chip tone="primary">{{ 'users.you' | translate }}</pb-status-chip>
+              }
+              @if (!u.isActive) {
+                <pb-status-chip tone="neutral">{{ 'users.off' | translate }}</pb-status-chip>
+              } @else if (u.mustChangePassword) {
+                <pb-status-chip tone="warning">{{
+                  'users.temporaryPassword' | translate
+                }}</pb-status-chip>
+              }
+            </span>
+            <span class="user__meta">
+              <bdi class="ltr-nums">{{ u.username }}</bdi>
+              <span aria-hidden="true">·</span>
+              <span>{{ roleLabel(u.role) | translate }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{
+                u.lastLogin
+                  ? ('users.lastLogin' | translate: { at: u.lastLogin })
+                  : ('users.neverSignedIn' | translate)
+              }}</span>
+            </span>
+          </div>
+          <div class="user__actions">
+            @if (!u.self) {
+              <pb-switch
+                [checked]="u.isActive"
+                [disabled]="busy() === u.id"
+                (checkedChange)="setActive(u, $event)"
+              >
+                {{ 'users.active' | translate }}
+              </pb-switch>
+              <pb-icon-button
+                icon="key"
+                [ariaLabel]="'users.resetLabel' | translate: { name: u.fullName }"
+                [tooltip]="'users.reset' | translate"
+                [disabled]="!u.isActive"
+                (click)="openPassword(u)"
+              />
+            }
+            <pb-icon-button
+              icon="edit"
+              [ariaLabel]="'users.editLabel' | translate: { name: u.fullName }"
+              [tooltip]="'users.edit' | translate"
+              (click)="openEdit(u)"
+            />
+          </div>
+        </li>
+      }
+    </ul>
+    <pb-button variant="stroked" icon="person_add" (click)="openEdit(null)">
+      {{ 'users.add' | translate }}
+    </pb-button>
+  }
+</pb-surface>

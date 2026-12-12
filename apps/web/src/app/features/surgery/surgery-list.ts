@@ -1,3 +1,5 @@
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -25,14 +27,13 @@ import { RegistryService, SurgeryQuery } from '../../core/services/registry.serv
 import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
+import { formatJalaliLong } from '../../shared/pipes/jalali.pipe';
+import { formatPersianCount, PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
 import {
-  formatPersianCount,
-  formatPersianNumber,
-  PersianNumberPipe,
-} from '../../shared/pipes/persian-number.pipe';
-import {
+  PbAutoHeight,
   PbButton,
   PbFilterChips,
+  PbIcon,
   PbPage,
   PbPageHeader,
   PbPaginator,
@@ -41,7 +42,7 @@ import {
   ToastService,
 } from '../../shared/ui';
 import type { FilterChipOption, SwitcherOption } from '../../shared/ui';
-import { FollowUpRow } from './follow-up-row';
+import { FollowUpRow, FollowUpRowSkeleton } from './follow-up-row';
 import type {
   FollowUpFilter,
   FollowUpState,
@@ -122,6 +123,8 @@ function isFollowUpFilter(value: unknown): value is FollowUpFilter {
  */
 interface UrlFilters {
   q: string;
+  /** The one row a dashboard link means; a name alone can be two patients. */
+  id: string;
   followUp: FollowUpFilter | '';
   unlinked: boolean;
   archived: boolean;
@@ -135,10 +138,14 @@ function countParam(value: string | null, fallback: number, max: number): number
   return Number.isInteger(n) && n >= 1 && n <= max ? n : fallback;
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 function readUrlFilters(params: ParamMap): UrlFilters {
   const followUp = params.get('followUp');
+  const id = params.get('id') ?? '';
   return {
     q: params.get('q')?.trim() ?? '',
+    id: UUID.test(id) ? id : '',
     followUp: isFollowUpFilter(followUp) ? followUp : '',
     unlinked: params.get('unlinked') === 'true',
     archived: params.get('archived') === 'true',
@@ -151,10 +158,12 @@ function readUrlFilters(params: ParamMap): UrlFilters {
   selector: 'pb-surgery-list',
   standalone: true,
   imports: [
+    PbAutoHeight,
     ReactiveFormsModule,
     EmptyState,
     LoadError,
     FollowUpRow,
+    FollowUpRowSkeleton,
     PersianNumberPipe,
     PbSearchField,
     PbSwitcher,
@@ -163,6 +172,9 @@ function readUrlFilters(params: ParamMap): UrlFilters {
     PbPaginator,
     PbButton,
     PbFilterChips,
+    PbIcon,
+    MatIconModule,
+    MatMenuModule,
     TranslatePipe,
   ],
   templateUrl: './surgery-list.html',
@@ -202,6 +214,11 @@ export class SurgeryList {
   // and a form opened from the list comes back to the same one.
   private readonly urlFilters = readUrlFilters(this.route.snapshot.queryParamMap);
   protected readonly search = new FormControl(this.urlFilters.q, { nonNullable: true });
+  /**
+   * The single row the list was opened for. It stands only until the search
+   * or a filter is touched: from then on the list answers what was asked.
+   */
+  private readonly onlyId = signal(this.urlFilters.id);
   protected readonly followUp = signal<FollowUpFilter | ''>(this.urlFilters.followUp);
   /** Rows with no patient file yet, to be linked one by one. */
   protected readonly unlinkedOnly = signal(this.urlFilters.unlinked);
@@ -211,10 +228,13 @@ export class SurgeryList {
     ...(this.unlinkedOnly() ? ['unlinked'] : []),
     ...(this.archivedOnly() ? ['archived'] : []),
   ]);
-  protected readonly followUpSelected = computed(() => {
-    const value = this.followUp();
-    return value ? [value] : [];
-  });
+  /** One of the rarer questions is the one asked: the menu button holds the selection. */
+  protected readonly moreActive = computed(() =>
+    this.moreViews.some((v) => v.value === this.followUp()),
+  );
+  protected readonly moreLabel = computed(
+    () => this.moreViews.find((v) => v.value === this.followUp())?.label ?? 'surgery.moreViews',
+  );
   protected readonly page = signal(this.urlFilters.page);
   protected readonly limit = signal(this.urlFilters.limit);
 
@@ -266,7 +286,10 @@ export class SurgeryList {
       debounceTime(300),
       map((v) => v.trim()),
       distinctUntilChanged(),
-      tap(() => this.page.set(1)),
+      tap(() => {
+        this.onlyId.set('');
+        this.page.set(1);
+      }),
     ),
     { initialValue: this.urlFilters.q },
   );
@@ -307,6 +330,7 @@ export class SurgeryList {
       this.reloadTick();
       const query: SurgeryQuery = {
         q: this.query() || undefined,
+        id: this.onlyId() || undefined,
         followUp: this.followUp() || undefined,
         unlinkedOnly: this.unlinkedOnly() || undefined,
         archivedOnly: this.archivedOnly() || undefined,
@@ -328,6 +352,7 @@ export class SurgeryList {
     effect(() => {
       const queryParams = {
         q: this.query() || null,
+        id: this.onlyId() || null,
         followUp: this.followUp() || null,
         unlinked: this.unlinkedOnly() ? 'true' : null,
         archived: this.archivedOnly() ? 'true' : null,
@@ -362,7 +387,7 @@ export class SurgeryList {
       case 'booked':
         return item.followUpAppointmentAt
           ? this.i18n.instant('surgery.bookedOn', {
-              date: formatPersianNumber(item.followUpAppointmentAt),
+              date: formatJalaliLong(item.followUpAppointmentAt, this.i18n),
             })
           : this.i18n.instant('surgery.bookedNoDate');
       case 'declined':
@@ -402,24 +427,26 @@ export class SurgeryList {
   protected setRowFilters(selected: string[]): void {
     this.unlinkedOnly.set(selected.includes('unlinked'));
     this.archivedOnly.set(selected.includes('archived'));
+    this.onlyId.set('');
     this.page.set(1);
   }
 
   /** The one follow-up question asked of the list, or `undefined` once the chip is cleared. */
   protected setFollowUp(value: unknown): void {
     this.followUp.set(isFollowUpFilter(value) ? value : '');
+    this.onlyId.set('');
     this.page.set(1);
   }
 
-  /**
-   * The patient's answer. "Booked" first asks for the day (which may be left
-   * empty); the other two apply at once. Every change can be taken back from
-   * the message that confirms it — the common slip is a tap on the wrong card.
-   */
+  /** Booking asks for a day, and closing a follow-up asks for confirmation. */
   protected setStatus(item: SurgeryQueueItem, status: FollowUpStatus): void {
     if (this.updating() || status === item.followUpStatus) return;
     if (status === 'booked') {
       this.bookAppointment(item);
+      return;
+    }
+    if (status === 'declined') {
+      this.confirmDecline(item);
       return;
     }
     this.saveStatus(
@@ -428,6 +455,33 @@ export class SurgeryList {
       item.followUpStatus,
       item.followUpAppointmentAt,
     );
+  }
+
+  private confirmDecline(item: SurgeryQueueItem): void {
+    const data: ConfirmData = {
+      title: this.i18n.instant('surgery.declineTitle'),
+      message: this.i18n.instant('surgery.declineMessage', {
+        name: item.recordedName || this.i18n.instant('patient.unnamed'),
+      }),
+      confirmLabel: this.i18n.instant('surgery.declineConfirm'),
+      tone: 'warn',
+    };
+    this.dialog
+      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, {
+        data,
+        width: '420px',
+        maxWidth: '92vw',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed !== true || this.updating()) return;
+        this.saveStatus(
+          item,
+          { followUpStatus: 'declined', expectedVersion: item.version },
+          item.followUpStatus,
+          item.followUpAppointmentAt,
+        );
+      });
   }
 
   /** A call was made: write down what it came to, and when to call again. */

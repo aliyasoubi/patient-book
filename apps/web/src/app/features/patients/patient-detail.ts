@@ -1,4 +1,4 @@
-import { PatientGlance } from './patient-glance';
+import { PatientGlance, PatientGlanceSkeleton } from './patient-glance';
 import { PatientHistory } from './patient-history';
 import { PatientProfile } from './patient-profile';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -8,7 +8,6 @@ import { Router, RouterLink } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, finalize, map, of, Subject, switchMap } from 'rxjs';
@@ -20,7 +19,27 @@ import { AuthService } from '../../core/services/auth.service';
 import { InventoryService } from '../../core/services/inventory.service';
 import { RegistryKind, RegistryService } from '../../core/services/registry.service';
 import { LabService } from '../../core/services/lab.service';
-import { JalaliPipe } from '../../shared/pipes/jalali.pipe';
+import { PrescriptionsService } from '../../core/services/prescriptions.service';
+import { InsuranceLettersService } from '../../core/services/insurance-letters.service';
+import { PrintService } from '../../shared/print';
+import { PrescriptionSheet } from '../prescriptions/prescription-sheet';
+import {
+  PrescriptionPrintDialog,
+  type PrescriptionPrintDialogData,
+  type PrescriptionPrintDialogResult,
+} from '../prescriptions/prescription-print-dialog';
+import { InsuranceLetterSheet } from '../insurance-letters/insurance-letter-sheet';
+import {
+  InsuranceLetterPrintDialog,
+  type InsuranceLetterPrintDialogData,
+  type InsuranceLetterPrintDialogResult,
+} from '../insurance-letters/insurance-letter-print-dialog';
+import {
+  formatJalaliLong,
+  JalaliPipe,
+  FaDatePipe,
+  jalaliStamp,
+} from '../../shared/pipes/jalali.pipe';
 import {
   formatPersianNumber,
   PersianCountPipe,
@@ -49,6 +68,7 @@ import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
 import { placedImplantLine } from '../../shared/placed-implant';
 import { LoadError } from '../../shared/components/load-error';
 import {
+  PbAutoHeight,
   PbBanner,
   PbButton,
   PbIconButton,
@@ -61,27 +81,35 @@ import type { DataIssue, Patient, RegistryRef } from './data/patient.model';
 import type {
   AuditEntry,
   LabCase,
+  PatientInsuranceLetter,
+  PatientPrescription,
   PatientPurchase,
   SurgeryQueueItem,
 } from '../../core/models/common.model';
 import type { StatusTone } from '../../shared/ui';
 
+/** Something printed for the patient: a prescription or an insurance letter. */
+type Printed =
+  { kind: 'rx'; item: PatientPrescription } | { kind: 'letter'; item: PatientInsuranceLetter };
+
 @Component({
   selector: 'pb-patient-detail',
   standalone: true,
   imports: [
+    FaDatePipe,
     PatientGlance,
+    PatientGlanceSkeleton,
     PatientHistory,
     PatientProfile,
     RouterLink,
     MatMenuModule,
     MatTabsModule,
-    MatProgressBarModule,
     MatDialogModule,
     JalaliPipe,
     PersianCountPipe,
     PersianNumberPipe,
     LoadError,
+    PbAutoHeight,
     PbButton,
     PbSurface,
     PbBanner,
@@ -100,6 +128,9 @@ export class PatientDetail {
   private readonly registry = inject(RegistryService);
   private readonly labService = inject(LabService);
   private readonly inventory = inject(InventoryService);
+  private readonly prescriptionsService = inject(PrescriptionsService);
+  private readonly lettersService = inject(InsuranceLettersService);
+  private readonly printer = inject(PrintService);
   private readonly listContext = inject(PatientListContext);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -175,6 +206,20 @@ export class PatientDetail {
   protected readonly purchases = signal<PatientPurchase[]>([]);
   protected readonly unitLabel = inventoryUnitLabel;
 
+  protected readonly documentDate = jalaliStamp;
+
+  /** The prescriptions printed for the patient, newest first. */
+  protected readonly prescriptions = signal<PatientPrescription[]>([]);
+  /** The insurance letters issued for them, newest first. */
+  protected readonly letters = signal<PatientInsuranceLetter[]>([]);
+  /** Both, newest first, as one list: the card is there only if something was printed. */
+  protected readonly printed = computed<Printed[]>(() =>
+    [
+      ...this.prescriptions().map((item): Printed => ({ kind: 'rx', item })),
+      ...this.letters().map((item): Printed => ({ kind: 'letter', item })),
+    ].sort((a, b) => b.item.issuedAt.localeCompare(a.item.issuedAt)),
+  );
+
   /** Where the follow-up stands, in the words and colours of its card on the list. */
   protected followUpNote(f: SurgeryQueueItem): string {
     if (f.status === 'cancelled') return this.i18n.instant('surgery.cancelled');
@@ -182,7 +227,7 @@ export class PatientDetail {
       case 'booked':
         return f.followUpAppointmentAt
           ? this.i18n.instant('surgery.bookedOn', {
-              date: formatPersianNumber(f.followUpAppointmentAt),
+              date: formatJalaliLong(f.followUpAppointmentAt, this.i18n),
             })
           : this.i18n.instant('surgery.bookedNoDate');
       case 'declined':
@@ -190,7 +235,7 @@ export class PatientDetail {
       default:
         return f.followUpDate
           ? this.i18n.instant('patientDetail.followUpOn', {
-              date: formatPersianNumber(f.followUpDate.jalali),
+              date: formatJalaliLong(f.followUpDate.jalali, this.i18n),
             })
           : this.i18n.instant('surgeryForm.noFollowUp');
     }
@@ -257,6 +302,12 @@ export class PatientDetail {
 
   /** And for what they bought. */
   private readonly purchases$ = new Subject<string>();
+
+  /** And for the prescriptions printed for them. */
+  private readonly prescriptions$ = new Subject<string>();
+
+  /** And for their insurance letters. */
+  private readonly letters$ = new Subject<string>();
 
   constructor() {
     this.load$
@@ -328,6 +379,34 @@ export class PatientDetail {
         if (id === this.id()) this.purchases.set(sales);
       });
 
+    this.prescriptions$
+      .pipe(
+        switchMap((id) =>
+          this.prescriptionsService.forPatient(id).pipe(
+            map((printed) => ({ id, printed })),
+            catchError(() => of({ id, printed: [] as PatientPrescription[] })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ id, printed }) => {
+        if (id === this.id()) this.prescriptions.set(printed);
+      });
+
+    this.letters$
+      .pipe(
+        switchMap((id) =>
+          this.lettersService.forPatient(id).pipe(
+            map((issued) => ({ id, issued })),
+            catchError(() => of({ id, issued: [] as PatientInsuranceLetter[] })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ id, issued }) => {
+        if (id === this.id()) this.letters.set(issued);
+      });
+
     this.labCases$
       .pipe(
         switchMap((id) =>
@@ -366,6 +445,10 @@ export class PatientDetail {
     this.loadFollowUps();
     this.purchases.set([]);
     this.purchases$.next(this.id());
+    this.prescriptions.set([]);
+    this.prescriptions$.next(this.id());
+    this.letters.set([]);
+    this.letters$.next(this.id());
   }
 
   protected loadFollowUps(): void {
@@ -419,6 +502,74 @@ export class PatientDetail {
       if (!this.stillShowing(patient.id)) return;
       this.patient.set(patient);
       this.toast.success(this.i18n.instant('patient.issueResolved'));
+    });
+  }
+
+  /** Pick a ready-made prescription, record it in the file, and print it. */
+  protected prescribe(): void {
+    const p = this.patient();
+    if (!p) return;
+    this.dialog
+      .open<PrescriptionPrintDialog, PrescriptionPrintDialogData, PrescriptionPrintDialogResult>(
+        PrescriptionPrintDialog,
+        {
+          data: { patientId: p.id, medicalHistory: p.medicalHistory },
+          autoFocus: 'first-tabbable',
+          width: '820px',
+          maxWidth: '94vw',
+        },
+      )
+      .afterClosed()
+      .subscribe((issued) => {
+        if (!issued || !this.stillShowing(p.id)) return;
+        this.prescriptions.update((rows) => [issued, ...rows]);
+        this.printPrescription(issued);
+      });
+  }
+
+  /** The same paper again, with the day it was first printed. */
+  protected printPrescription(prescription: PatientPrescription): void {
+    const p = this.patient();
+    if (!p) return;
+    void this.printer.print(PrescriptionSheet, {
+      patientName: p.fullName,
+      issuedAt: prescription.issuedAt,
+      lines: prescription.lines,
+    });
+  }
+
+  /** Issue an insurance letter from a draft, record it in the file, and print it. */
+  protected issueLetter(): void {
+    const p = this.patient();
+    if (!p) return;
+    const insurers = [...new Set(this.letters().flatMap((l) => (l.insurer ? [l.insurer] : [])))];
+    this.dialog
+      .open<
+        InsuranceLetterPrintDialog,
+        InsuranceLetterPrintDialogData,
+        InsuranceLetterPrintDialogResult
+      >(InsuranceLetterPrintDialog, {
+        data: { patientId: p.id, insurers },
+        autoFocus: 'first-tabbable',
+        width: '820px',
+        maxWidth: '94vw',
+      })
+      .afterClosed()
+      .subscribe((issued) => {
+        if (!issued || !this.stillShowing(p.id)) return;
+        this.letters.update((rows) => [issued, ...rows]);
+        this.printLetter(issued);
+      });
+  }
+
+  /** The same letter again: its number, its day, its words. */
+  protected printLetter(letter: PatientInsuranceLetter): void {
+    const p = this.patient();
+    if (!p) return;
+    void this.printer.print(InsuranceLetterSheet, {
+      patientName: p.fullName,
+      nationalId: p.nationalId,
+      letter,
     });
   }
 

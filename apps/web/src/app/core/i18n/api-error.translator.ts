@@ -59,6 +59,12 @@ export class ApiErrorTranslator {
         return this.t('error.passwordChangeRequired');
       case 'ERR_CURRENT_PASSWORD_WRONG':
         return this.t('error.currentPasswordWrong');
+      case 'ERR_TOTP_REQUIRED':
+        return this.t('error.totpRequired');
+      case 'ERR_TOTP_INVALID':
+        return this.t('error.totpInvalid');
+      case 'ERR_TOTP_ALREADY_ENABLED':
+        return this.t('error.totpAlreadyEnabled');
       case 'ERR_USERNAME_TAKEN':
         return this.t('error.usernameTaken');
       case 'ERR_CANNOT_DISABLE_SELF':
@@ -125,6 +131,8 @@ export class ApiErrorTranslator {
         return this.t('error.inventoryLotRequired');
       case 'ERR_INVENTORY_PATIENT_REQUIRED':
         return this.t('error.inventoryPatientRequired');
+      case 'ERR_INVENTORY_PRICE_REQUIRED':
+        return this.t('error.inventoryPriceRequired');
       case 'ERR_INVENTORY_TOOTH_REQUIRED':
         return this.t('error.inventoryToothRequired');
       case 'ERR_INVENTORY_IMPLANT_ONE_TOOTH':
@@ -135,6 +143,26 @@ export class ApiErrorTranslator {
         return this.t('error.inventoryLotExpired');
       case 'ERR_INVENTORY_COUNT_UNTRACED':
         return this.t('error.inventoryCountUntraced', params);
+      case 'ERR_TARIFF_NOT_FOUND':
+        return this.t('error.tariffNotFound');
+      case 'ERR_TARIFF_MODIFIED':
+        return this.t('error.tariffModified');
+      case 'ERR_TARIFF_TITLE_TAKEN':
+        return this.t('error.tariffTitleTaken', params);
+      case 'ERR_TARIFF_RANGE_INVALID':
+        return this.t('error.tariffRangeInvalid');
+      case 'ERR_PRESCRIPTION_TEMPLATE_NOT_FOUND':
+        return this.t('error.prescriptionTemplateNotFound');
+      case 'ERR_PRESCRIPTION_TEMPLATE_MODIFIED':
+        return this.t('error.prescriptionTemplateModified');
+      case 'ERR_PRESCRIPTION_TEMPLATE_TITLE_TAKEN':
+        return this.t('error.prescriptionTemplateTitleTaken', params);
+      case 'ERR_INSURANCE_LETTER_TEMPLATE_NOT_FOUND':
+        return this.t('error.insuranceLetterTemplateNotFound');
+      case 'ERR_INSURANCE_LETTER_TEMPLATE_MODIFIED':
+        return this.t('error.insuranceLetterTemplateModified');
+      case 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN':
+        return this.t('error.insuranceLetterTemplateTitleTaken', params);
       case 'ERR_NOT_FOUND':
         return this.t('error.notFound');
 

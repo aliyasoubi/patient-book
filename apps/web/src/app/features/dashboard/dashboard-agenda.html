@@ -39,7 +39,7 @@
                 <a
                   class="agenda__item"
                   [routerLink]="['/surgery']"
-                  [queryParams]="{ q: item.recordedName }"
+                  [queryParams]="{ q: item.recordedName, id: item.id }"
                 >
                   <span class="agenda__avatar" [class.is-warn]="item.hasNameMismatch">
                     <pb-icon

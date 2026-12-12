@@ -1,0 +1,74 @@
+<pb-page class="prescriptions" width="wide">
+  <pb-page-header
+    [title]="'prescriptions.title' | translate"
+    [subtitle]="'prescriptions.subtitle' | translate"
+  >
+    @if (canEdit()) {
+      <pb-button icon="add" (click)="add()" [collapseBelow]="560">
+        {{ 'prescriptions.newTemplate' | translate }}
+      </pb-button>
+    }
+  </pb-page-header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (failed()) {
+    <pb-load-error [message]="'prescriptions.loadFailed' | translate" (retry)="load()" />
+  }
+
+  @if (!loading() && !failed()) {
+    @if (sorted().length === 0) {
+      <pb-empty-state
+        icon="medication"
+        [title]="'prescriptions.emptyTitle' | translate"
+        [hint]="
+          (canEdit() ? 'prescriptions.emptyHint' : 'prescriptions.emptyHintViewer') | translate
+        "
+      />
+    } @else {
+      <div class="cards">
+        @for (template of sorted(); track template.id) {
+          <article
+            class="card"
+            [class.card--saved]="savedId() === template.id"
+            animate.enter="pb-enter"
+          >
+            <header class="card__head">
+              <h2 class="card__title" dir="auto">{{ template.title }}</h2>
+              @if (canEdit()) {
+                <pb-icon-button
+                  icon="edit"
+                  [ariaLabel]="'prescriptions.editOne' | translate: { name: template.title }"
+                  [tooltip]="'prescriptionForm.editTitle' | translate"
+                  (click)="edit(template)"
+                />
+              }
+            </header>
+            <ol class="card__lines">
+              @for (line of template.lines; track $index) {
+                <li class="line">
+                  <span class="line__drug" dir="ltr">
+                    <span class="latin-text">{{ line.drug }}</span>
+                    @if (line.quantity) {
+                      <span class="line__qty">
+                        @if (isCount(line.quantity)) {
+                          <span aria-hidden="true">#</span>
+                        }
+                        <bdi>{{ line.quantity | faNum }}</bdi>
+                      </span>
+                    }
+                  </span>
+                  @if (line.instruction) {
+                    <span class="line__how">{{ line.instruction }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          </article>
+        }
+      </div>
+    }
+  }
+</pb-page>

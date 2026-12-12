@@ -11,7 +11,6 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, startWith, type Subscription } from 'rxjs';
 
@@ -66,7 +65,6 @@ const isCategory = (value: unknown): value is InventoryCategory =>
   imports: [
     ReactiveFormsModule,
     MatIconModule,
-    MatProgressBarModule,
     TranslatePipe,
     EmptyState,
     LoadError,
@@ -194,9 +192,11 @@ export class InventoryCount implements HasUnsavedChanges {
         }
         this.items.set(items);
         this.loading.set(false);
+        this.saving.set(false);
       },
       error: () => {
         this.loading.set(false);
+        this.saving.set(false);
         this.failed.set(true);
       },
     });
@@ -225,7 +225,6 @@ export class InventoryCount implements HasUnsavedChanges {
     this.saving.set(true);
     this.inventory.count(lines).subscribe({
       next: ({ counted, minimums }) => {
-        this.saving.set(false);
         this.toast.success(
           this.i18n.instant('inventoryCount.saved', {
             counted: formatPersianCount(counted),

@@ -15,6 +15,7 @@ import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 
 import { BCRYPT_COST, User } from './user.entity';
+import { endAllSessions } from '../auth/user-session.entity';
 import { CreateUserDto, ResetPasswordDto, UpdateUserDto } from './dto/user.dto';
 import { Roles } from '../../presentation/http/decorators/roles.decorator';
 import { CurrentUser } from '../../presentation/http/decorators/current-user.decorator';
@@ -121,10 +122,8 @@ export class UsersController {
 
       await users.update(id, dto);
       // Disabling an account must end its live sessions, not just block new
-      // logins. Atomic increment avoids losing a concurrent logout bump.
-      if (dto.isActive === false) {
-        await users.increment({ id }, 'tokenVersion', 1);
-      }
+      // logins.
+      if (dto.isActive === false) await endAllSessions(manager, id);
       await this.audit.recordRequired(
         {
           userId: actorId,
@@ -154,9 +153,7 @@ export class UsersController {
         throw AppException.notFound(ErrorCode.NotFound, { entity: 'user' });
       }
       await users.update(id, { passwordHash, mustChangePassword: true });
-      // Ends their live sessions. Atomic increment avoids losing a concurrent
-      // logout bump.
-      await users.increment({ id }, 'tokenVersion', 1);
+      await endAllSessions(manager, id);
       await this.audit.recordRequired(
         {
           userId: actorId,
@@ -185,9 +182,9 @@ export class UsersController {
         throw AppException.notFound(ErrorCode.NotFound, { entity: 'user' });
       }
       // Users are deactivated, never deleted — audit rows must keep pointing at
-      // a real person. Atomic increment avoids losing a concurrent logout bump.
+      // a real person.
       await users.update(id, { isActive: false });
-      await users.increment({ id }, 'tokenVersion', 1);
+      await endAllSessions(manager, id);
       await this.audit.recordRequired(
         {
           userId: actorId,

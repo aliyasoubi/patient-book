@@ -1,0 +1,64 @@
+<pb-page class="insurance-letters" width="wide">
+  <pb-page-header
+    [title]="'insuranceLetters.title' | translate"
+    [subtitle]="'insuranceLetters.subtitle' | translate"
+  >
+    @if (canEdit()) {
+      <pb-button icon="add" (click)="add()" [collapseBelow]="560">
+        {{ 'insuranceLetters.newTemplate' | translate }}
+      </pb-button>
+    }
+  </pb-page-header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (failed()) {
+    <pb-load-error [message]="'insuranceLetters.loadFailed' | translate" (retry)="load()" />
+  }
+
+  @if (!loading() && !failed()) {
+    @if (sorted().length === 0) {
+      <pb-empty-state
+        icon="receipt_long"
+        [title]="'insuranceLetters.emptyTitle' | translate"
+        [hint]="
+          (canEdit() ? 'insuranceLetters.emptyHint' : 'insuranceLetters.emptyHintViewer')
+            | translate
+        "
+      />
+    } @else {
+      <div class="cards">
+        @for (template of sorted(); track template.id) {
+          <article
+            class="card"
+            [class.card--saved]="savedId() === template.id"
+            animate.enter="pb-enter"
+          >
+            <header class="card__head">
+              <h2 class="card__title" dir="auto">{{ template.title }}</h2>
+              @if (canEdit()) {
+                <pb-icon-button
+                  icon="edit"
+                  [ariaLabel]="'insuranceLetters.editOne' | translate: { name: template.title }"
+                  [tooltip]="'insuranceLetterForm.editTitle' | translate"
+                  (click)="edit(template)"
+                />
+              }
+            </header>
+            <p class="card__body">{{ template.body }}</p>
+            <div class="card__services">
+              <span class="card__services-label">{{
+                'insuranceLetters.services' | translate
+              }}</span>
+              @for (category of template.categories; track category) {
+                <pb-status-chip tone="primary">{{ category }}</pb-status-chip>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</pb-page>

@@ -45,6 +45,21 @@ export const SHELL_NAV: readonly NavItem[] = [
     group: 'practice',
     primary: false,
   },
+  { path: '/tariffs', label: 'nav.tariffs', icon: 'id', group: 'practice', primary: false },
+  {
+    path: '/prescriptions',
+    label: 'nav.prescriptions',
+    icon: 'clipboard-heart',
+    group: 'files',
+    primary: false,
+  },
+  {
+    path: '/insurance-letters',
+    label: 'nav.insuranceLetters',
+    icon: 'file-search',
+    group: 'files',
+    primary: false,
+  },
   // The practice's numbers: looked at now and then, not worked from.
   { path: '/stats', label: 'nav.stats', icon: 'chart-bar', group: 'practice', primary: false },
   { path: '/settings', label: 'nav.settings', icon: 'settings', group: 'practice', primary: false },

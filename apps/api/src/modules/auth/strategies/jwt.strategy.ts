@@ -5,11 +5,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Repository } from 'typeorm';
 
-import { User } from '../../users/user.entity';
-import type { JwtPayload } from '../dto/auth.dto';
+import { JWT_ALGORITHM, type JwtPayload } from '../dto/auth.dto';
+import { liveSession, UserSession } from '../user-session.entity';
 import type { AppConfig } from '../../../config/configuration';
-import { AppException } from '../../../application/errors/app.exception';
-import { ErrorCode } from '../../../domain';
 
 /** The authenticated principal attached to every request. */
 export interface RequestUser {
@@ -18,37 +16,51 @@ export interface RequestUser {
   fullName: string;
   role: string;
   mustChangePassword: boolean;
+  /** The signed-in browser making the request. */
+  sessionId: string;
 }
+
+/** How stale a session's "last seen" may get before a request moves it on. */
+const LAST_SEEN_RESOLUTION_MS = 60_000;
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     config: ConfigService,
-    @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(UserSession)
+    private readonly sessions: Repository<UserSession>,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: config.get<AppConfig['jwt']>('jwt')!.secret,
+      algorithms: [JWT_ALGORITHM],
     });
   }
 
   /**
-   * Re-check the user on every request rather than trusting the token alone —
-   * a disabled account or a revoked session must stop working immediately, not
-   * when the access token happens to expire.
+   * Re-check the session and its user on every request rather than trusting
+   * the token alone — a disabled account or an ended session must stop working
+   * immediately, not when the access token happens to expire.
    */
   async validate(payload: JwtPayload): Promise<RequestUser> {
-    const user = await this.users.findOne({ where: { id: payload.sub } });
-    if (!user || !user.isActive || user.tokenVersion !== payload.tv) {
-      throw AppException.unauthorized(ErrorCode.SessionRevoked);
+    const session = await liveSession(this.sessions, payload);
+
+    const now = new Date();
+    if (
+      now.getTime() - session.lastSeenAt.getTime() >
+      LAST_SEEN_RESOLUTION_MS
+    ) {
+      await this.sessions.update({ id: session.id }, { lastSeenAt: now });
     }
+    const { user } = session;
     return {
       id: user.id,
       username: user.username,
       fullName: user.fullName,
       role: user.role,
       mustChangePassword: user.mustChangePassword,
+      sessionId: session.id,
     };
   }
 }

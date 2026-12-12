@@ -95,6 +95,18 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.tf__custom-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  color: var(--mat-sys-primary);
+  font-weight: 600;
+
+  pb-icon {
+    flex: none;
+  }
+}
+
 .tf__message-slot {
   @include field.message-slot;
 }
@@ -117,6 +129,6 @@
   }
 }
 
-.tf__hint {
-  @include field.inline-hint;
+:host(.latin-text) .tf__control {
+  font-family: var(--pb-font-latin);
 }

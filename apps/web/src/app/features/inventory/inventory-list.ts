@@ -76,7 +76,7 @@ const FILTERS: readonly (FilterChipOption & { value: InventoryFilter; tone: Stat
     label: 'inventory.filterReorder',
     icon: 'shopping_cart',
     translate: true,
-    tone: 'warn',
+    tone: 'caution',
   },
   {
     value: 'out',
@@ -90,7 +90,7 @@ const FILTERS: readonly (FilterChipOption & { value: InventoryFilter; tone: Stat
     label: 'inventory.filterExpiry',
     icon: 'hourglass_bottom',
     translate: true,
-    tone: 'warn',
+    tone: 'caution',
   },
 ];
 
@@ -187,7 +187,9 @@ export class InventoryList {
   protected readonly loading = signal(false);
   /** The most recent request failed; whatever rows are shown are stale. */
   protected readonly failed = signal(false);
-  protected readonly items = signal<InventoryItem[]>([]);
+  private readonly loadedItems = signal<InventoryItem[] | null>(null);
+  protected readonly items = computed(() => this.loadedItems() ?? []);
+  protected readonly headerCount = computed(() => this.loadedItems()?.length ?? null);
   protected readonly countLabel = computed(() => {
     const total = this.items().length;
     if (this.loading() || total === 0) return null;
@@ -303,7 +305,7 @@ export class InventoryList {
         takeUntilDestroyed(),
       )
       .subscribe((items) => {
-        this.items.set(items);
+        this.loadedItems.set(items);
         this.loading.set(false);
       });
 
@@ -382,7 +384,7 @@ export class InventoryList {
         data,
         autoFocus: 'first-tabbable',
         // An implant's use picks its tooth on the chart, which needs the room.
-        width: kind === 'use' && item.category === 'implant' ? '720px' : '480px',
+        width: kind === 'use' && item.category === 'implant' ? '850px' : '480px',
         maxWidth: '92vw',
       })
       .afterClosed()
@@ -412,7 +414,7 @@ export class InventoryList {
   /** One item as the API now has it, on the list and in the tiles' count. */
   private replace(item: InventoryItem): void {
     const swap = (rows: InventoryItem[]) => rows.map((r) => (r.id === item.id ? item : r));
-    this.items.update(swap);
+    this.loadedItems.update((items) => (items ? swap(items) : null));
     this.all.update((rows) => (rows ? swap(rows) : rows));
   }
 

@@ -104,9 +104,12 @@ export class LabService {
     return this.http.post<LabCase>(`${this.cases}/${id}/receive`, parts ?? {});
   }
 
-  /** The patient is booked for the fitting on this Jalali day, or the booking moves to it. */
-  book(id: string, date: string): Observable<LabCase> {
-    return this.http.post<LabCase>(`${this.cases}/${id}/book`, { date });
+  /**
+   * The patient is booked for the fitting on this Jalali day, or the booking
+   * moves to it. With `expectedVersion`, refused if the case has moved since.
+   */
+  book(id: string, date: string, expectedVersion?: number): Observable<LabCase> {
+    return this.http.post<LabCase>(`${this.cases}/${id}/book`, { date, expectedVersion });
   }
 
   send(id: string, body: LabSendInput): Observable<LabCase> {

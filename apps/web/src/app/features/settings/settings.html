@@ -4,7 +4,7 @@
     [subtitle]="'settings.subtitle' | translate"
   />
 
-  <!-- Wide: the person and the look in a side column, the labs beside them. -->
+  <!-- Wide: the person and the look in a side column, staff accounts beside them. -->
   <div class="set set--split">
     <div class="set">
       <!-- ── Who is signed in, and the way to their account ───────────── -->
@@ -43,56 +43,32 @@
           (valueChange)="setTheme($any($event))"
           [ariaLabel]="'settings.displayMode' | translate"
         />
+
+        <!-- The accent: each swatch shows its own hue in the current scheme. -->
+        <div class="accents" role="radiogroup" [attr.aria-label]="'settings.accent' | translate">
+          <span class="accents__label" aria-hidden="true">{{ 'settings.accent' | translate }}</span>
+          @for (accent of accents; track accent.value) {
+            <button
+              type="button"
+              role="radio"
+              class="accent"
+              [attr.data-accent]="accent.value"
+              [class.is-on]="theme.accent() === accent.value"
+              [attr.aria-checked]="theme.accent() === accent.value"
+              (click)="theme.setAccent(accent.value)"
+            >
+              <span class="accent__swatch" aria-hidden="true">
+                <pb-icon name="check" [size]="14" />
+              </span>
+              <span class="accent__name">{{ accent.label | translate }}</span>
+            </button>
+          }
+        </div>
       </section>
     </div>
 
-    <!-- ── Labs: the ones the case form offers. A lab no longer used is
-         switched off, not deleted: its old cases still name it. ──────── -->
-    <section class="set__card" style="--_i: 2">
-      <header class="set__head">
-        <span class="set__tile"><pb-icon name="flask" /></span>
-        <div class="set__titles">
-          <h2 class="set__title">{{ 'settings.labs' | translate }}</h2>
-          <p class="set__hint">{{ 'settings.labsHint' | translate }}</p>
-        </div>
-        @if (auth.can('editLabs')) {
-          <pb-button variant="text" icon="plus" (click)="addLab()">
-            {{ 'settings.addLab' | translate }}
-          </pb-button>
-        }
-      </header>
-
-      <ul class="labs">
-        @for (lab of labs(); track lab.id) {
-          <li class="labs__row" [class.is-off]="!lab.isActive">
-            <span class="labs__dot" aria-hidden="true"></span>
-            <span class="labs__name">{{ lab.name }}</span>
-            @if (auth.can('editLabs')) {
-              <button
-                class="labs__edit"
-                type="button"
-                (click)="renameLab(lab)"
-                [attr.aria-label]="'settings.renameLab' | translate"
-              >
-                <pb-icon name="pencil" [size]="16" />
-              </button>
-              <pb-switch
-                class="labs__switch"
-                [checked]="lab.isActive"
-                [disabled]="labBusy() === lab.id"
-                (checkedChange)="setLabActive(lab, $event)"
-                [attr.aria-label]="lab.name"
-              >
-                {{ (lab.isActive ? 'settings.labActive' : 'settings.labInactive') | translate }}
-              </pb-switch>
-            } @else if (!lab.isActive) {
-              <span class="chip">{{ 'settings.labInactive' | translate }}</span>
-            }
-          </li>
-        } @empty {
-          <li class="labs__empty">{{ 'settings.labsEmpty' | translate }}</li>
-        }
-      </ul>
-    </section>
+    @if (auth.can('manageUsers')) {
+      <pb-users />
+    }
   </div>
 </pb-page>

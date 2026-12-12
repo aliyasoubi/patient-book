@@ -89,7 +89,10 @@ describeIfWritable('clinic flows (e2e)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    // Listening for the whole suite, on a free port. Left to itself the test
+    // client starts the server for a request and closes it after, and a
+    // request sent meanwhile is cut off: "socket hang up", in whichever test.
+    await app.listen(0);
     db = app.get(DataSource);
 
     const users = db.getRepository(User);
@@ -173,6 +176,67 @@ describeIfWritable('clinic flows (e2e)', () => {
 
       const anonymous = await http().get('/api/auth/me').expect(401);
       expect((anonymous.body as ErrorBody).code).toBe(ErrorCode.Unauthorized);
+    });
+
+    // Sign-in allows five attempts a minute and this suite has made four, so
+    // the one more browser this needs is all there is.
+    it('lists where an account is signed in, and an administrator ends one at once', async () => {
+      const second = await http()
+        .post('/api/auth/login')
+        .set('User-Agent', 'e2e-second-browser')
+        .send({ username: receptionistUsername, password })
+        .expect(200);
+      const secondToken = (second.body as { accessToken: string }).accessToken;
+
+      type Row = {
+        id: string;
+        current: boolean;
+        userAgent: string | null;
+        user: { username: string };
+      };
+      const mine = (
+        await asReceptionist(http().get('/api/auth/sessions')).expect(200)
+      ).body as Row[];
+      expect(mine.map((r) => r.user.username)).toEqual(
+        mine.map(() => receptionistUsername),
+      );
+      expect(mine.filter((r) => r.current)).toHaveLength(1);
+      const other = mine.find((r) => r.userAgent === 'e2e-second-browser')!;
+      expect(other.current).toBe(false);
+
+      const all = (await asAdmin(http().get('/api/auth/sessions')).expect(200))
+        .body as Row[];
+      expect(all.map((r) => r.id)).toContain(other.id);
+      const adminsOwn = all.find((r) => r.current)!;
+
+      // Not the receptionist's to end: nothing happens.
+      await asReceptionist(
+        http().delete(`/api/auth/sessions/${adminsOwn.id}`),
+      ).expect(204);
+      await asAdmin(http().get('/api/auth/me')).expect(200);
+
+      await asAdmin(http().delete(`/api/auth/sessions/${other.id}`)).expect(
+        204,
+      );
+      const ended = await http()
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${secondToken}`)
+        .expect(401);
+      expect((ended.body as ErrorBody).code).toBe(ErrorCode.SessionRevoked);
+      // The receptionist's other browser carries on.
+      await asReceptionist(http().get('/api/auth/me')).expect(200);
+    });
+
+    it('names the release to a signed-in client, and to nobody else', async () => {
+      const me = await asAdmin(http().get('/api/auth/me')).expect(200);
+      expect(me.headers['x-app-version']).toBe(
+        process.env.APP_VERSION?.trim() || 'dev',
+      );
+
+      const anonymous = await http().get('/api/auth/me').expect(401);
+      expect(anonymous.headers).not.toHaveProperty('x-app-version');
+      const health = await http().get('/api/health').expect(200);
+      expect(health.headers).not.toHaveProperty('x-app-version');
     });
   });
 
@@ -1086,6 +1150,26 @@ describeIfWritable('clinic flows (e2e)', () => {
       expect(await list({ q: fileNo })).toEqual([id]);
       expect(await list({ patientId })).toEqual([id]);
       expect(await list({ q: fileNo, unlinkedOnly: 'true' })).toEqual([]);
+
+      // A namesake: the name finds both rows, the id only the one meant.
+      const namesake = await asAdmin(http().post('/api/surgery-queue'))
+        .send({
+          kind: 'extraction',
+          recordedName: 'پیگیری پرونده‌دار',
+          surgeryDate: monthsAgo(1),
+          followUpMonths: 2,
+        })
+        .expect(201);
+      const namesakeId = (namesake.body as { id: string }).id;
+      surgeryIds.push(namesakeId);
+      const byName = await list({ q: 'پیگیری پرونده‌دار' });
+      expect(byName).toEqual(expect.arrayContaining([id, namesakeId]));
+      expect(await list({ q: 'پیگیری پرونده‌دار', id: namesakeId })).toEqual([
+        namesakeId,
+      ]);
+      await asAdmin(http().get('/api/surgery-queue'))
+        .query({ id: 'not-an-id' })
+        .expect(400);
 
       // Unlinked on the form: the row keeps its name and loses the file.
       const unlinked = await asAdmin(http().patch(`/api/surgery-queue/${id}`))

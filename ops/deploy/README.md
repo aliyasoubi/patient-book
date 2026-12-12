@@ -113,7 +113,10 @@ workbook, after a deploy has run the inventory migrations:
 The same script loads the normalized stock list (`inventory-normalized.xlsx`:
 one «Inventory» table with codes, reorder levels and lots) — it tells the two
 apart by that sheet. Add `--replace` to swap the whole inventory for the
-workbook in one transaction; its preview says what it replaces.
+workbook in one transaction; its preview says what it replaces. A replace
+deletes every stock card's history, so `--replace --apply` first takes a
+backup into `predeploy/`, the way back if it was a mistake. A workbook with
+no items is refused either way.
 
 The preview writes nothing; read it before `--apply`. `--apply` refuses an
 inventory that already has items. Each item's opening count is a line on its
@@ -164,11 +167,45 @@ The preview runs everything in a transaction and rolls it back, so it is
 exactly what `--apply` writes. It prints file and register numbers, never
 names. Running it again changes nothing.
 
+## Releases
+
+A release is a git tag, `vMAJOR.MINOR.PATCH`, on a commit of `main`. Publish
+it on GitHub: **Releases → Draft a new release**, type the new tag, target
+`main`, and **Generate release notes**, which lists every pull request merged
+since the last one. The tag is the version; nothing in the repository is
+bumped for it.
+
+| Goes up | When the release…                                       | Rolling back past it      |
+| ------- | ------------------------------------------------------- | ------------------------- |
+| MAJOR   | has migrations that drop, rename or rewrite stored data | needs the pre-deploy dump |
+| MINOR   | adds something staff can do                             | runs the older release    |
+| PATCH   | only fixes                                              | runs the older release    |
+
+Every image is built as a version: the tag, or between tags what
+`git describe` says (`v1.4.0-3-g7b4b038`, `-dirty` if tracked files were
+edited on the server). Signed-in replies name it in an `X-App-Version`
+header. A tab still running another release shows «به‌روزرسانی» in its top
+bar, and a page whose code went with a deploy loads itself from scratch
+instead of doing nothing when clicked.
+
 ## Shipping a change
 
 ```bash
-git pull && ./ops/deploy/deploy.sh
+./ops/deploy/ship.sh v1.4.0
 ```
+
+It fetches the tags, refuses anything that is not a release on `main` or a
+checkout with local edits, checks the tag out and runs `deploy.sh` as that
+version. Run it bare to list the releases and what ran here when (each good
+deploy adds a line to `ops/deploy/deploys.log`).
+
+From GitHub it is **Actions → Deploy → Run workflow**, with the version. The
+workflow checks that the tag exists and that CI passed on it, then runs the
+same `ship.sh` on the server over SSH ([The Deploy button](#the-deploy-button)).
+
+A plain `git pull && ./ops/deploy/deploy.sh` still works and ships whatever
+`main` is, under its `git describe` name. After `ship.sh` the checkout is on
+a tag, where `git pull` cannot run: `git checkout main` first.
 
 Migrations run as their own one-shot service that the API waits on, so the
 schema is always current before new code serves a request. Just before them,
@@ -195,34 +232,60 @@ Dropping or renaming a column, or rewriting data already stored, goes in a
 later release, once code that no longer uses it is live. That keeps the
 first, quick rollback below always available.
 
+### The Deploy button
+
+The workflow's key may run exactly one thing on the server. Its line in the
+deploy account's `~/.ssh/authorized_keys` starts with that command:
+
+```text
+restrict,command="/opt/patient-book/ops/deploy/ship.sh --ssh" ssh-ed25519 AAAA… github-deploy
+```
+
+`restrict` turns off forwarding and terminals for the key. `command=` runs
+`ship.sh --ssh` whatever the workflow asks to run, and what it asked for —
+the version — reaches `ship.sh` as text, which accepts a release name and
+nothing else. A leaked key can therefore ship a release on `main`, or roll
+back to one within the same major version, and do nothing more.
+
+Moving a server from the button that ran `git pull && ./ops/deploy/deploy.sh`,
+once, in this order:
+
+1. On the server, `git checkout main && git pull`, so the checkout has
+   `ops/deploy/ship.sh`.
+2. In `authorized_keys`, replace the key's `command="…"` with the one above,
+   keeping the key itself. From then on an old run of the workflow, which
+   sends no version, is refused with nothing changed.
+3. Publish `v1.0.0` on `main` ([Releases](#releases)). Once CI has passed on
+   it, run the Deploy workflow with `v1.0.0`.
+
+Releases start at the first one that has `ship.sh`, so the button can always
+go back to any of them.
+
 ### Rolling back a release
 
-Find the commit that ran before the last pull — the line before the newest
-`pull` in:
+`./ops/deploy/ship.sh` with no version lists what ran here and when; the
+release before the last line is the one to go back to.
+
+**Within the same major version** (the usual case), ship that release. The
+data stays as it is, including what was written since the deploy:
 
 ```bash
-git reflog -n 10
+./ops/deploy/ship.sh v1.3.0
 ```
 
-**If the release only added to the schema** (the usual case), run that
-commit again. The data stays as it is, including what was written since the
-deploy:
-
-```bash
-git checkout <commit> && ./ops/deploy/deploy.sh
-```
-
-**If its migrations dropped, renamed or rewrote data**, or the older code
-fails on the new schema, go back to the dump taken just before the deploy.
-Everything written since then leaves the live database, so note what staff
-recorded in between; it stays readable in `patient_book_before_restore`.
+**Going back below a major version**, `ship.sh` refuses: that release's
+migrations dropped, renamed or rewrote data. Do the same when an older
+release fails on the new schema for any other reason. Go back to the dump
+taken just before the deploy. Everything written since then leaves the live
+database, so note what staff recorded in between; it stays readable in
+`patient_book_before_restore`.
 
 1. Build the older release, without deploying it. The restore runs `migrate`
    from the images the checkout last built, and those must be the older
    release's, or they would apply the very migrations you are undoing:
 
    ```bash
-   git checkout <commit> && docker compose -f compose.prod.yml build
+   git checkout v1.3.0 && PB_VERSION=v1.3.0 docker compose -f compose.prod.yml build
    ```
 
 2. Follow [Real recovery](#real-recovery) with the newest file in
@@ -321,7 +384,9 @@ once to get it; until then every deploy says so.
 deliberately outside the directory bind-mounted into the API container: a
 compromise of the web application should not hand over the key that decrypts
 every backup of the records it holds. Copy it somewhere off this server —
-without it, every backup is unreadable.
+without it, every backup is unreadable. Should it go missing while backups
+are here, the next backup run (and so the next deploy) stops and says so,
+rather than make a new key that could read none of them.
 
 Because dumps are encrypted before they are written, pointing the destination
 at a cloud-synced folder is a supported setup; the sync provider never holds
@@ -341,27 +406,51 @@ openssl dgst -sha256 -r backup.key | cut -c1-16
 The setup above still keeps every copy on this one VPS: losing the disk loses
 the database and every backup with it. Closing that gap needs a copy that
 lives somewhere else — the easiest way on a headless box is
-[`rclone`](https://rclone.org), which pushes straight to Dropbox, Google
-Drive, or almost anything else with no mount and no daemon to keep alive:
+[`rclone`](https://rclone.org), which pushes straight to Google Drive,
+Dropbox, or almost anything else with no mount and no daemon to keep alive.
+The dumps are encrypted before they leave, so the provider holds nothing
+readable; the key never goes there.
+
+First check the server can reach the provider at all; some are blocked from
+some networks (from this practice's VPS, Dropbox is; Google Drive is not).
+Any HTTP code is fine, `000` means unreachable:
 
 ```bash
-sudo apt install rclone
-rclone config                 # choose "n" for new remote, then Dropbox or
-                               # Drive; it opens a one-time authorization link
+curl -s -o /dev/null --max-time 10 -w '%{http_code}\n' https://www.googleapis.com/drive/v3/about
 ```
 
-That saves a token under `/root/.config/rclone/rclone.conf`. Name the remote
-whatever you like during `rclone config` (the examples here use `dropbox`);
-then add one line to `.env`:
+rclone runs on the server, which has no browser for the Google sign-in. An
+SSH tunnel lends it yours: rclone waits for the sign-in on port 53682 of the
+server, and the tunnel brings that port to the computer you connect from.
+The token lands on the server alone, and nothing is installed elsewhere.
+With `drive.file` access, rclone sees only the files it puts in the Drive,
+not the rest of it.
 
 ```bash
-PB_OFFSITE_REMOTE=dropbox:PatientBookBackups
+sudo apt install rclone                         # on the server, once
+```
+
+Then, from a computer with a browser:
+
+```bash
+ssh -L 53682:localhost:53682 root@<server>
+rclone config create pb-gdrive drive scope=drive.file   # in that session
+```
+
+Open the `http://127.0.0.1:53682/auth…` link it prints in that computer's
+browser and sign in; the token is saved to `/root/.config/rclone/rclone.conf`.
+Then one line in `.env`:
+
+```bash
+PB_OFFSITE_REMOTE=pb-gdrive:PatientBookBackups
 ```
 
 The next nightly run copies the new dump straight there with `rclone copyto`
-— no local mount, nothing else to install. `last-offsite-success` in the
-backup directory records the last successful mirror, and a failed one fails
-the whole run, so a broken remote is as visible as a failed backup.
+and keeps the same number of daily and weekly copies there as here.
+`last-offsite-success` in the backup directory records the last successful
+copy. A copy that fails is logged and warned about, but the run still counts
+the local backup and still runs the restore test; the status script flags the
+off-server copy once it is a day old.
 
 Already have a network share or an `rclone mount` and would rather point at a
 real path instead of shelling out to `rclone` per file? Set `PB_OFFSITE_DIR`
@@ -391,7 +480,8 @@ sudo du -sh /srv/patient-book/home/PatientBookBackups/*
 The one thing no run removes on its own is a spare copy of the database: the
 `patient_book_before_restore` a recovery leaves as its fallback, a
 `patient_book_restore` that was never switched to, or a
-`patient_book_drill_…` left by a drill that was killed half-way. Each holds
+`patient_book_restoring` or `patient_book_drill_…` left by a restore or a
+drill that was killed half-way. Each holds
 every patient record, so as long as one exists, every backup and every deploy
 prints a warning naming it. Once you no longer need it:
 
@@ -435,11 +525,14 @@ sudo ./ops/deploy/pb-restore.sh /srv/patient-book/home/PatientBookBackups/daily/
 
 `sudo` because the key and the backups are root-only. It reads the whole file
 through first, so a wrong key or a damaged or cut-short file stops it before
-anything is created. Then it restores into `patient_book_restore`, runs
-`migrate` against it — which grants the API's role (the dump carries no
-grants), and applies any migration newer than the backup, naming it — reads
-every table back as that role, and prints each table's rows in the backup
-beside the live database's.
+anything is created. Then it restores into a work database,
+`patient_book_restoring`, runs `migrate` against it — which grants the API's
+role (the dump carries no grants), and applies any migration newer than the
+backup, naming it — and reads every table back as that role. Only once all of
+that has passed is it renamed `patient_book_restore`, the one `--switch`
+takes; a step that fails, or a Ctrl-C, drops the work database instead, so a
+half-loaded copy can never be switched to. Last, it prints each table's rows
+in the backup beside the live database's.
 
 **2. Look before you switch.** Compare the counts with what you expect, and
 spot-check a patient or two:
@@ -528,3 +621,12 @@ policy in `Caddyfile`.
 **Migrations failed and the API never started.** That ordering is intentional.
 `docker compose -f compose.prod.yml logs migrate` shows what failed; fix it and
 re-run `./ops/deploy/deploy.sh`.
+
+**An administrator lost the phone with the authenticator, and the recovery
+codes.** Two-step sign-in can be turned off for that account from the server;
+the password still applies, and it can be set up again from the account page
+afterwards. Replace `the-username`:
+
+```bash
+docker compose -f compose.prod.yml exec db psql -U dental -d patient_book -c "UPDATE users SET \"totpEnabled\" = false, \"totpSecret\" = NULL, \"totpLastStep\" = NULL, \"totpRecoveryCodes\" = NULL WHERE username = 'the-username'"
+```

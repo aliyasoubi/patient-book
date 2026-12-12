@@ -28,6 +28,14 @@
       </header>
     }
 
+    @if (appVersion.updateReady()) {
+      <div class="update-bar">
+        <pb-button variant="stroked" icon="refresh" (click)="appVersion.reload()">
+          {{ 'app.update' | translate }}
+        </pb-button>
+      </div>
+    }
+
     <main #page class="page" [class.page--with-bottom-nav]="isHandset()">
       <router-outlet />
     </main>

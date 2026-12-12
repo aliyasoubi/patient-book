@@ -130,6 +130,7 @@ export const LINE_ICONS = {
   'chevron-down': ['M6 9l6 6l6 -6'],
   'corner-down-left': ['M18 6v6a3 3 0 0 1 -3 3h-10l4 -4m0 8l-4 -4'],
   'arrow-up': ['M12 5l0 14', 'M18 11l-6 -6', 'M6 11l6 -6'],
+  'list-arrow-down': ['M13 5h7', 'M13 10h7', 'M13 15h7', 'M6 5v14', 'M3 16l3 3l3 -3'],
   'arrow-down': ['M12 5l0 14', 'M18 13l-6 6', 'M6 13l6 6'],
   plus: ['M12 5l0 14', 'M5 12l14 0'],
   'user-plus': [
@@ -325,6 +326,17 @@ export const LINE_ICONS = {
     'M15 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
   ],
   'arrow-bar-to-down': ['M4 20l16 0', 'M12 14l0 -10', 'M12 14l4 -4', 'M12 14l-4 -4'],
+  'adjustments-horizontal': [
+    'M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M4 6l8 0',
+    'M16 6l4 0',
+    'M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M4 12l2 0',
+    'M10 12l10 0',
+    'M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M4 18l11 0',
+    'M19 18l1 0',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type LineIconName = keyof typeof LINE_ICONS;

@@ -30,18 +30,22 @@ export class AuthController {
   ) {}
 
   @Public()
-  // Password guessing is the realistic attack on a clinic's public URL.
+  // Password guessing is the realistic attack on a clinic's public URL. The
+  // same limit holds an authenticator code to five tries a minute.
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ summary: 'Sign in' })
   async login(
     @Body() dto: LoginDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSession> {
     const { refreshToken, ...session } = await this.auth.login(
       dto.username,
       dto.password,
+      { ip: request.ip, userAgent: request.headers['user-agent'] },
+      dto.code,
     );
     this.setRefreshCookie(response, refreshToken);
     return session;
@@ -58,6 +62,7 @@ export class AuthController {
   ): Promise<AuthSession> {
     const { refreshToken, ...session } = await this.auth.refresh(
       this.readRefreshCookie(request),
+      request.ip,
     );
     this.setRefreshCookie(response, refreshToken);
     return session;
@@ -69,6 +74,9 @@ export class AuthController {
     return user;
   }
 
+  // The current password is asked for again here, so this is a second place
+  // to guess it from — with a stolen access token, at the general limit.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('change-password')
   @HttpCode(204)
   @ApiOperation({ summary: 'Change password' })
@@ -84,7 +92,7 @@ export class AuthController {
   @Post('logout')
   @Public()
   @HttpCode(204)
-  @ApiOperation({ summary: 'Revoke the current session on every device' })
+  @ApiOperation({ summary: 'End this browser’s session' })
   async logout(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,

@@ -1,3 +1,4 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { ReactiveFormsModule, type FormControl } from '@angular/forms';
 import {
@@ -8,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { regroup } from '../../rial';
+import { foldPersian } from '../../text';
 import { errorsRevealed } from '../form-submitted';
 import { firstErrorMessage, hintAsNote, placeholderWithHint } from '../field-errors';
 import { PbIcon } from '../icon/icon';
@@ -41,7 +43,14 @@ export interface TextFieldOption {
 @Component({
   selector: 'pb-text-field',
   standalone: true,
-  imports: [ReactiveFormsModule, MatAutocompleteModule, MatIconModule, TranslatePipe, PbIcon],
+  imports: [
+    MatTooltipModule,
+    ReactiveFormsModule,
+    MatAutocompleteModule,
+    MatIconModule,
+    TranslatePipe,
+    PbIcon,
+  ],
   templateUrl: './text-field.html',
   styleUrl: './text-field.scss',
 })
@@ -69,6 +78,10 @@ export class PbTextField {
   readonly grouped = input(false);
   /** Suggestions shown in a Material autocomplete panel as the user types. */
   readonly options = input<TextFieldOption[] | null>(null);
+  /** First suggestion in fields that also accept a value typed by hand. */
+  readonly customEntryLabel = input<string | null>(null);
+  /** After typing starts, offer only suggestions that begin with the typed text. */
+  readonly filterOptionsAsTyped = input(false);
   /** Validator key → message, overriding the built-in default for that key. */
   readonly errorMessages = input<Readonly<Record<string, string>>>({});
   /** The full option a user picked from the panel — not just its `value`, for callers that need the rest of it (an id, a linked record). */
@@ -84,6 +97,18 @@ export class PbTextField {
     this.type() === 'password' && this.revealed() ? 'text' : this.type(),
   );
   protected readonly hasAutocomplete = computed(() => this.options() !== null);
+  protected readonly suggestionQuery = signal<string | null>(null);
+  protected readonly visibleOptions = computed(() => {
+    const options = this.options() ?? [];
+    const query = this.suggestionQuery();
+    if (!this.filterOptionsAsTyped() || query === null) return options;
+    return query ? options.filter((option) => foldPersian(option.value).startsWith(query)) : [];
+  });
+  protected readonly visibleCustomEntry = computed(() =>
+    this.suggestionQuery() === null || this.visibleOptions().length
+      ? this.customEntryLabel()
+      : null,
+  );
   /**
    * Typed in Latin with Latin digits: credentials and email addresses only.
    * Every other number (a count, a price, a phone) keeps Persian digits.
@@ -108,7 +133,7 @@ export class PbTextField {
     return this.errorsShown() && control.invalid && this.errorText() !== null;
   }
 
-  /** The hint, as the placeholder while empty and an in-box note after. */
+  /** The hint, as the placeholder while empty; once there is text, it moves under the box. */
   protected placeholderText(): string {
     return placeholderWithHint(this.placeholder(), this.hint());
   }
@@ -122,12 +147,12 @@ export class PbTextField {
   }
 
   protected messageIsError(): boolean {
-    if (this.message()) this.lastWasError = this.showError();
+    if (this.message() || this.showInlineHint()) this.lastWasError = !!this.message();
     return this.lastWasError;
   }
 
   protected messageText(): string {
-    const current = this.message();
+    const current = this.message() ?? (this.showInlineHint() ? this.hint() : null);
     if (current) this.lastMessage = current;
     return this.lastMessage;
   }
@@ -145,14 +170,34 @@ export class PbTextField {
     field.setSelectionRange(caret, caret);
   }
 
+  protected filterSuggestions(field: HTMLInputElement): void {
+    if (this.filterOptionsAsTyped()) this.suggestionQuery.set(foldPersian(field.value));
+  }
+
   /**
    * Resolved by the picked row's position, not its `value`: two options can
    * read the same — two patients called "Ali Rezaei" — and matching on the
    * text would always hand back the first one, with its record.
    */
-  protected onOptionSelected(event: MatAutocompleteSelectedEvent): void {
+  protected onOptionSelected(event: MatAutocompleteSelectedEvent, field: HTMLInputElement): void {
     const index = event.source.options.toArray().indexOf(event.option);
-    const option = this.options()?.[index];
+    const hasCustomEntry = !!this.visibleCustomEntry();
+    if (hasCustomEntry && index === 0) {
+      const control = this.control();
+      const value = foldPersian(control.value);
+      if (this.options()?.some((option) => foldPersian(option.value) === value)) {
+        control.setValue('');
+      }
+      // Wait for the autocomplete to finish closing and writing its value.
+      queueMicrotask(() => {
+        if (!field.isConnected || field.disabled) return;
+        field.focus({ preventScroll: true });
+        field.select();
+      });
+      return;
+    }
+
+    const option = this.visibleOptions()[index - (hasCustomEntry ? 1 : 0)];
     if (option) this.optionSelected.emit(option);
   }
 }

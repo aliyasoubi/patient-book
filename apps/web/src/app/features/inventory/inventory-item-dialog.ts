@@ -25,7 +25,6 @@ import {
   inventoryCategoryLabel,
   inventoryUnitLabel,
 } from '../../shared/labels';
-import { rialInput, rialValid, rialValue } from '../../shared/rial';
 import { toLatinDigits } from '../../shared/validators';
 import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import {
@@ -40,6 +39,7 @@ import {
   type TextFieldOption,
 } from '../../shared/ui';
 import { showOnFields } from './inventory-errors';
+import { InventoryExpiryField } from './inventory-expiry';
 import { markSubmitted } from '../../shared/ui/form-submitted';
 
 export interface InventoryItemDialogData {
@@ -111,6 +111,7 @@ export const MAX_SUGGESTIONS = 8;
   selector: 'pb-inventory-item-dialog',
   standalone: true,
   imports: [
+    InventoryExpiryField,
     ReactiveFormsModule,
     MatDialogModule,
     TranslatePipe,
@@ -220,13 +221,7 @@ export const MAX_SUGGESTIONS = 8;
           <!-- The stock counted now is the item's first batch; after that
                each delivery brings its own lot and expiry. -->
           @if (!item) {
-            <pb-text-field
-              [control]="form.controls.expiry"
-              [label]="'inventoryForm.expiry' | translate"
-              [hint]="'inventoryForm.expiryHint' | translate"
-              [maxlength]="20"
-              [ltr]="true"
-            />
+            <pb-inventory-expiry-field [control]="form.controls.expiry" />
             <pb-text-field
               [control]="form.controls.lotNumber"
               [label]="'inventoryMove.lotNumber' | translate"
@@ -250,15 +245,9 @@ export const MAX_SUGGESTIONS = 8;
             [attr.inert]="soldToPatients() ? null : ''"
           >
             <div>
-              <pb-text-field
-                [control]="form.controls.salePrice"
-                [label]="'inventoryForm.salePrice' | translate"
-                [hint]="'inventoryForm.salePriceHint' | translate"
-                inputmode="numeric"
-                [grouped]="true"
-                [maxlength]="13"
-                [ltr]="true"
-              />
+              <pb-banner tone="neutral" size="compact" icon="request_quote">
+                {{ 'inventoryForm.salePriceInTariffs' | translate }}
+              </pb-banner>
             </div>
           </div>
           <pb-textarea-field
@@ -275,7 +264,7 @@ export const MAX_SUGGESTIONS = 8;
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="save"
           [loading]="saving()"
@@ -342,7 +331,6 @@ export class InventoryItemDialog {
     notes: [this.item?.notes ?? '', Validators.maxLength(2000)],
     // Another size of a toothbrush is a toothbrush too.
     soldToPatients: [this.base?.soldToPatients ?? false],
-    salePrice: [rialInput(this.base?.salePrice), rialValid],
   });
 
   /** Everything on the shelves, for the suggestions. */
@@ -504,7 +492,6 @@ export class InventoryItemDialog {
       minQuantity: countValue(raw.minQuantity),
       notes: blank(raw.notes),
       soldToPatients: raw.soldToPatients,
-      salePrice: rialValue(raw.salePrice),
     };
     this.saving.set(true);
     this.formError.set(null);

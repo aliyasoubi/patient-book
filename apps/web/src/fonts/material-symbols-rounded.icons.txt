@@ -1,9 +1,7 @@
 add
 air
 archive
-arrow_downward
 arrow_forward
-arrow_upward
 assignment_return
 box
 cake
@@ -22,7 +20,9 @@ clean_hands
 cleaning_services
 close
 cloud_off
+code
 colorize
+computer
 content_copy
 content_cut
 crown
@@ -34,6 +34,7 @@ dentistry
 deployed_code
 description
 details
+devices
 diamond
 done
 edit
@@ -88,6 +89,7 @@ male
 man
 masks
 medical_information
+medication
 menu
 mobile
 more
@@ -112,12 +114,18 @@ person_search
 phone_callback
 phone_missed
 pin
-pin_drop
 post
+prescriptions
+preview
+print
 radio
+receipt_long
 refresh
+remove
 remove_shopping_cart
 reorder
+request_quote
+rule
 save
 scan
 schedule
@@ -127,6 +135,8 @@ search
 send
 settings
 share
+shield
+shopping_bag
 shopping_cart
 skeleton
 sort
@@ -145,9 +155,12 @@ tab
 table
 tabs
 tag
+target
 task_alt
+title
 toast
 today
+trip
 tune
 unarchive
 undo

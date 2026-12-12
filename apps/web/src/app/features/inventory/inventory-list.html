@@ -2,7 +2,8 @@
   <pb-page-header
     [title]="'inventory.title' | translate"
     [subtitle]="'inventory.subtitle' | translate"
-    [count]="countLabel()"
+    [rollingCount]="headerCount()"
+    [countUnit]="'count.itemUnit' | translate"
   >
     <!-- The two sheets worked from now and then, beside the everyday add. -->
     <pb-button variant="stroked" icon="shopping_cart" link="/inventory/order" [collapseBelow]="900">
@@ -25,42 +26,48 @@
   </pb-page-header>
 
   <!-- ── Summary: the store in four figures, each the list it counts ── -->
-  @if (!archivedOnly()) {
-    <section class="summary" [attr.aria-label]="'inventory.summaryAria' | translate">
-      <button
-        type="button"
-        class="summary__cell"
-        [class.is-on]="!filter()"
-        [attr.aria-pressed]="!filter()"
-        (click)="filter.set('')"
-      >
-        <span class="summary__icon"><pb-icon name="packages" [size]="18" /></span>
-        <span class="summary__text">
-          <strong class="summary__value">{{ all()?.length ?? 0 | faCount }}</strong>
-          <span class="summary__label">{{ 'inventory.summaryAll' | translate }}</span>
-        </span>
-      </button>
-      @for (f of filters; track f.value) {
+  <div
+    class="pb-reveal summary-reveal"
+    [class.is-open]="!archivedOnly()"
+    [attr.inert]="archivedOnly() ? '' : null"
+  >
+    <div>
+      <section class="summary" [attr.aria-label]="'inventory.summaryAria' | translate">
         <button
           type="button"
           class="summary__cell"
-          [attr.data-filter]="f.value"
-          [class.is-on]="filter() === f.value"
-          [class.is-due]="(tiles()?.[f.value] ?? 0) > 0"
-          [attr.aria-pressed]="filter() === f.value"
-          (click)="toggleFilter(f.value)"
+          [class.is-on]="!filter()"
+          [attr.aria-pressed]="!filter()"
+          (click)="filter.set('')"
         >
-          <span class="summary__icon"
-            ><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon></span
-          >
+          <span class="summary__icon"><pb-icon name="packages" [size]="18" /></span>
           <span class="summary__text">
-            <strong class="summary__value">{{ tiles()?.[f.value] ?? 0 | faCount }}</strong>
-            <span class="summary__label">{{ f.label | translate }}</span>
+            <strong class="summary__value">{{ all()?.length ?? 0 | faCount }}</strong>
+            <span class="summary__label">{{ 'inventory.summaryAll' | translate }}</span>
           </span>
         </button>
-      }
-    </section>
-  }
+        @for (f of filters; track f.value) {
+          <button
+            type="button"
+            class="summary__cell"
+            [attr.data-filter]="f.value"
+            [class.is-on]="filter() === f.value"
+            [class.is-due]="(tiles()?.[f.value] ?? 0) > 0"
+            [attr.aria-pressed]="filter() === f.value"
+            (click)="toggleFilter(f.value)"
+          >
+            <span class="summary__icon"
+              ><mat-icon aria-hidden="true">{{ f.icon }}</mat-icon></span
+            >
+            <span class="summary__text">
+              <strong class="summary__value">{{ tiles()?.[f.value] ?? 0 | faCount }}</strong>
+              <span class="summary__label">{{ f.label | translate }}</span>
+            </span>
+          </button>
+        }
+      </section>
+    </div>
+  </div>
 
   <div class="store">
     <!-- ── Categories: the shelves, down the side ──────────────────── -->

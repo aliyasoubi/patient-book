@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 
 import { PbIcon } from '../icon/icon';
+import { PbRollingNumber } from '../rolling-number/rolling-number';
 
 /**
  * The title row at the top of every screen — a heading, an optional subtitle
@@ -11,7 +12,7 @@ import { PbIcon } from '../icon/icon';
 @Component({
   selector: 'pb-page-header',
   standalone: true,
-  imports: [PbIcon],
+  imports: [PbIcon, PbRollingNumber],
   template: `
     <div class="pb-page-header__text">
       <!-- The way back, named, over the title it leaves: a crumb, not a lone arrow. -->
@@ -23,7 +24,14 @@ import { PbIcon } from '../icon/icon';
       }
       <div class="pb-page-header__title-row">
         <h1>{{ title() }}</h1>
-        @if (count()) {
+        @if (rollingCount() !== null) {
+          <span class="pb-page-header__count pb-page-header__count--rolling">
+            <pb-rolling-number [value]="rollingCount()!" />
+            @if (countUnit(); as unit) {
+              <span>{{ unit }}</span>
+            }
+          </span>
+        } @else if (count()) {
           <span class="pb-page-header__count">{{ count() }}</span>
         }
       </div>
@@ -64,6 +72,10 @@ import { PbIcon } from '../icon/icon';
       transition:
         background-color 180ms var(--pb-ease-standard),
         color 180ms var(--pb-ease-standard);
+
+      > span {
+        translate: 0 1px;
+      }
 
       pb-icon {
         transition: translate 220ms var(--pb-ease-spring);
@@ -113,6 +125,17 @@ import { PbIcon } from '../icon/icon';
       white-space: nowrap;
     }
 
+    .pb-page-header__count--rolling {
+      display: inline-flex;
+      align-items: baseline;
+      gap: var(--pb-space-1);
+
+      pb-rolling-number {
+        min-inline-size: 2ch;
+        text-align: end;
+      }
+    }
+
     .pb-page-header__subtitle {
       @include type.supporting-text;
 
@@ -136,4 +159,6 @@ export class PbPageHeader {
   readonly back = output<void>();
   /** Pre-formatted, e.g. "۱٬۶۵۶ پرونده" — callers keep their own count pipes. */
   readonly count = input<string | null>(null);
+  readonly rollingCount = input<number | null>(null);
+  readonly countUnit = input<string | null>(null);
 }

@@ -63,6 +63,13 @@ export class LabTrip {
   @Column({ type: 'varchar', length: 300, nullable: true })
   note!: string | null;
 
+  /**
+   * The fitting day this trip called off: work sent back while the patient
+   * was booked. Undoing the trip books that day again.
+   */
+  @Column({ type: 'date', nullable: true })
+  cancelledAppointmentAt!: Date | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }
