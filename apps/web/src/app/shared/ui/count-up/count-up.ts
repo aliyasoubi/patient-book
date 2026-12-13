@@ -1,12 +1,14 @@
 import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 
+import { PageEntrance } from '../../../core/services/page-entrance.service';
 import { formatPersianCount } from '../../pipes/persian-number.pipe';
 
 /**
  * A count that eases from where it was (zero by default the first time)
  * to the new value over `duration`, fast at first and
  * settling at the end, grouped and in Persian digits throughout. Reduced
- * motion shows the number at once.
+ * motion shows the number at once, and so does a page opened before in this
+ * session (`PageEntrance`): its first number stands, later changes still count.
  */
 @Component({
   selector: 'pb-count-up',
@@ -34,6 +36,7 @@ export class PbCountUp {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const motion =
       typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const revisit = inject(PageEntrance, { optional: true })?.revisit() ?? false;
 
     effect(() => {
       const target = this.value();
@@ -45,7 +48,7 @@ export class PbCountUp {
       // Screen readers get the real number at once, not every step of the count.
       this.label.set(formatPersianCount(target));
       const from = shown ?? 0;
-      if (motion?.matches || (shown === null && !animateInitial) || target === from) {
+      if (motion?.matches || (shown === null && (!animateInitial || revisit)) || target === from) {
         shown = target;
         this.text.set(formatPersianCount(target));
         return;

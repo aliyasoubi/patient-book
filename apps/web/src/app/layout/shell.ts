@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter, map, startWith } from 'rxjs';
 
 import { AuthService } from '../core/services/auth.service';
+import { PageEntrance } from '../core/services/page-entrance.service';
 import { PageScroll } from '../core/services/page-scroll.service';
 import { PbButton, PbIcon, PbLogo } from '../shared/ui';
 import { SHELL_NAV } from './shell-nav';
@@ -57,11 +58,14 @@ const COLLAPSED_KEY = 'pb.sidebar.collapsed';
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
+  // One per signed-in session: the pages seen so far come in quickly.
+  providers: [PageEntrance],
 })
 export class Shell {
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly router = inject(Router);
   private readonly pageScroll = inject(PageScroll);
+  private readonly entrance = inject(PageEntrance);
   protected readonly auth = inject(AuthService);
   private readonly signOut = inject(SignOutService);
   protected readonly appVersion = inject(AppVersion);
@@ -114,6 +118,7 @@ export class Shell {
 
   constructor() {
     effect(() => this.pageScroll.attach(this.page()?.nativeElement ?? null));
+    effect(() => this.entrance.attach(this.page()?.nativeElement ?? null));
 
     // A new page opens at its top and closes whatever menu led to it. A new
     // query on the same page keeps its place.
