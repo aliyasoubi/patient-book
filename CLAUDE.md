@@ -14,6 +14,40 @@ records: names, national ids, phones, addresses, medical histories.
 - `data/*.xlsx` and `.env` are gitignored; keep them that way.
 - Test rows you create while checking something must be deleted afterwards.
 
+## Where things live
+
+npm workspaces: `apps/api` (NestJS + TypeORM) and `apps/web` (Angular,
+vitest). Search these before reading wider; skip `node_modules`, `dist`.
+
+| Path                                   | What                                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `apps/api/src/modules/<feature>/`      | One folder per feature: controller, service, entities, `dto/`                                 |
+| `apps/api/src/domain/`                 | `errors/error-code.ts` (`ErrorCode`), `services/persian-text.ts` (`searchKey`), value objects |
+| `apps/api/src/application/`            | `AppException`, audit service, policies, ports                                                |
+| `apps/api/src/presentation/http/`      | Error filter, decorators, health, validation errors                                           |
+| `apps/api/src/database/migrations/`    | Migrations, one file each                                                                     |
+| `apps/api/test/*.e2e-spec.ts`          | e2e flows (need `DB_NAME`, see below)                                                         |
+| `apps/web/src/app/features/<feature>/` | One folder per page area, mirroring the API modules                                           |
+| `apps/web/src/app/core/`               | Guards, interceptors, services, i18n, Jalali dates                                            |
+| `apps/web/src/app/shared/ui/`          | `pb-*` primitives (page, page-header, button, text-field, list-toolbar, …)                    |
+| `apps/web/public/i18n/fa.json`         | All UI wording                                                                                |
+| `ops/deploy/`, `ops/backup/`           | Server install, ship, backup and restore scripts                                              |
+
+Features: auth, users, patients, treatments, tariffs, inventory, labs,
+surgery, implants, ortho, registries, stats, import, data-exchange.
+
+## Keeping output small
+
+Run the spec you changed, not the whole suite, and trim long output:
+
+```bash
+npm test --workspace=api -- src/modules/inventory          # jest, by path
+npm test --workspace=web -- --watch=false --include=src/app/shared/ui/field-errors.spec.ts
+npm run lint 2>&1 | tail -30
+```
+
+Run the full checks below only once, before pushing.
+
 ## Databases
 
 Postgres 17 runs via Homebrew (`brew services start postgresql@17`; `psql` is
