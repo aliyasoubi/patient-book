@@ -7,13 +7,17 @@ import { toLatinDigits } from '../../validators';
  * Teeth as the lab and surgery forms and their cards know them: FDI numbers (ISO 3950).
  * The tens digit is the quadrant — 1 upper right, 2 upper left, 3 lower left,
  * 4 lower right, by the patient's own sides — and the ones digit the tooth,
- * 1 at the midline through 8 (the wisdom tooth). The practice says "6 upper right" for `16`.
+ * 1 at the midline to 7. The practice says "6 upper right" for `16`.
  */
 export type Quadrant = 1 | 2 | 3 | 4;
 
+/**
+ * Wisdom teeth are not offered: the practice does not send them to the lab,
+ * and the API takes positions 1 to 7 only (`LAB_TOOTH_NUMBERS`). The chart
+ * can still draw one (`WISDOM_POSITION`), should that ever change.
+ */
 export const WISDOM_POSITION = 8;
-const SHORTCUT_POSITIONS = [1, 2, 3, 4, 5, 6, 7];
-const TOOTH_RANGE = [...SHORTCUT_POSITIONS, WISDOM_POSITION];
+const TOOTH_RANGE = [1, 2, 3, 4, 5, 6, 7];
 
 /** Literal keys, not a template, so the i18n check sees every one. */
 export const QUADRANT_LABELS: Record<Quadrant, string> = {
@@ -37,7 +41,7 @@ export interface QuadrantView {
 /**
  * The chart's quadrants as the dentist sees the mouth: upper right, upper
  * left, lower right, lower left, the patient's right on the viewer's left and
- * each quadrant counting out from the midline — 8…1 | 1…8.
+ * each quadrant counting out from the midline — 7…1 | 1…7.
  */
 export function chartQuadrants(i18n: TranslateService): QuadrantView[] {
   return ([1, 2, 4, 3] as const).map((id) => {
@@ -85,10 +89,10 @@ export function teethByWork<T extends string>(
     .filter((group) => group.teeth.length);
 }
 
-/** The positions offered by the bulk shortcut; position 8 is picked individually. */
+/** Every tooth of one jaw, for the whole-jaw shortcut: quadrants 1 and 2 are the upper, 3 and 4 the lower. */
 export function jawShortcutTeeth(jaw: 'upper' | 'lower'): number[] {
   const quadrants: Quadrant[] = jaw === 'upper' ? [1, 2] : [3, 4];
-  return quadrants.flatMap((q) => SHORTCUT_POSITIONS.map((n) => q * 10 + n));
+  return quadrants.flatMap((q) => TOOTH_RANGE.map((n) => q * 10 + n));
 }
 
 /** Runs of consecutive tooth positions: [1,2,3,5] → [[1,3],[5,5]]. */
@@ -150,8 +154,8 @@ const RIGHT = /^(راست|right)$/;
 const LEFT = /^(چپ|left)$/;
 /** «هر دو طرف», folded to one token before reading. */
 const BOTH_SIDES = /^bothsides$/;
-/** One to eight, written out, in order. */
-const NUMBER_WORDS = [/^یک$/, /^دو$/, /^سه$/, /^چهار$/, /^پنج$/, /^شش$/, /^هفت$/, /^(هشت|عقل)$/];
+/** One to seven, written out, in order. */
+const NUMBER_WORDS = [/^یک$/, /^دو$/, /^سه$/, /^چهار$/, /^پنج$/, /^شش$/, /^هفت$/];
 /** «واحد»: the number before it counted implants, and named no tooth. */
 const UNITS = /^واحد$/;
 /** «و» glued to the word after it. */

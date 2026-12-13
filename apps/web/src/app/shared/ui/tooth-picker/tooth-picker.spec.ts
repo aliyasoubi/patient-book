@@ -36,20 +36,11 @@ function setup(single: boolean) {
 }
 
 describe('PbToothPicker', () => {
-  it('distinguishes all four wisdom teeth and lets them be selected', () => {
-    const { el, tap, selected } = setup(false);
-    const wisdom = [...el.querySelectorAll('.chart__tooth--wisdom')];
-    expect(wisdom.map((button) => button.getAttribute('data-fdi'))).toEqual([
-      '18',
-      '28',
-      '48',
-      '38',
-    ]);
-    expect(wisdom.every((button) => button.getAttribute('aria-label') === 'tooth.wisdomName')).toBe(
-      true,
-    );
-    tap(48);
-    expect(selected()).toEqual([48]);
+  it('offers 1 to 7 in each quadrant, and no wisdom tooth', () => {
+    const { el } = setup(false);
+    expect(el.querySelectorAll('button[data-fdi]')).toHaveLength(28);
+    expect(el.querySelector('.chart__tooth--wisdom')).toBeNull();
+    expect(el.querySelector('button[data-fdi="18"]')).toBeNull();
   });
 
   it('adds each tooth tapped, and offers the whole jaw', () => {

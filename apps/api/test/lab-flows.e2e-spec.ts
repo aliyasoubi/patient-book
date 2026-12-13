@@ -847,28 +847,18 @@ describeIfWritable('lab flows (e2e)', () => {
         teeth: '',
       });
 
-      // The adult chart includes wisdom teeth. Primary teeth and duplicates are invalid.
-      const withWisdomTooth = (
-        await asStaff(http().patch(`/api/lab-cases/${opened.id}`))
-          .send({
-            toothWork: [{ tooth: 18, workType: 'crown' }],
-            expectedVersion: edited.version,
-          })
-          .expect(200)
-      ).body as LabCaseBody;
-      expect(withWisdomTooth.teethFdi).toEqual([18]);
-
-      for (const teeth of [[51], [0], [16, 16]]) {
+      // Not teeth the chart offers: a wisdom tooth, a primary tooth, a repeat.
+      for (const teeth of [[18], [51], [0], [16, 16]]) {
         await asStaff(http().patch(`/api/lab-cases/${opened.id}`))
           .send({
             toothWork: teeth.map((tooth) => ({ tooth, workType: 'crown' })),
-            expectedVersion: withWisdomTooth.version,
+            expectedVersion: edited.version,
           })
           .expect(400);
       }
       // Not a jaw the form offers.
       await asStaff(http().patch(`/api/lab-cases/${opened.id}`))
-        .send({ jaw: 'left', expectedVersion: withWisdomTooth.version })
+        .send({ jaw: 'left', expectedVersion: edited.version })
         .expect(400);
     });
 

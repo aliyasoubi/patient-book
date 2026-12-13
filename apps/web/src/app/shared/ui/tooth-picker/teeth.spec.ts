@@ -75,10 +75,10 @@ describe('chartQuadrants', () => {
       'lower right',
       'lower left',
     ]);
-    expect(quadrants[0].teeth).toEqual([18, 17, 16, 15, 14, 13, 12, 11]);
-    expect(quadrants[1].teeth).toEqual([21, 22, 23, 24, 25, 26, 27, 28]);
-    expect(quadrants[2].teeth).toEqual([48, 47, 46, 45, 44, 43, 42, 41]);
-    expect(quadrants[3].teeth).toEqual([31, 32, 33, 34, 35, 36, 37, 38]);
+    expect(quadrants[0].teeth).toEqual([17, 16, 15, 14, 13, 12, 11]);
+    expect(quadrants[1].teeth).toEqual([21, 22, 23, 24, 25, 26, 27]);
+    expect(quadrants[2].teeth).toEqual([47, 46, 45, 44, 43, 42, 41]);
+    expect(quadrants[3].teeth).toEqual([31, 32, 33, 34, 35, 36, 37]);
   });
 });
 
@@ -144,11 +144,10 @@ describe('teethFromPhrase', () => {
   });
 });
 
-it('reads wisdom teeth written as a position or an FDI number', () => {
-  expect(teethFromPhrase('۸ راست پایین')).toEqual([48]);
-  expect(teethFromPhrase('هشت بالا چپ')).toEqual([28]);
-  expect(teethFromPhrase('دندان عقل بالا راست')).toEqual([18]);
-  expect(teethFromPhrase('۳۸')).toEqual([38]);
+it('reads no wisdom tooth: the chart does not offer them', () => {
+  expect(teethFromPhrase('۸ راست پایین')).toEqual([]);
+  expect(teethFromPhrase('هشت بالا چپ')).toEqual([]);
+  expect(teethFromPhrase('۳۸')).toEqual([]);
 });
 
 describe('teethFromPhrase, as the books wrote it', () => {

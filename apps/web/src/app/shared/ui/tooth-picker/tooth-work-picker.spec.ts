@@ -56,16 +56,13 @@ function setup(value: ToothWork[] = []) {
 }
 
 describe('PbToothWorkPicker', () => {
-  it('lets a wisdom tooth be marked separately from the jaw shortcut', () => {
-    const { host, tap, tooth, shortcut } = setup();
-    expect(tooth(18).classList).toContain('chart__tooth--wisdom');
-    tap(18);
-    expect(host.value()).toEqual([{ tooth: 18, workType: 'crown' }]);
+  it('marks the whole upper jaw, 1 to 7 a side, and takes it off again', () => {
+    const { host, shortcut, el } = setup();
+    expect(el.querySelector('button[data-fdi="18"]')).toBeNull();
     shortcut(0);
-    expect(host.value()).toHaveLength(15);
-    expect(tooth(28).getAttribute('aria-pressed')).toBe('false');
+    expect(host.value()).toHaveLength(14);
     shortcut(0);
-    expect(host.value()).toEqual([{ tooth: 18, workType: 'crown' }]);
+    expect(host.value()).toEqual([]);
   });
 
   it('puts the chosen work on a tapped tooth, and a second tap takes it off', () => {
