@@ -142,17 +142,24 @@ export interface ToothView {
   name: string;
 }
 
+/** One quadrant's row: the patient's right or left half of a jaw. */
+export interface JawHalf {
+  side: 'right' | 'left';
+  teeth: ToothView[];
+}
+
 export interface JawView {
   id: 'upper' | 'lower';
   /** i18n key. */
   label: string;
-  teeth: ToothView[];
+  /** The patient's right (the viewer's left), then their left. */
+  halves: [JawHalf, JawHalf];
 }
 
 /**
  * The two rows of the chart as the dentist faces the patient: upper over
- * lower, each the patient's right (the viewer's left) then their left, every
- * tooth with its drawing and its place on the arch.
+ * lower, each in two halves, the patient's right (the viewer's left) then
+ * their left, every tooth with its drawing and its place on the arch.
  */
 export function mouthView(i18n: TranslateService): JawView[] {
   const [upperRight, upperLeft, lowerRight, lowerLeft] = chartQuadrants(i18n);
@@ -186,12 +193,18 @@ export function mouthView(i18n: TranslateService): JawView[] {
     {
       id: 'upper',
       label: 'tooth.upperJaw',
-      teeth: [...upperRight.teeth, ...upperLeft.teeth].map(view),
+      halves: [
+        { side: 'right', teeth: upperRight.teeth.map(view) },
+        { side: 'left', teeth: upperLeft.teeth.map(view) },
+      ],
     },
     {
       id: 'lower',
       label: 'tooth.lowerJaw',
-      teeth: [...lowerRight.teeth, ...lowerLeft.teeth].map(view),
+      halves: [
+        { side: 'right', teeth: lowerRight.teeth.map(view) },
+        { side: 'left', teeth: lowerLeft.teeth.map(view) },
+      ],
     },
   ];
 }

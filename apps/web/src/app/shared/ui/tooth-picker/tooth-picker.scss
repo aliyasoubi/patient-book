@@ -14,6 +14,7 @@
 
 :host {
   display: block;
+  container: tooth-chart / inline-size;
 }
 
 .chart {
@@ -90,12 +91,18 @@
   font-weight: 700;
 }
 
+/* The two halves of a jaw, with a little room either side of the midline. */
 .chart__row {
   display: flex;
   justify-content: center;
-  gap: 3px;
+  gap: 13px;
   min-inline-size: max-content;
   margin-inline: auto;
+}
+
+.chart__half {
+  display: flex;
+  gap: 3px;
 }
 
 .chart__tooth {
@@ -113,11 +120,6 @@
   cursor: pointer;
   translate: 0 calc(var(--_lift, 0px) * -1);
   transition: background-color 160ms var(--pb-ease-standard);
-
-  /* A little room either side of the midline. */
-  &.is-midline {
-    margin-inline-start: 10px;
-  }
 
   [data-jaw='lower'] & {
     flex-direction: column-reverse;
@@ -385,6 +387,108 @@
   font-size: 0.6875rem;
   font-weight: 600;
   font-feature-settings: var(--pb-font-numeric);
+}
+
+/*
+ * Narrower than the mouth at full size (a laptop's form column, a dialog):
+ * the teeth scale down to the width, each keeping its shape, rather than the
+ * chart scrolling sideways.
+ */
+@container tooth-chart (max-width: 699.98px) {
+  /* The row now reaches the corners: room above for the sides' names, clear
+     of the raised back teeth under them. */
+  .chart__mouth {
+    padding-block-start: calc(var(--pb-space-6) + var(--pb-space-2));
+    padding-inline: var(--pb-space-3);
+  }
+
+  .chart__row {
+    min-inline-size: 0;
+    inline-size: 100%;
+  }
+
+  .chart__half {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  /* Each tooth takes its share of the row by its width. */
+  .chart__tooth {
+    flex: var(--_w) 1 0%;
+    min-inline-size: 0;
+  }
+
+  .chart__shape {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: var(--_w) / 72;
+  }
+}
+
+/*
+ * Too narrow for one row even scaled (a phone): the mouth is cut down the
+ * midline and the patient's left half set under their right. Each half is
+ * still upper over lower with the bite between, its front teeth at the
+ * midline's side.
+ */
+@container tooth-chart (max-width: 519.98px) {
+  .chart__mouth {
+    display: grid;
+    justify-items: center;
+    row-gap: 6px;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+
+  .chart__jaw,
+  .chart__row {
+    display: contents;
+  }
+
+  .chart__jaw-label {
+    display: none;
+  }
+
+  .chart__side {
+    position: static;
+    order: 1;
+  }
+
+  /* Clear of the lower molars, which sit lower than the row (the arch). */
+  .chart__side--left {
+    order: 4;
+    margin-block-start: var(--pb-space-6);
+  }
+
+  .chart__half {
+    inline-size: 100%;
+    max-inline-size: 340px;
+
+    [data-jaw='upper'] &[data-side='right'] {
+      order: 2;
+    }
+
+    [data-jaw='lower'] &[data-side='right'] {
+      order: 3;
+    }
+
+    [data-jaw='upper'] &[data-side='left'] {
+      order: 5;
+    }
+
+    [data-jaw='lower'] &[data-side='left'] {
+      order: 6;
+    }
+
+    /* The bite, over each lower half. */
+    [data-jaw='lower'] & {
+      padding-block-start: 6px;
+      border-block-start: 1px dashed var(--pb-neutral-300, var(--mat-sys-outline-variant));
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

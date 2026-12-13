@@ -39,43 +39,47 @@ import { mouthView } from './tooth-shapes';
           <div class="chart__jaw" [attr.data-jaw]="jaw.id">
             <span class="chart__jaw-label">{{ jaw.label | translate }}</span>
             <div class="chart__row" role="group" [attr.aria-label]="jaw.label | translate">
-              @for (tooth of jaw.teeth; track tooth.fdi; let i = $index) {
-                <button
-                  type="button"
-                  class="chart__tooth"
-                  [class.chart__tooth--on]="isSelected(tooth.fdi)"
-                  [class.chart__tooth--wisdom]="tooth.wisdom"
-                  [class.is-midline]="i === jaw.teeth.length / 2"
-                  [attr.data-fdi]="tooth.fdi"
-                  [attr.data-kind]="tooth.kind"
-                  [attr.aria-pressed]="isSelected(tooth.fdi)"
-                  [attr.aria-label]="tooth.name"
-                  [matTooltip]="tooth.name"
-                  [style.--_lift.px]="tooth.lift"
-                  [style.--_tilt.deg]="tooth.tilt"
-                  (click)="toggle(tooth.fdi)"
-                >
-                  <svg
-                    class="chart__shape"
-                    viewBox="0 0 40 64"
-                    preserveAspectRatio="none"
-                    [attr.width]="tooth.width"
-                    aria-hidden="true"
-                  >
-                    <path class="chart__root" [attr.d]="tooth.root" />
-                    <path class="chart__pulp" [attr.d]="tooth.pulp" />
-                    <path class="chart__crown" [attr.d]="tooth.crown" />
-                    <path class="chart__shade" [attr.d]="tooth.shade" />
-                    <path class="chart__edge" [attr.d]="tooth.edge || null" />
-                    <path class="chart__detail" [attr.d]="tooth.detail" />
-                  </svg>
-                  <span class="chart__num">
-                    {{ tooth.position | faNum }}
-                    @if (tooth.wisdom) {
-                      <span class="chart__wisdom-label">{{ 'tooth.wisdom' | translate }}</span>
-                    }
-                  </span>
-                </button>
+              @for (half of jaw.halves; track half.side) {
+                <div class="chart__half" [attr.data-side]="half.side">
+                  @for (tooth of half.teeth; track tooth.fdi) {
+                    <button
+                      type="button"
+                      class="chart__tooth"
+                      [class.chart__tooth--on]="isSelected(tooth.fdi)"
+                      [class.chart__tooth--wisdom]="tooth.wisdom"
+                      [attr.data-fdi]="tooth.fdi"
+                      [attr.data-kind]="tooth.kind"
+                      [attr.aria-pressed]="isSelected(tooth.fdi)"
+                      [attr.aria-label]="tooth.name"
+                      [matTooltip]="tooth.name"
+                      [style.--_lift.px]="tooth.lift"
+                      [style.--_tilt.deg]="tooth.tilt"
+                      [style.--_w]="tooth.width"
+                      (click)="toggle(tooth.fdi)"
+                    >
+                      <svg
+                        class="chart__shape"
+                        viewBox="0 0 40 64"
+                        preserveAspectRatio="none"
+                        [attr.width]="tooth.width"
+                        aria-hidden="true"
+                      >
+                        <path class="chart__root" [attr.d]="tooth.root" />
+                        <path class="chart__pulp" [attr.d]="tooth.pulp" />
+                        <path class="chart__crown" [attr.d]="tooth.crown" />
+                        <path class="chart__shade" [attr.d]="tooth.shade" />
+                        <path class="chart__edge" [attr.d]="tooth.edge || null" />
+                        <path class="chart__detail" [attr.d]="tooth.detail" />
+                      </svg>
+                      <span class="chart__num">
+                        {{ tooth.position | faNum }}
+                        @if (tooth.wisdom) {
+                          <span class="chart__wisdom-label">{{ 'tooth.wisdom' | translate }}</span>
+                        }
+                      </span>
+                    </button>
+                  }
+                </div>
               }
             </div>
           </div>
