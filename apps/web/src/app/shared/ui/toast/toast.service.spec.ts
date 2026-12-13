@@ -40,6 +40,19 @@ describe('ToastService', () => {
     ]);
   });
 
+  it('keeps two toasts with the same action apart, each with its own undo', () => {
+    const toast = service();
+    const undone: string[] = [];
+    const first = toast.success('booked', { action: 'Undo' });
+    first.onAction().subscribe(() => undone.push('first'));
+    const second = toast.success('booked', { action: 'Undo' });
+    second.onAction().subscribe(() => undone.push('second'));
+    expect(second).not.toBe(first);
+    expect(toast.toasts()).toHaveLength(2);
+    toast.act(second.id);
+    expect(undone).toEqual(['second']);
+  });
+
   it('runs the action once and then removes the toast', () => {
     const toast = service();
     let acted = 0;

@@ -66,6 +66,8 @@ export class ToastRef {
  *
  * A message already on screen is not stacked twice: the toast it matches
  * pulses and starts its clock again, and the caller gets that toast's ref.
+ * A toast with an action is never shared that way: its action belongs to the
+ * one caller that offered it, so two undos stay two toasts.
  */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
@@ -97,9 +99,11 @@ export class ToastService {
     const action = options.action ?? null;
     const title = options.title ?? null;
 
-    const same = this._toasts().find(
-      (t) => t.tone === tone && t.message === message && t.title === title && t.action === action,
-    );
+    const same = action
+      ? undefined
+      : this._toasts().find(
+          (t) => t.tone === tone && t.message === message && t.title === title && !t.action,
+        );
     if (same) {
       const bumped = { ...same, bump: same.bump + 1 };
       this._toasts.update((list) => [bumped, ...list.filter((t) => t.id !== same.id)]);
