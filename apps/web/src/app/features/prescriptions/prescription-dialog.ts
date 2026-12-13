@@ -73,7 +73,7 @@ export type PrescriptionDialogResult = PrescriptionTemplate | 'conflict' | 'dele
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="save"
           [loading]="saving()"
@@ -89,6 +89,15 @@ export type PrescriptionDialogResult = PrescriptionTemplate | 'conflict' | 'dele
       display: flex;
       flex-direction: column;
       gap: var(--pb-space-3);
+      scrollbar-gutter: stable;
+
+      &::-webkit-scrollbar {
+        inline-size: var(--pb-space-2);
+      }
+
+      &::-webkit-scrollbar-thumb {
+        border-width: 2px;
+      }
     }
     /* Away from Save, at the start of the row: removing is not the next step. */
     .delete {

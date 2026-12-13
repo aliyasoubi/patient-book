@@ -11,7 +11,13 @@ import { toLatinDigits } from '../../validators';
  */
 export type Quadrant = 1 | 2 | 3 | 4;
 
-export const TOOTH_RANGE: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+/**
+ * Wisdom teeth are not offered: the practice does not send them to the lab,
+ * and the API takes positions 1 to 7 only (`LAB_TOOTH_NUMBERS`). The chart
+ * can still draw one (`WISDOM_POSITION`), should that ever change.
+ */
+export const WISDOM_POSITION = 8;
+const TOOTH_RANGE = [1, 2, 3, 4, 5, 6, 7];
 
 /** Literal keys, not a template, so the i18n check sees every one. */
 export const QUADRANT_LABELS: Record<Quadrant, string> = {
@@ -51,7 +57,11 @@ export function chartQuadrants(i18n: TranslateService): QuadrantView[] {
 
 /** "6 upper right": a tooth as the practice says it, for a screen reader. */
 export function toothName(tooth: number, i18n: TranslateService): string {
-  return `${positionOf(tooth)} ${i18n.instant(QUADRANT_LABELS[quadrantOf(tooth)])}`;
+  const quadrant = i18n.instant(QUADRANT_LABELS[quadrantOf(tooth)]);
+  const position = positionOf(tooth);
+  return position === WISDOM_POSITION
+    ? i18n.instant('tooth.wisdomName', { quadrant })
+    : `${position} ${quadrant}`;
 }
 
 /**
@@ -79,8 +89,8 @@ export function teethByWork<T extends string>(
     .filter((group) => group.teeth.length);
 }
 
-/** Every tooth of one jaw: quadrants 1 and 2 are the upper, 3 and 4 the lower. */
-export function jawTeeth(jaw: 'upper' | 'lower'): number[] {
+/** Every tooth of one jaw, for the whole-jaw shortcut: quadrants 1 and 2 are the upper, 3 and 4 the lower. */
+export function jawShortcutTeeth(jaw: 'upper' | 'lower'): number[] {
   const quadrants: Quadrant[] = jaw === 'upper' ? [1, 2] : [3, 4];
   return quadrants.flatMap((q) => TOOTH_RANGE.map((n) => q * 10 + n));
 }

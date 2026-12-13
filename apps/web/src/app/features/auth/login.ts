@@ -1,42 +1,30 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
-  Injector,
   afterNextRender,
+  computed,
   inject,
+  Injector,
   signal,
-  viewChild,
 } from '@angular/core';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroupDirective,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
-import { PbBanner, PbButton, PbLogo, PbTextField } from '../../shared/ui';
+import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
+import { PbButton, PbIcon, PbInput, PbLogo, ToastService } from '../../shared/ui';
+
+type LoginField = 'username' | 'password' | 'code';
 
 @Component({
   selector: 'pb-login',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatProgressBarModule,
-    PbTextField,
-    PbButton,
-    PbLogo,
-    MatIconModule,
-    TranslatePipe,
-    PbBanner,
-  ],
+  imports: [ReactiveFormsModule, PbButton, PbLogo, PbInput, PbIcon, TranslatePipe],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -46,35 +34,48 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly errors = inject(ApiErrorTranslator);
+  private readonly toast = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private readonly formDirective = viewChild.required(FormGroupDirective);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
-  /** Caps Lock is the usual reason a correct password is rejected — say so before submit. */
+  /** One sideways nudge of the column when a sign-in is refused. */
+  protected readonly shaking = signal(false);
+  /** Warn about Caps Lock before submitting the password. */
   protected readonly capsLock = signal(false);
+  /** One question at a time: the username, then the password. */
+  protected readonly step = signal<1 | 2 | 3>(1);
+  /**
+   * Which fields the user has tried to move past. Errors wait for that —
+   * nothing is flagged while someone is still typing, or has only tabbed by.
+   */
+  protected readonly tried = signal({ username: false, password: false });
+
   protected readonly form = this.fb.nonNullable.group({
     username: ['', [Validators.required, Validators.maxLength(64)]],
     password: ['', [Validators.required, Validators.maxLength(128)]],
   });
-  /**
-   * The account has two-step sign-in: the password was right, and the
-   * authenticator's code (or a recovery code) is asked for next.
-   */
-  protected readonly askCode = signal(false);
-  protected readonly codeControl = new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(32)],
-  });
 
-  /** Shown on the branding panel — a quick reminder of what signing in unlocks. */
-  protected readonly features = [
-    { icon: 'groups', label: 'auth.feature.patients' },
-    { icon: 'event_available', label: 'auth.feature.followUps' },
-    { icon: 'straighten', label: 'auth.feature.treatments' },
-    { icon: 'inventory', label: 'auth.feature.inventory' },
-  ];
+  protected readonly triedCode = signal(false);
+  protected readonly code = this.fb.nonNullable.control('', [
+    Validators.required,
+    Validators.maxLength(32),
+  ]);
+
+  protected readonly username = toSignal(this.form.controls.username.valueChanges, {
+    initialValue: '',
+  });
+  protected readonly initial = computed(() => this.username().trim().charAt(0));
+
+  constructor() {
+    this.focusField('username');
+  }
+
+  /** Where a step stands against the current one: done with, current, or still to come. */
+  protected pos(step: 1 | 2 | 3): 'past' | 'current' | 'next' {
+    return step < this.step() ? 'past' : step > this.step() ? 'next' : 'current';
+  }
 
   protected trackCapsLock(event: Event): void {
     // Browser autofill fires bare `Event`s named keydown/keyup, with no modifier state.
@@ -83,66 +84,115 @@ export class Login {
     }
   }
 
+  protected stopShaking(event: AnimationEvent): void {
+    if (event.target === event.currentTarget) this.shaking.set(false);
+  }
+
+  /** Enter or the button: step one moves on to the password, step two signs in. */
   protected submit(): void {
-    if (this.form.invalid || this.loading()) {
-      this.form.markAllAsTouched();
+    if (this.loading()) return;
+    this.syncAutofill();
+    if (this.step() === 1) {
+      this.next();
       return;
     }
-    if (this.askCode() && this.codeControl.invalid) {
-      this.codeControl.markAsTouched();
+    if (this.form.controls.username.invalid) {
+      this.back();
       return;
+    }
+    this.tried.update((t) => ({ ...t, password: true }));
+    if (this.form.controls.password.invalid) {
+      this.focusField('password');
+      return;
+    }
+    const verifying = this.step() === 3;
+    if (verifying) {
+      this.triedCode.set(true);
+      this.code.setValue(this.code.value.trim());
+      if (this.code.invalid) {
+        this.focusField('code');
+        return;
+      }
     }
     this.loading.set(true);
-    this.errorMessage.set(null);
 
-    const { username, password } = this.form.getRawValue();
-    const code = this.askCode() ? this.codeControl.value.trim() : undefined;
-    this.auth.login(username, password, code).subscribe({
-      next: (session) => {
-        const returnUrl = session.user.mustChangePassword
-          ? '/settings/account'
-          : (this.route.snapshot.queryParamMap.get('returnUrl') ?? '/dashboard');
-        void this.router.navigateByUrl(returnUrl);
-      },
-      error: (error: unknown) => {
-        this.loading.set(false);
-        const apiCode =
-          error instanceof HttpErrorResponse
-            ? (error.error as { code?: string } | null)?.code
-            : undefined;
-        if (apiCode === 'ERR_TOTP_REQUIRED') {
-          this.showCodeStep();
-          return;
-        }
-        // One place decides how an API error code reads; this screen just shows it.
-        this.errorMessage.set(this.errors.translate(error));
-        if (apiCode === 'ERR_TOTP_INVALID') {
-          this.formDirective().resetForm(this.form.getRawValue());
-          this.codeControl.reset();
-          return;
-        }
-        this.back();
-        this.form.controls.password.reset();
-      },
-    });
+    const { username, password: secret } = this.form.getRawValue();
+    this.auth
+      .login(username, secret, verifying ? this.code.value : undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (session) => {
+          const returnUrl = session.user.mustChangePassword
+            ? '/settings/account'
+            : (this.route.snapshot.queryParamMap.get('returnUrl') ?? '/dashboard');
+          void this.router.navigateByUrl(returnUrl);
+        },
+        error: (error: unknown) => {
+          this.loading.set(false);
+          const errorCode = error instanceof HttpErrorResponse ? error.error?.code : undefined;
+          if (errorCode === 'ERR_TOTP_REQUIRED') {
+            this.step.set(3);
+            this.focusField('code');
+            return;
+          }
+          if (isHandledByCaller(error)) this.toast.error(this.errors.translate(error));
+          const rejected = error instanceof HttpErrorResponse && error.status === 401;
+          this.shaking.set(rejected);
+          if (verifying && errorCode !== 'ERR_TOTP_INVALID' && rejected) {
+            this.back();
+            this.focusField('password', true);
+            return;
+          }
+          this.focusField(verifying ? 'code' : 'password', rejected);
+        },
+      });
   }
 
-  /** Back to the password, to sign in as someone else. */
   protected back(): void {
-    this.askCode.set(false);
-    this.codeControl.reset();
+    if (this.loading()) return;
+    if (this.step() === 3) {
+      this.triedCode.set(false);
+      this.code.reset();
+      this.step.set(2);
+      this.focusField('password');
+      return;
+    }
+    this.step.set(1);
+    this.focusField('username');
   }
 
-  private showCodeStep(): void {
-    // Not yet submitted as far as the new field knows, or it opens already
-    // marked as missing. The username and password are kept.
-    this.formDirective().resetForm(this.form.getRawValue());
-    this.askCode.set(true);
+  private next(): void {
+    this.tried.update((t) => ({ ...t, username: true }));
+    if (this.form.controls.username.invalid) {
+      this.focusField('username');
+      return;
+    }
+    this.step.set(2);
+    this.focusField('password');
+  }
+
+  /** Some password managers populate the native inputs without firing an input event. */
+  private syncAutofill(): void {
+    for (const name of ['username', 'password'] as const) {
+      const field = this.field(name);
+      const control = this.form.controls[name];
+      if (field && field.value !== control.value) control.setValue(field.value);
+    }
+  }
+
+  /** After the step has rendered, and so is no longer inert. */
+  private focusField(name: LoginField, select = false): void {
     afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLInputElement>('.login__code input')?.focus(),
-      {
-        injector: this.injector,
+      () => {
+        const field = this.field(name);
+        field?.focus();
+        if (select) field?.select();
       },
+      { injector: this.injector },
     );
+  }
+
+  private field(name: LoginField): HTMLInputElement | null {
+    return this.host.nativeElement.querySelector<HTMLInputElement>(`input[name="${name}"]`);
   }
 }

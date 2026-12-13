@@ -1,4 +1,16 @@
-@use '../../../../styles/type';
+/*
+ * The mouth as the dentist faces it: the upper row over the lower, crowns
+ * meeting at the bite line across the middle, the midline down the centre,
+ * each row bending away from the bite toward the molars like an arch. A
+ * tooth's root is a quiet fill, its crown the part that is picked: white on a
+ * hairline, then the accent with a small spring.
+ */
+
+@keyframes tooth-pick {
+  40% {
+    scale: 1.14;
+  }
+}
 
 :host {
   display: block;
@@ -7,77 +19,378 @@
 .chart {
   display: flex;
   flex-direction: column;
+  gap: var(--pb-space-3);
+}
+
+.chart__mouth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--pb-space-5) var(--pb-space-4);
+  overflow-x: auto;
+  border-radius: 20px;
+  background: var(--pb-neutral-50, var(--mat-sys-surface-container-low));
+  scrollbar-width: thin;
+
+  /* The midline, down the centre. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--pb-space-4);
+    inset-inline-start: 50%;
+    inline-size: 0;
+    border-inline-start: 1px dashed var(--pb-neutral-300, var(--mat-sys-outline-variant));
+    pointer-events: none;
+  }
+
+  /* The bite, across the middle. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: var(--pb-space-4);
+    inset-block-start: 50%;
+    block-size: 0;
+    border-block-start: 1px dashed var(--pb-neutral-300, var(--mat-sys-outline-variant));
+    pointer-events: none;
+  }
+}
+
+/* Which side is which, as the patient's: their right on the viewer's left. */
+.chart__side {
+  position: absolute;
+  inset-block-start: var(--pb-space-2);
+  color: var(--pb-neutral-400, var(--mat-sys-on-surface-variant));
+  font-size: 0.6875rem;
+  font-weight: 600;
+
+  &--right {
+    inset-inline-start: var(--pb-space-4);
+  }
+
+  &--left {
+    inset-inline-end: var(--pb-space-4);
+  }
+}
+
+.chart__jaw {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  &[data-jaw='lower'] {
+    flex-direction: column-reverse;
+  }
+}
+
+.chart__jaw-label {
+  color: var(--pb-neutral-500, var(--mat-sys-on-surface-variant));
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.chart__row {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  min-inline-size: max-content;
+  margin-inline: auto;
+}
+
+.chart__tooth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 1px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pb-neutral-500, var(--mat-sys-on-surface-variant));
+  font: inherit;
+  cursor: pointer;
+  translate: 0 calc(var(--_lift, 0px) * -1);
+  transition: background-color 160ms var(--pb-ease-standard);
+
+  /* A little room either side of the midline. */
+  &.is-midline {
+    margin-inline-start: 10px;
+  }
+
+  [data-jaw='lower'] & {
+    flex-direction: column-reverse;
+    translate: 0 var(--_lift, 0px);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--pb-surface) 80%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand, var(--mat-sys-primary));
+    outline-offset: 1px;
+  }
+}
+
+.chart__shape {
+  display: block;
+  block-size: 72px;
+  overflow: visible;
+  rotate: var(--_tilt, 0deg);
+  transition: scale 260ms var(--pb-ease-spring);
+
+  /* The lower teeth: the same drawings, crowns up toward the bite. */
+  [data-jaw='lower'] & {
+    scale: 1 -1;
+  }
+
+  .chart__tooth:hover & {
+    scale: 1.06;
+  }
+
+  [data-jaw='lower'] .chart__tooth:hover & {
+    scale: 1.06 -1.06;
+  }
+}
+
+.chart__root {
+  fill: #f1e9dc;
+  stroke: #d9cdb9;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 200ms var(--pb-ease-standard),
+    stroke 200ms var(--pb-ease-standard);
+}
+
+/* Enamel: an ivory crown on a soft outline, as a tooth looks, not a box. */
+.chart__crown {
+  fill: #fdfbf6;
+  stroke: #b9b2a6;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 200ms var(--pb-ease-standard),
+    stroke 200ms var(--pb-ease-standard);
+}
+
+/* Depth in flat layers: the canal in the root, the crown's shaded side, the
+   translucent biting edge. Each is a wash over whatever colour the tooth is. */
+.chart__pulp {
+  fill: none;
+  stroke: #b49b78;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__shade {
+  fill: #2f2f33;
+  fill-opacity: 0.07;
+}
+
+.chart__edge {
+  fill: #8fa9bb;
+  fill-opacity: 0.2;
+  transition: fill-opacity 200ms var(--pb-ease-standard);
+
+  .chart__tooth--on & {
+    fill-opacity: 0;
+  }
+}
+
+/* The highlight on a front tooth, the grooves between a back tooth's cusps. */
+.chart__detail {
+  fill: none;
+  stroke: #cfc7ba;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 200ms var(--pb-ease-standard);
+}
+
+.chart__num {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-feature-settings: var(--pb-font-numeric);
+  transition: color 200ms var(--pb-ease-standard);
+}
+
+.chart__tooth--wisdom {
+  &:first-child {
+    margin-inline-end: var(--pb-space-1);
+  }
+
+  &:last-child {
+    margin-inline-start: var(--pb-space-1);
+  }
+
+  &:not(.chart__tooth--on) {
+    .chart__crown {
+      fill: #eaf1f7;
+      stroke: #8b9eaf;
+    }
+
+    .chart__root {
+      fill: #d8e2eb;
+      stroke: #a2b2c0;
+    }
+
+    .chart__pulp,
+    .chart__detail {
+      stroke: #a2b2c0;
+    }
+  }
+
+  .chart__num {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    direction: rtl;
+  }
+}
+
+.chart__wisdom-label {
+  font-size: 0.625rem;
+}
+
+/* Picked: the crown takes the accent, the root a tint of it. */
+.chart__tooth--on {
+  color: var(--pb-brand-strong, var(--mat-sys-primary));
+
+  .chart__crown {
+    fill: var(--pb-brand, var(--mat-sys-primary));
+    stroke: var(--pb-brand-strong, var(--mat-sys-primary));
+  }
+
+  .chart__root {
+    fill: color-mix(in srgb, var(--pb-brand, #ff6a00) 22%, var(--pb-surface));
+    stroke: color-mix(in srgb, var(--pb-brand, #ff6a00) 50%, transparent);
+  }
+
+  .chart__detail {
+    stroke: color-mix(in srgb, #fff 60%, transparent);
+  }
+
+  .chart__shape {
+    animation: tooth-pick 340ms var(--pb-ease-spring);
+  }
+
+  [data-jaw='lower'] & .chart__shape {
+    animation: none;
+  }
+}
+
+.chart__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--pb-space-2);
+}
 
-  &__arches {
-    // Two quadrants a row, the patient's right on the viewer's left. On a
-    // phone the four stack, each still counting out from its own midline.
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--pb-space-3) var(--pb-space-5);
+.chart__count {
+  color: var(--pb-neutral-500, var(--mat-sys-on-surface-variant));
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
 
-    @media (max-width: 599px) {
-      grid-template-columns: minmax(0, 1fr);
-    }
+.chart__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-space-2);
+}
+
+/* A whole-jaw shortcut as a toggle: off, part of the jaw (a dash and a count),
+   or all of it (filled, ticked) — its state readable at a glance. */
+.jaw-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  min-block-size: 36px;
+  padding: var(--pb-space-1) var(--pb-space-3) var(--pb-space-1) var(--pb-space-2);
+  border: 1px solid var(--pb-neutral-200);
+  border-radius: 999px;
+  background: var(--pb-surface);
+  color: var(--pb-neutral-600);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--pb-ease-standard),
+    background-color 200ms var(--pb-ease-standard),
+    color 200ms var(--pb-ease-standard);
+
+  &:hover:not(:disabled) {
+    color: var(--pb-graphite);
   }
 
-  &__quadrant {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pb-space-1);
-    min-width: 0;
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
   }
 
-  &__caption {
-    @include type.supporting-text(small);
-
-    text-align: center;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
-  &__teeth {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--pb-space-1);
+  &.is-part {
+    border-color: color-mix(in srgb, var(--pb-brand) 45%, transparent);
+    color: var(--pb-graphite);
   }
 
-  &__tooth {
-    min-block-size: 2.75rem;
-    padding: 0;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--mat-sys-corner-small);
-    background: transparent;
-    color: var(--mat-sys-on-surface);
-    font: var(--mat-sys-label-large);
-    font-feature-settings: var(--pb-font-numeric);
-    cursor: pointer;
+  &.is-full {
+    border-color: var(--pb-brand);
+    background: color-mix(in srgb, var(--pb-brand) 10%, var(--pb-surface));
+    color: var(--pb-brand-strong);
+  }
+}
 
-    &:hover {
-      background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
-    }
+.jaw-toggle__mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 1.5px solid var(--pb-neutral-300);
+  border-radius: 6px;
+  background: var(--pb-surface);
+  color: transparent;
+  transition:
+    border-color 200ms var(--pb-ease-standard),
+    background-color 200ms var(--pb-ease-standard),
+    color 200ms var(--pb-ease-standard),
+    scale 260ms var(--pb-ease-spring);
 
-    &:focus-visible {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 2px;
-    }
-
-    &--on {
-      border-color: transparent;
-      background: var(--mat-sys-secondary-container);
-      color: var(--mat-sys-on-secondary-container);
-
-      &:hover {
-        background: color-mix(
-          in srgb,
-          var(--mat-sys-on-secondary-container) 8%,
-          var(--mat-sys-secondary-container)
-        );
-      }
-    }
+  .is-part & {
+    border-color: var(--pb-brand);
+    color: var(--pb-brand);
   }
 
-  &__shortcuts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--pb-space-1);
+  .is-full & {
+    border-color: var(--pb-brand);
+    background: var(--pb-brand);
+    color: #fff;
+    scale: 1.08;
+  }
+}
+
+.jaw-toggle__count {
+  color: var(--pb-neutral-500);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart__shape,
+  .chart__tooth {
+    animation: none;
+    transition-duration: 0ms;
   }
 }

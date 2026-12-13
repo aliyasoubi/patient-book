@@ -1,25 +1,26 @@
-.identity {
-  display: flex;
-  align-items: center;
-  gap: var(--pb-space-4);
+@use '../../../styles/settings-page';
 
-  strong {
-    display: block;
-    font: var(--mat-sys-title-medium);
-  }
+@include settings-page.sections;
 
-  &__meta {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
+.facts {
+  margin: var(--pb-space-4) 0 0;
+  padding-block-start: var(--pb-space-2);
+  border-block-start: 1px solid var(--pb-neutral-100);
+
+  dd {
+    margin: 0;
   }
 }
 
-.pw-form {
+.pw {
   display: flex;
   flex-direction: column;
-  gap: var(--pb-space-3);
+  gap: var(--pb-space-4);
+  max-inline-size: 440px;
+}
 
-  pb-text-field {
-    display: block;
-  }
+.pw__actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-block-start: var(--pb-space-2);
 }

@@ -1,11 +1,20 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService, type TotpSetup } from '../../core/services/auth.service';
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
-import { PbBanner, PbButton, PbStatusChip, PbSurface, PbTextField } from '../../shared/ui';
+import {
+  PbAutoHeight,
+  PbBanner,
+  PbButton,
+  PbCopyButton,
+  PbLogo,
+  PbStatusChip,
+  PbSurface,
+  PbTextField,
+  ToastService,
+} from '../../shared/ui';
 
 /**
  * Two-step sign-in for an administrator's own account: after the password,
@@ -19,8 +28,11 @@ import { PbBanner, PbButton, PbStatusChip, PbSurface, PbTextField } from '../../
   imports: [
     ReactiveFormsModule,
     TranslatePipe,
+    PbAutoHeight,
     PbBanner,
     PbButton,
+    PbCopyButton,
+    PbLogo,
     PbStatusChip,
     PbSurface,
     PbTextField,
@@ -30,7 +42,7 @@ import { PbBanner, PbButton, PbStatusChip, PbSurface, PbTextField } from '../../
 })
 export class TwoStep {
   private readonly auth = inject(AuthService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
 
@@ -75,7 +87,7 @@ export class TwoStep {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.say(this.errors.translate(error));
+        this.toast.error(this.errors.translate(error));
       },
     });
   }
@@ -152,6 +164,6 @@ export class TwoStep {
   }
 
   private say(message: string): void {
-    this.snackBar.open(message, this.i18n.instant('action.dismiss'));
+    this.toast.success(message);
   }
 }

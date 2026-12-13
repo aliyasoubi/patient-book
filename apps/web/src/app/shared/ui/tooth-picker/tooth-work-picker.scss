@@ -1,71 +1,198 @@
-@use '../../../../styles/type';
+/*
+ * On top of tooth-picker.scss. Above the chart, the tools: one per kind of
+ * work, its icon on its tint, the teeth it is on counted beside it — pick one,
+ * then tap teeth. A marked tooth's crown takes its kind's tint, outlined in
+ * its ink, with the kind's icon in a badge by its number, so the chart reads
+ * without relying on colour alone. The legend under it reads the teeth back.
+ */
 
-// On top of tooth-picker.scss: a marked tooth takes its kind's tint, outlined
-// in the kind's ink so it holds against the page, with the kind's letter.
-.chart {
-  &__tooth {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    line-height: 1.1;
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
 
-    &--on {
-      border-color: var(--tooth-fg);
-      background: var(--tooth-bg);
-      color: var(--tooth-fg);
+/* ── The tools ─────────────────────────────────────────────────────── */
 
-      &:hover {
-        background: color-mix(in srgb, var(--tooth-fg) 10%, var(--tooth-bg));
-      }
-    }
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--pb-space-2);
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  min-block-size: 48px;
+  padding: var(--pb-space-2);
+  border: 1px solid var(--pb-neutral-200);
+  border-radius: 14px;
+  background: var(--pb-surface);
+  color: var(--pb-neutral-600);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 200ms var(--pb-ease-standard),
+    background-color 200ms var(--pb-ease-standard),
+    color 200ms var(--pb-ease-standard),
+    box-shadow 220ms var(--pb-ease-standard);
+
+  &:hover {
+    box-shadow: var(--pb-shadow-sm);
+    color: var(--pb-graphite);
   }
 
-  &__mark {
-    font: var(--mat-sys-label-small);
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
   }
 
-  &__legend {
-    display: flex;
-    flex-direction: column;
-    gap: var(--pb-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  /* The tool in hand: its ink on the edge, its tint behind. */
+  &.is-on {
+    border-color: var(--tooth-fg);
+    background: color-mix(in srgb, var(--tooth-bg) 60%, var(--pb-surface));
+    box-shadow: 0 0 0 1px var(--tooth-fg);
+    color: var(--pb-graphite);
+  }
+}
+
+.tool__icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 10px;
+  background: var(--tooth-bg);
+  color: var(--tooth-fg);
+}
+
+.tool__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.tool__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  padding-top: 2px;
+  line-height: 1;
+  background: var(--tooth-fg);
+  color: var(--pb-on-graphite);
+  font-size: 0.6875rem;
+  text-align: center;
+  animation: badge-pop 260ms var(--pb-ease-spring);
+}
+
+/* ── A marked tooth ────────────────────────────────────────────────── */
+
+.chart__tooth--on {
+  color: var(--tooth-fg);
+
+  .chart__crown {
+    fill: var(--tooth-bg);
+    stroke: var(--tooth-fg);
   }
 
-  &__group {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--pb-space-2);
+  .chart__root {
+    fill: color-mix(in srgb, var(--tooth-bg) 55%, var(--pb-surface));
+    stroke: color-mix(in srgb, var(--tooth-fg) 40%, transparent);
   }
 
-  &__swatch {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-    border: 1px solid var(--tooth-fg);
-    border-radius: var(--mat-sys-corner-extra-small);
-    background: var(--tooth-bg);
-    color: var(--tooth-fg);
-    font: var(--mat-sys-label-small);
+  .chart__detail {
+    stroke: color-mix(in srgb, var(--tooth-fg) 35%, transparent);
   }
+}
 
-  &__group-text {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--pb-space-2);
-    font: var(--mat-sys-body-medium);
-    font-feature-settings: var(--pb-font-numeric);
+/* The kind's icon by the number: room kept on every tooth so rows line up. */
+.chart__badge {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* The circle is its own box, a size up from the icon, so the icon keeps
+   room around it (5px each side) instead of filling the circle. */
+.chart__badge-dot {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--tooth-fg);
+  color: var(--pb-on-graphite);
+  animation: badge-pop 280ms var(--pb-ease-spring);
+
+  pb-icon {
+    inline-size: 12px;
+    block-size: 12px;
   }
+}
 
-  &__group-count,
-  &__group-teeth {
-    @include type.supporting-text(small);
+/* ── The legend ────────────────────────────────────────────────────── */
+
+.chart__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+}
+
+.chart__legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  margin: 0;
+  padding: var(--pb-space-3) 0 0;
+  border-block-start: 1px solid var(--pb-neutral-100);
+  list-style: none;
+}
+
+.chart__group {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pb-space-2);
+}
+
+.chart__swatch {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 7px;
+  background: var(--tooth-bg);
+  color: var(--tooth-fg);
+}
+
+.chart__group-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--pb-space-2);
+  color: var(--pb-graphite);
+  font-size: 0.875rem;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.chart__group-count,
+.chart__group-teeth {
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool__count,
+  .chart__badge-dot {
+    animation: none;
   }
 }

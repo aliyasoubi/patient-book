@@ -8,6 +8,9 @@ import {
   inject,
 } from '@angular/core';
 
+/** The weights the printed sheets set Vazirmatn in: body text, and bold for titles and names. */
+const PRINT_WEIGHTS = [400, 700] as const;
+
 /**
  * Print one component on its own: it is drawn at the end of the page, the
  * rest of the app is hidden from the printer (`body.pb-printing` in
@@ -34,11 +37,15 @@ export class PrintService {
     ref.changeDetectorRef.detectChanges();
     this.current = { ref, host };
     document.body.classList.add('pb-printing');
-    // The Persian face may not be loaded yet if nothing on screen used its
-    // weight; printing before it arrives prints the fallback font. A face
-    // starts loading only once laid out, so lay the sheet out first.
-    void host.offsetHeight;
-    await document.fonts.ready;
+    // The sheet is hidden on screen, so laying it out loads no face: load the
+    // Persian face in every weight a sheet sets, before the browser lays it
+    // out for print. Without the bold, a sheet's title and the patient's name
+    // print in the fallback font whenever nothing on screen was bold yet.
+    const text = host.textContent ?? '';
+    await Promise.all(
+      PRINT_WEIGHTS.map((weight) => document.fonts.load(`${weight} 11pt Vazirmatn`, text)),
+    ).catch(() => undefined);
+    if (this.current?.host !== host) return;
     window.addEventListener('afterprint', () => this.clear(), { once: true });
     window.print();
   }

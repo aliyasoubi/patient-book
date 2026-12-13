@@ -1,11 +1,7 @@
 @use '../../../styles/surface';
 
-/* As many cards a row as fit; a phone shows one. */
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: var(--pb-space-3);
-  align-items: start;
+  @include surface.card-columns(300px);
 }
 
 .card {
@@ -53,18 +49,29 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  margin-inline: calc(-1 * var(--pb-space-2));
+  padding-inline: var(--pb-space-2);
+  border-radius: var(--pb-space-2);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: color-mix(in srgb, var(--mat-sys-on-surface) 7%, transparent);
+    }
+  }
 
   &__drug {
     display: flex;
     justify-content: space-between;
     gap: var(--pb-space-3);
-    /* Size only: the face is \`.latin-text\`'s. */
     font-size: var(--mat-sys-body-large-size);
     line-height: var(--mat-sys-body-large-line-height);
   }
 
   &__qty {
+    display: inline-flex;
     flex: 0 0 auto;
+    font-weight: 650;
     color: var(--mat-sys-on-surface-variant);
   }
 
@@ -83,5 +90,9 @@
 @media (prefers-reduced-motion: reduce) {
   .card--saved {
     animation: none;
+  }
+
+  .line {
+    transition: none;
   }
 }

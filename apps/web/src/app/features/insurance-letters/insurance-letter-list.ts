@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../shared/ui';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 
@@ -53,7 +53,7 @@ export class InsuranceLetterList {
   private readonly letters = inject(InsuranceLettersService);
   private readonly tariffs = inject(TariffsService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly auth = inject(AuthService);
@@ -138,9 +138,7 @@ export class InsuranceLetterList {
             this.say('insuranceLetters.deleted');
           },
           error: (error: unknown) => {
-            this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-              duration: 6000,
-            });
+            this.toast.error(this.errors.translate(error));
             if (error instanceof HttpErrorResponse && error.status === 404) this.load();
           },
         });
@@ -154,18 +152,12 @@ export class InsuranceLetterList {
   }
 
   private say(message: string): void {
-    this.snackBar.open(this.i18n.instant(message), this.i18n.instant('action.dismiss'), {
-      duration: 4000,
-    });
+    this.toast.success(this.i18n.instant(message));
   }
 
   /** Someone else changed it first: say so, and show the list as it now is. */
   private conflict(): void {
-    this.snackBar.open(
-      this.i18n.instant('error.insuranceLetterTemplateModified'),
-      this.i18n.instant('action.dismiss'),
-      { duration: 6000 },
-    );
+    this.toast.error(this.i18n.instant('error.insuranceLetterTemplateModified'));
     this.load();
   }
 }

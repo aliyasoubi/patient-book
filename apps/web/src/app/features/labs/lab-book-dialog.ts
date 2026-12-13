@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import type { LabCase } from '../../core/models/common.model';
 import { PbButton, PbDateField } from '../../shared/ui';
+import { markSubmitted } from '../../shared/ui/form-submitted';
 
 export interface LabBookDialogData {
   labCase: LabCase;
@@ -35,10 +36,10 @@ export interface LabBookDialogData {
       <pb-date-field [control]="form.controls.date" [label]="'labBook.date' | translate" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <pb-button variant="text" type="button" (click)="ref.close()">
+      <pb-button variant="text" tone="neutral" type="button" (click)="ref.close()">
         {{ 'action.cancel' | translate }}
       </pb-button>
-      <pb-button variant="text" type="button" icon="event_available" (click)="submit()">
+      <pb-button variant="flat" type="button" icon="event_available" (click)="submit()">
         {{ 'labBook.confirm' | translate }}
       </pb-button>
     </mat-dialog-actions>
@@ -72,7 +73,7 @@ export class LabBookDialog {
   protected submit(): void {
     const date = this.form.controls.date.value;
     if (this.form.invalid || !date) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       return;
     }
     this.ref.close(this.dateAdapter.toIso8601(date));

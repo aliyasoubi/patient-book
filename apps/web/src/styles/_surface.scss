@@ -34,3 +34,14 @@
   background: var(--mat-sys-surface-container-low);
   box-shadow: var(--mat-sys-level1);
 }
+
+/** Stack whole cards at a fixed gap, in reading order down each column. */
+@mixin card-columns($width) {
+  column-width: $width;
+  column-gap: var(--pb-space-3);
+
+  > .card {
+    break-inside: avoid;
+    margin-block-end: var(--pb-space-3);
+  }
+}

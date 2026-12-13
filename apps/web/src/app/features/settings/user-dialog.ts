@@ -81,7 +81,7 @@ const ROLES: UserRole[] = ['receptionist', 'dentist', 'admin', 'viewer'];
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="save"
           [loading]="saving()"

@@ -1,3 +1,6 @@
+import { PatientGlance, PatientGlanceSkeleton } from './patient-glance';
+import { PatientHistory } from './patient-history';
+import { PatientProfile } from './patient-profile';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -5,8 +8,6 @@ import { Router, RouterLink } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, finalize, map, of, Subject, switchMap } from 'rxjs';
@@ -33,9 +34,13 @@ import {
   type InsuranceLetterPrintDialogData,
   type InsuranceLetterPrintDialogResult,
 } from '../insurance-letters/insurance-letter-print-dialog';
-import { JalaliPipe, jalaliStamp } from '../../shared/pipes/jalali.pipe';
 import {
-  formatPersianCount,
+  formatJalaliLong,
+  JalaliPipe,
+  FaDatePipe,
+  jalaliStamp,
+} from '../../shared/pipes/jalali.pipe';
+import {
   formatPersianNumber,
   PersianCountPipe,
   PersianNumberPipe,
@@ -47,7 +52,7 @@ import {
 } from '../../shared/components/registry-case-dialog';
 import {
   educationLabel,
-  fieldLabel,
+  genderIcon,
   genderLabel,
   contactOutcomeLabel,
   inventoryUnitLabel,
@@ -63,13 +68,14 @@ import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
 import { placedImplantLine } from '../../shared/placed-implant';
 import { LoadError } from '../../shared/components/load-error';
 import {
-  PbAvatar,
+  PbAutoHeight,
   PbBanner,
   PbButton,
   PbIconButton,
   PbPage,
   PbStatusChip,
   PbSurface,
+  ToastService,
 } from '../../shared/ui';
 import type { DataIssue, Patient, RegistryRef } from './data/patient.model';
 import type {
@@ -86,41 +92,29 @@ import type { StatusTone } from '../../shared/ui';
 type Printed =
   { kind: 'rx'; item: PatientPrescription } | { kind: 'letter'; item: PatientInsuranceLetter };
 
-interface FactRow {
-  label: string;
-  value: string;
-  /** Digits that read left to right: phone numbers. */
-  ltr?: boolean;
-  /** Long text, an address: takes the group's full width. */
-  wide?: boolean;
-}
-
-/** The rows the record actually holds, in the order given. */
-function factRows(
-  rows: [label: string, value: string | null | undefined, opts?: Partial<FactRow>][],
-): FactRow[] {
-  return rows.flatMap(([label, value, opts]) => (value ? [{ ...opts, label, value }] : []));
-}
-
 @Component({
   selector: 'pb-patient-detail',
   standalone: true,
   imports: [
+    FaDatePipe,
+    PatientGlance,
+    PatientGlanceSkeleton,
+    PatientHistory,
+    PatientProfile,
     RouterLink,
     MatMenuModule,
     MatTabsModule,
-    MatProgressBarModule,
     MatDialogModule,
     JalaliPipe,
     PersianCountPipe,
     PersianNumberPipe,
     LoadError,
+    PbAutoHeight,
     PbButton,
     PbSurface,
     PbBanner,
     PbIconButton,
     PbPage,
-    PbAvatar,
     PbStatusChip,
     MatIconModule,
     TranslatePipe,
@@ -140,7 +134,7 @@ export class PatientDetail {
   private readonly listContext = inject(PatientListContext);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly breakpoints = inject(BreakpointObserver);
   protected readonly auth = inject(AuthService);
   private readonly errors = inject(ApiErrorTranslator);
@@ -170,6 +164,7 @@ export class PatientDetail {
   });
 
   protected readonly genderLabel = genderLabel;
+  protected readonly genderIcon = genderIcon;
   protected readonly educationLabel = educationLabel;
   protected readonly color = treatmentColor;
 
@@ -211,6 +206,8 @@ export class PatientDetail {
   protected readonly purchases = signal<PatientPurchase[]>([]);
   protected readonly unitLabel = inventoryUnitLabel;
 
+  protected readonly documentDate = jalaliStamp;
+
   /** The prescriptions printed for the patient, newest first. */
   protected readonly prescriptions = signal<PatientPrescription[]>([]);
   /** The insurance letters issued for them, newest first. */
@@ -230,7 +227,7 @@ export class PatientDetail {
       case 'booked':
         return f.followUpAppointmentAt
           ? this.i18n.instant('surgery.bookedOn', {
-              date: formatPersianNumber(f.followUpAppointmentAt),
+              date: formatJalaliLong(f.followUpAppointmentAt, this.i18n),
             })
           : this.i18n.instant('surgery.bookedNoDate');
       case 'declined':
@@ -238,7 +235,7 @@ export class PatientDetail {
       default:
         return f.followUpDate
           ? this.i18n.instant('patientDetail.followUpOn', {
-              date: formatPersianNumber(f.followUpDate.jalali),
+              date: formatJalaliLong(f.followUpDate.jalali, this.i18n),
             })
           : this.i18n.instant('surgeryForm.noFollowUp');
     }
@@ -270,42 +267,19 @@ export class PatientDetail {
     return c.timeliness === 'overdue' ? 'error' : 'primary';
   }
 
-  private readonly jalali = new JalaliPipe();
+  /** Grouped for the "details" tab, skipping anything the record does not hold. */
+  /** The treatments on file, by name, for the at-a-glance row. */
+  protected readonly treatmentNames = computed(() =>
+    (this.patient()?.treatments ?? [])
+      .slice(0, 3)
+      .map((t) => t.nameFa)
+      .join(this.i18n.instant('list.separator')),
+  );
 
-  /**
-   * The information tab's two groups — who the patient is, and where to reach
-   * them — skipping anything the record does not hold. Mobile, national id
-   * and the visits sit in the header instead, where every tab shows them.
-   */
-  protected readonly personalRows = computed(() => {
-    this.i18n.currentLang();
-    const p = this.patient();
-    if (!p) return [];
-    return factRows([
-      [this.i18n.instant('field.fatherName'), p.fatherName],
-      [
-        this.i18n.instant('field.birthDate'),
-        p.birthDate ? this.jalali.transform(p.birthDate, 'long') : null,
-      ],
-      [
-        this.i18n.instant('field.education'),
-        p.education !== 'unknown' ? this.i18n.instant(educationLabel(p.education)) : p.educationRaw,
-      ],
-      [this.i18n.instant('field.occupation'), p.occupation],
-      [this.i18n.instant('field.referralSource'), p.referralSource?.name ?? null],
-    ]);
-  });
-
-  protected readonly contactRows = computed(() => {
-    this.i18n.currentLang();
-    const p = this.patient();
-    if (!p) return [];
-    return factRows([
-      [this.i18n.instant('field.homePhone'), p.homePhone, { ltr: true }],
-      [this.i18n.instant('field.homeAddress'), p.homeAddress, { wide: true }],
-      [this.i18n.instant('field.workAddress'), p.workAddress, { wide: true }],
-    ]);
-  });
+  /** The letter on the patient's tile. */
+  protected initialOf(name: string | null): string {
+    return (name ?? '').trim().charAt(0);
+  }
 
   /**
    * One `switchMap` for every load, so going straight from one patient to the
@@ -527,10 +501,7 @@ export class PatientDetail {
     this.service.resolveIssue(p.id, field).subscribe((patient) => {
       if (!this.stillShowing(patient.id)) return;
       this.patient.set(patient);
-      this.snackBar.open(
-        this.i18n.instant('patient.issueResolved'),
-        this.i18n.instant('action.dismiss'),
-      );
+      this.toast.success(this.i18n.instant('patient.issueResolved'));
     });
   }
 
@@ -618,10 +589,7 @@ export class PatientDetail {
         if (!confirmed) return;
         this.service.archive(p.id).subscribe(() => {
           if (!this.stillShowing(p.id)) return;
-          this.snackBar.open(
-            this.i18n.instant('archive.done'),
-            this.i18n.instant('action.dismiss'),
-          );
+          this.toast.success(this.i18n.instant('archive.done'));
           void this.router.navigate(['/patients']);
         });
       });
@@ -633,10 +601,7 @@ export class PatientDetail {
     this.service.restore(p.id).subscribe((patient) => {
       if (!this.stillShowing(patient.id)) return;
       this.patient.set(patient);
-      this.snackBar.open(
-        this.i18n.instant('archive.restored'),
-        this.i18n.instant('action.dismiss'),
-      );
+      this.toast.success(this.i18n.instant('archive.restored'));
     });
   }
 
@@ -656,14 +621,13 @@ export class PatientDetail {
       .pipe(finalize(() => this.openingCase.set(null)))
       .subscribe({
         next: (created) => {
-          this.snackBar.open(
+          this.toast.success(
             this.i18n.instant(
               kind === 'ortho'
                 ? 'patientDetail.orthoCaseCreated'
                 : 'patientDetail.implantCaseCreated',
               { number: created.registryNo },
             ),
-            this.i18n.instant('action.dismiss'),
           );
           if (this.stillShowing(p.id)) this.load(p.id);
         },
@@ -671,9 +635,7 @@ export class PatientDetail {
         // show it. Anything unexpected the interceptor has said already.
         error: (error: unknown) => {
           if (isHandledByCaller(error)) {
-            this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-              duration: 6000,
-            });
+            this.toast.error(this.errors.translate(error));
           }
           if (this.stillShowing(p.id)) this.load(p.id);
         },
@@ -704,79 +666,8 @@ export class PatientDetail {
       .afterClosed()
       .subscribe((saved) => {
         if (!saved) return;
-        this.snackBar.open(done(), this.i18n.instant('action.dismiss'));
+        this.toast.success(done());
         if (this.stillShowing(patientId)) this.load(patientId);
       });
-  }
-
-  /** When a history entry happened: the day and the time. */
-  protected readonly stamp = jalaliStamp;
-
-  /** Field name in an audit entry. Falls back to the raw key when unmapped. */
-  protected changeLabel(key: string): string {
-    return this.i18n.instant(fieldLabel(key));
-  }
-
-  protected actionLabel(action: string): string {
-    switch (action) {
-      case 'create':
-        return this.i18n.instant('auditAction.create');
-      case 'update':
-        return this.i18n.instant('auditAction.update');
-      case 'delete':
-        return this.i18n.instant('auditAction.delete');
-      case 'restore':
-        return this.i18n.instant('auditAction.restore');
-      default:
-        return this.i18n.instant('auditAction.other');
-    }
-  }
-
-  protected changeEntries(changes: AuditEntry['changes']): [string, unknown][] {
-    return changes ? Object.entries(changes) : [];
-  }
-
-  protected asChange(value: unknown): { from?: unknown; to?: unknown } | null {
-    return value && typeof value === 'object' && ('from' in value || 'to' in value)
-      ? (value as { from?: unknown; to?: unknown })
-      : null;
-  }
-
-  protected formatValue(value: unknown, field: string): string {
-    if (value === null || value === undefined || value === '') return '—';
-
-    if (field === 'gender' && typeof value === 'string') {
-      return this.i18n.instant(genderLabel(value));
-    }
-    if (field === 'education' && typeof value === 'string') {
-      return this.i18n.instant(educationLabel(value));
-    }
-    if (field === 'resolvedIssue' && typeof value === 'string') return this.changeLabel(value);
-    if (field === 'isArchived' && typeof value === 'boolean') {
-      return value
-        ? this.i18n.instant('archive.statusArchived')
-        : this.i18n.instant('archive.statusActive');
-    }
-    if (field === 'referralSource' && typeof value === 'object') {
-      const name = (value as { name?: unknown }).name;
-      return typeof name === 'string' ? name : this.i18n.instant('value.notRecorded');
-    }
-    if (field === 'treatments' && Array.isArray(value)) {
-      const count = formatPersianCount(value.length);
-      return this.i18n.instant('audit.treatmentCount', { count });
-    }
-    if (field === 'dataIssues' && Array.isArray(value)) {
-      const count = formatPersianCount(value.length);
-      return this.i18n.instant('audit.issueCount', { count });
-    }
-    if (typeof value === 'boolean') {
-      return value ? this.i18n.instant('value.yes') : this.i18n.instant('value.no');
-    }
-    if (Array.isArray(value)) {
-      const count = formatPersianCount(value.length);
-      return this.i18n.instant('value.itemCount', { count });
-    }
-    if (typeof value === 'object') return this.i18n.instant('value.recordedDetails');
-    return String(value);
   }
 }

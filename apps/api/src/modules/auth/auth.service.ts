@@ -46,6 +46,8 @@ export interface TotpSetup {
   otpauthUrl: string;
   /** The same, as a QR code image (`data:image/png`). */
   qrDataUrl: string;
+  /** Side length in modules, before the four-module quiet zone. */
+  qrModules: number;
 }
 
 /** The name an authenticator app lists the account under. */
@@ -252,10 +254,17 @@ export class AuthService {
     }
     const secret = newTotpSecret();
     const url = otpauthUrl(secret, user.username, TOTP_ISSUER);
+    // The setup page reserves a small patch at the centre for the logo.
+    const qrOptions = { errorCorrectionLevel: 'H' } as const;
     return {
       secret,
       otpauthUrl: url,
-      qrDataUrl: await QRCode.toDataURL(url, { margin: 1, width: 240 }),
+      qrDataUrl: await QRCode.toDataURL(url, {
+        ...qrOptions,
+        margin: 4,
+        scale: 8,
+      }),
+      qrModules: QRCode.create(url, qrOptions).modules.size,
     };
   }
 

@@ -1,18 +1,13 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { PersianNumberPipe, formatPersianCount } from '../../pipes/persian-number.pipe';
 import { PbButton } from '../button/button';
-import {
-  type QuadrantView,
-  type ToothWork,
-  chartQuadrants,
-  jawTeeth,
-  positionOf,
-  teethByWork,
-  teethSummary,
-  toothName,
-} from './teeth';
+import { type ToothWork, jawShortcutTeeth, teethByWork, teethSummary, toothName } from './teeth';
+import { mouthView } from './tooth-shapes';
+import { PbIcon } from '../icon/icon';
+import type { LineIconName } from '../icon/line-icons';
 
 /** The categorical tints in styles.scss — a group, never a status. */
 export type ToothWorkTone =
@@ -26,6 +21,8 @@ export interface ToothWorkKind {
   /** i18n key of the one letter drawn on a tooth, so the chart never relies on colour alone. */
   mark: string;
   tone: ToothWorkTone;
+  /** Drawn on a marked tooth and on its tool, so the kind reads at a glance. */
+  icon: LineIconName;
 }
 
 interface WorkGroup {
@@ -48,7 +45,7 @@ interface WorkGroup {
 @Component({
   selector: 'pb-tooth-work-picker',
   standalone: true,
-  imports: [TranslatePipe, PersianNumberPipe, PbButton],
+  imports: [MatTooltipModule, TranslatePipe, PersianNumberPipe, PbButton, PbIcon],
   template: `
     <div
       class="chart"
@@ -56,27 +53,82 @@ interface WorkGroup {
       [attr.aria-label]="ariaLabel()"
       [attr.aria-invalid]="invalid() || null"
     >
-      <div class="chart__arches" dir="ltr">
-        @for (quadrant of quadrants(); track quadrant.id) {
-          <div class="chart__quadrant" role="group" [attr.aria-label]="quadrant.label">
-            <span class="chart__caption">{{ quadrant.label }}</span>
-            <div class="chart__teeth">
-              @for (tooth of quadrant.teeth; track tooth) {
-                @let kind = kindOf(tooth);
+      <!-- The tools: what a tap puts on a tooth. Picked here, used on the chart below. -->
+      <div class="tools" role="radiogroup" [attr.aria-label]="'tooth.toolsAria' | translate">
+        @for (kind of kinds(); track kind.value) {
+          <button
+            type="button"
+            class="tool"
+            role="radio"
+            [class.is-on]="brushKind()?.value === kind.value"
+            [attr.aria-checked]="brushKind()?.value === kind.value"
+            [style.--tooth-bg]="toneVar(kind.tone, 'bg')"
+            [style.--tooth-fg]="toneVar(kind.tone, 'fg')"
+            (click)="brushChange.emit(kind.value)"
+          >
+            <span class="tool__icon"><pb-icon [name]="kind.icon" [size]="18" /></span>
+            <span class="tool__label">{{ kind.label | translate }}</span>
+            @if (countOf(kind.value); as n) {
+              <span class="tool__count">{{ n | faNum }}</span>
+            }
+          </button>
+        }
+      </div>
+
+      <div class="chart__mouth" dir="ltr">
+        <span class="chart__side chart__side--right">{{ 'tooth.patientRight' | translate }}</span>
+        <span class="chart__side chart__side--left">{{ 'tooth.patientLeft' | translate }}</span>
+
+        @for (jaw of jaws(); track jaw.id) {
+          <div class="chart__jaw" [attr.data-jaw]="jaw.id">
+            <span class="chart__jaw-label">{{ jaw.label | translate }}</span>
+            <div class="chart__row" role="group" [attr.aria-label]="jaw.label | translate">
+              @for (tooth of jaw.teeth; track tooth.fdi; let i = $index) {
+                @let kind = kindOf(tooth.fdi);
                 <button
                   type="button"
                   class="chart__tooth"
                   [class.chart__tooth--on]="!!kind"
+                  [class.chart__tooth--wisdom]="tooth.wisdom"
+                  [class.is-midline]="i === jaw.teeth.length / 2"
+                  [attr.data-fdi]="tooth.fdi"
                   [style.--tooth-bg]="kind ? toneVar(kind.tone, 'bg') : null"
                   [style.--tooth-fg]="kind ? toneVar(kind.tone, 'fg') : null"
+                  [style.--_lift.px]="tooth.lift"
+                  [style.--_tilt.deg]="tooth.tilt"
                   [attr.aria-pressed]="!!kind"
-                  [attr.aria-label]="toothLabel(tooth, kind)"
-                  (click)="tap(tooth)"
+                  [attr.aria-label]="toothLabel(tooth.fdi, kind)"
+                  [matTooltip]="toothLabel(tooth.fdi, kind)"
+                  (click)="tap(tooth.fdi)"
                 >
-                  <span>{{ position(tooth) | faNum }}</span>
-                  @if (kind) {
-                    <span class="chart__mark" aria-hidden="true">{{ kind.mark | translate }}</span>
-                  }
+                  <svg
+                    class="chart__shape"
+                    viewBox="0 0 40 64"
+                    preserveAspectRatio="none"
+                    [attr.width]="tooth.width"
+                    aria-hidden="true"
+                  >
+                    <path class="chart__root" [attr.d]="tooth.root" />
+                    <path class="chart__pulp" [attr.d]="tooth.pulp" />
+                    <path class="chart__crown" [attr.d]="tooth.crown" />
+                    <path class="chart__shade" [attr.d]="tooth.shade" />
+                    <path class="chart__edge" [attr.d]="tooth.edge || null" />
+                    <path class="chart__detail" [attr.d]="tooth.detail" />
+                  </svg>
+                  <span class="chart__num">
+                    {{ tooth.position | faNum }}
+                    @if (tooth.wisdom) {
+                      <span class="chart__wisdom-label">{{ 'tooth.wisdom' | translate }}</span>
+                    }
+                  </span>
+                  <span class="chart__badge" aria-hidden="true">
+                    @if (kind) {
+                      <span class="chart__badge-dot"
+                        ><pb-icon [name]="kind.icon" [size]="12" [stroke]="2"
+                      /></span>
+                      <span class="cdk-visually-hidden">{{ kind.mark | translate }}</span>
+                    }
+                  </span>
                 </button>
               }
             </div>
@@ -84,16 +136,61 @@ interface WorkGroup {
         }
       </div>
 
-      <div class="chart__shortcuts">
-        <pb-button variant="text" [disabled]="!brushKind()" (click)="toggleJaw('upper')">{{
-          'tooth.wholeUpper' | translate
-        }}</pb-button>
-        <pb-button variant="text" [disabled]="!brushKind()" (click)="toggleJaw('lower')">{{
-          'tooth.wholeLower' | translate
-        }}</pb-button>
-        <pb-button variant="text" [disabled]="!value().length" (click)="clear()">{{
-          'tooth.clear' | translate
-        }}</pb-button>
+      <div class="chart__foot">
+        <span class="chart__count">
+          @if (brushKind(); as b) {
+            {{ 'tooth.brushHint' | translate: { kind: (b.label | translate) } }}
+          }
+        </span>
+        <div class="chart__shortcuts">
+          <!-- On when the jaw has no free tooth left for the work in hand; a dash
+               and a count when some of its teeth are marked. -->
+          @let upper = jawState('upper');
+          @let lower = jawState('lower');
+          <button
+            type="button"
+            class="jaw-toggle"
+            [class.is-full]="upper.full"
+            [class.is-part]="!upper.full && upper.count > 0"
+            [attr.aria-pressed]="upper.full"
+            [disabled]="!brushKind()"
+            (click)="toggleJaw('upper')"
+          >
+            <span class="jaw-toggle__mark" aria-hidden="true">
+              <pb-icon [name]="upper.full ? 'check' : 'minus'" [size]="12" />
+            </span>
+            {{ 'tooth.wholeUpper' | translate }}
+            @if (!upper.full && upper.count > 0) {
+              <span class="jaw-toggle__count">{{
+                'tooth.jawCount'
+                  | translate: { count: (upper.count | faNum), total: (upper.total | faNum) }
+              }}</span>
+            }
+          </button>
+          <button
+            type="button"
+            class="jaw-toggle"
+            [class.is-full]="lower.full"
+            [class.is-part]="!lower.full && lower.count > 0"
+            [attr.aria-pressed]="lower.full"
+            [disabled]="!brushKind()"
+            (click)="toggleJaw('lower')"
+          >
+            <span class="jaw-toggle__mark" aria-hidden="true">
+              <pb-icon [name]="lower.full ? 'check' : 'minus'" [size]="12" />
+            </span>
+            {{ 'tooth.wholeLower' | translate }}
+            @if (!lower.full && lower.count > 0) {
+              <span class="jaw-toggle__count">{{
+                'tooth.jawCount'
+                  | translate: { count: (lower.count | faNum), total: (lower.total | faNum) }
+              }}</span>
+            }
+          </button>
+          <pb-button variant="text" tone="neutral" [disabled]="!value().length" (click)="clear()">{{
+            'tooth.clear' | translate
+          }}</pb-button>
+        </div>
       </div>
 
       @if (groups().length) {
@@ -105,8 +202,8 @@ interface WorkGroup {
                 aria-hidden="true"
                 [style.--tooth-bg]="toneVar(group.kind.tone, 'bg')"
                 [style.--tooth-fg]="toneVar(group.kind.tone, 'fg')"
-                >{{ group.kind.mark | translate }}</span
-              >
+                ><pb-icon [name]="group.kind.icon" [size]="13" [stroke]="2.2"
+              /></span>
               <span class="chart__group-text">
                 <strong>{{ group.kind.label | translate }}</strong>
                 <span class="chart__group-count">{{ group.count }}</span>
@@ -132,12 +229,13 @@ export class PbToothWorkPicker {
   readonly ariaLabel = input.required<string>();
   readonly invalid = input(false);
   readonly valueChange = output<ToothWork[]>();
+  /** A tool picked on the chart's own palette. */
+  readonly brushChange = output<string>();
 
-  protected readonly position = positionOf;
-
-  protected readonly quadrants = computed<QuadrantView[]>(() => {
+  /** The mouth, drawn as {@link PbToothPicker} draws it. */
+  protected readonly jaws = computed(() => {
     this.i18n.currentLang();
-    return chartQuadrants(this.i18n);
+    return mouthView(this.i18n);
   });
 
   private readonly kindsByValue = computed(
@@ -162,6 +260,11 @@ export class PbToothWorkPicker {
       summary: teethSummary(teeth, this.i18n),
     }));
   });
+
+  /** How many teeth carry a kind, for its tool. */
+  protected countOf(kind: string): number {
+    return this.value().filter((w) => w.workType === kind).length;
+  }
 
   protected kindOf(tooth: number): ToothWorkKind | null {
     const work = this.workByTooth().get(tooth);
@@ -190,13 +293,26 @@ export class PbToothWorkPicker {
   }
 
   /**
+   * How much of a jaw is marked, for its shortcut's state: full once no tooth
+   * is free and the work in hand is on some of them — the next press takes it off.
+   */
+  protected jawState(jaw: 'upper' | 'lower'): { count: number; total: number; full: boolean } {
+    const teeth = jawShortcutTeeth(jaw);
+    const work = this.workByTooth();
+    const brush = this.brushKind()?.value;
+    const count = teeth.filter((t) => work.has(t)).length;
+    const full = count === teeth.length && teeth.some((t) => work.get(t) === brush);
+    return { count, total: teeth.length, full };
+  }
+
+  /**
    * The chosen work on every free tooth of the jaw; once none is free, the same
    * button takes that work off the jaw again. Teeth with other work keep it.
    */
   protected toggleJaw(jaw: 'upper' | 'lower'): void {
     const brush = this.brushKind()?.value;
     if (!brush) return;
-    const teeth = jawTeeth(jaw);
+    const teeth = jawShortcutTeeth(jaw);
     const work = this.workByTooth();
     const free = teeth.filter((t) => !work.has(t));
     this.emit(

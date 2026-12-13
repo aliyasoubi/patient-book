@@ -4,8 +4,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
@@ -19,10 +17,11 @@ import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import type { ApiErrorBody } from '../../core/i18n/api-error-code';
 import { digitString, toLatinDigits } from '../validators';
 import { adoptUntouched, changedFields, type FieldReader } from '../form-sync';
-import { PbButton, PbIconButton, PbTextField } from '../ui';
+import { PbButton, PbIconButton, PbTextField, ToastService } from '../ui';
 import type { TextFieldOption } from '../ui';
 import type { RegistryCase } from '../../core/models/common.model';
 import type { PatientSuggestion } from '../../features/patients/data/patient.model';
+import { markSubmitted } from '../../shared/ui/form-submitted';
 
 /** The patient a case is, or is about to be, linked to. */
 /**
@@ -81,7 +80,6 @@ const MIN_PATIENT_QUERY = 2;
     ReactiveFormsModule,
     MatDialogModule,
     MatIconModule,
-    MatProgressBarModule,
     PbTextField,
     PbButton,
     PbIconButton,
@@ -89,9 +87,6 @@ const MIN_PATIENT_QUERY = 2;
   ],
   template: `
     <h2 mat-dialog-title>{{ title | translate }}</h2>
-    @if (saving()) {
-      <mat-progress-bar mode="indeterminate" />
-    }
     <mat-dialog-content class="form">
       <pb-text-field
         [control]="form.controls.registryNo"
@@ -140,7 +135,7 @@ const MIN_PATIENT_QUERY = 2;
       <!-- Text buttons on both sides: M3 dialog actions differ by position,
            not by fill; the filled button belongs to full-screen dialogs. -->
       <pb-button
-        variant="text"
+        variant="flat"
         type="button"
         icon="save"
         (click)="submit()"
@@ -185,7 +180,7 @@ export class RegistryCaseDialog {
   private readonly patients = inject(PatientsService);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
 
   protected readonly saving = signal(false);
 
@@ -264,7 +259,7 @@ export class RegistryCaseDialog {
 
   protected submit(): void {
     if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       return;
     }
 
@@ -328,13 +323,11 @@ export class RegistryCaseDialog {
         const message = changed
           ? this.i18n.instant('registryForm.conflict', { fields: changed })
           : this.i18n.instant('registryForm.conflictNoFields');
-        this.snackBar.open(message, this.i18n.instant('action.dismiss'), { duration: 15000 });
+        this.toast.warning(message, { duration: 15000 });
       },
       // Most likely deleted meanwhile — a 404 the interceptor leaves to us.
       error: (error: unknown) =>
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-          duration: 15000,
-        }),
+        this.toast.error(this.errors.translate(error), { duration: 15000 }),
     });
   }
 
@@ -348,7 +341,7 @@ export class RegistryCaseDialog {
         const failure = failures[0];
         if (!control || !failure) continue;
         control.setErrors({ server: this.errors.field(path, failure.code, failure.params) });
-        control.markAsTouched();
+        markSubmitted(control);
       }
     }
 
@@ -361,8 +354,8 @@ export class RegistryCaseDialog {
 
     if (target) {
       this.form.controls[target].setErrors({ server: message });
-      this.form.controls[target].markAsTouched();
+      markSubmitted(this.form.controls[target]);
     }
-    this.snackBar.open(message, this.i18n.instant('action.dismiss'), { duration: 6000 });
+    this.toast.error(message);
   }
 }

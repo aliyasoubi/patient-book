@@ -93,7 +93,7 @@ export type PrescriptionPrintDialogResult = PatientPrescription | undefined;
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="print"
           [disabled]="!lines()"

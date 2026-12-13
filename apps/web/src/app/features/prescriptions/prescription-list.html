@@ -1,4 +1,4 @@
-<pb-page class="prescriptions">
+<pb-page class="prescriptions" width="wide">
   <pb-page-header
     [title]="'prescriptions.title' | translate"
     [subtitle]="'prescriptions.subtitle' | translate"
@@ -49,10 +49,15 @@
             <ol class="card__lines">
               @for (line of template.lines; track $index) {
                 <li class="line">
-                  <span class="line__drug latin-text" dir="ltr">
-                    {{ line.drug }}
+                  <span class="line__drug" dir="ltr">
+                    <span class="latin-text">{{ line.drug }}</span>
                     @if (line.quantity) {
-                      <span class="line__qty">{{ quantity(line.quantity) }}</span>
+                      <span class="line__qty">
+                        @if (isCount(line.quantity)) {
+                          <span aria-hidden="true">#</span>
+                        }
+                        <bdi>{{ line.quantity | faNum }}</bdi>
+                      </span>
                     }
                   </span>
                   @if (line.instruction) {

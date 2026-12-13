@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../shared/ui';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/services/auth.service';
@@ -47,7 +47,7 @@ export class Users {
   private readonly auth = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
 
@@ -115,16 +115,13 @@ export class Users {
       },
       error: (error: unknown) => {
         this.busy.set(null);
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'));
+        this.toast.error(this.errors.translate(error));
         this.load();
       },
     });
   }
 
   private say(key: string, user: Pick<UserAccount, 'fullName'>): void {
-    this.snackBar.open(
-      this.i18n.instant(key, { name: user.fullName }),
-      this.i18n.instant('action.dismiss'),
-    );
+    this.toast.success(this.i18n.instant(key, { name: user.fullName }));
   }
 }

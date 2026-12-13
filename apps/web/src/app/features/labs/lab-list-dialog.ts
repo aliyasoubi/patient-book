@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../shared/ui';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { LabService } from '../../core/services/lab.service';
@@ -55,7 +55,7 @@ import { LabNameDialog } from './lab-name-dialog';
 export class LabListDialog {
   private readonly labService = inject(LabService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
 
   protected readonly labs = signal<Lab[]>([]);
@@ -79,7 +79,7 @@ export class LabListDialog {
       .afterClosed()
       .subscribe((saved) => {
         if (!saved) return;
-        this.snackBar.open(this.i18n.instant('labs.labSaved'), this.i18n.instant('action.dismiss'));
+        this.toast.success(this.i18n.instant('labs.labSaved'));
         this.load();
       });
   }

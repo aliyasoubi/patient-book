@@ -13,8 +13,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
@@ -31,7 +29,7 @@ import {
   surgeryKindIcon,
   surgeryKindLabel,
 } from '../../shared/labels';
-import { formatPersianCount } from '../../shared/pipes/persian-number.pipe';
+import { formatPersianCount, PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
 import { digitString, identifierValue } from '../../shared/validators';
 import {
   adoptUntouched,
@@ -45,25 +43,26 @@ import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import type { ApiErrorBody } from '../../core/i18n/api-error-code';
 import type { SurgeryKind, SurgeryQueueItem } from '../../core/models/common.model';
 import {
+  PbFormSkeleton,
   PbButton,
   PbDateField,
-  PbFieldGrid,
-  PbFormActions,
+  PbIcon,
   PbIconButton,
   PbPage,
   PbPageHeader,
+  PbFormPreview,
   PbSelectField,
-  PbStatusChip,
-  PbSurface,
   PbTextField,
   PbTextareaField,
   PbToothPicker,
+  ToastService,
 } from '../../shared/ui';
 import type { SelectOption, TextFieldOption } from '../../shared/ui';
 import { AuthService } from '../../core/services/auth.service';
 import { ListReturn } from '../../core/services/list-return.service';
 import { placedImplantLine } from '../../shared/placed-implant';
 import { teethFromPhrase } from '../../shared/ui/tooth-picker/teeth';
+import { markSubmitted } from '../../shared/ui/form-submitted';
 
 const SURGERY_FIELDS: readonly FieldReader<SurgeryQueueItem>[] = [
   ['surgeryForm.recordedName', (s) => `${s.recordedName}|${s.patient?.id ?? ''}`],
@@ -108,22 +107,21 @@ export function changedSurgeryFields(before: SurgeryQueueItem, after: SurgeryQue
   selector: 'pb-surgery-form',
   standalone: true,
   imports: [
+    PbFormSkeleton,
     ReactiveFormsModule,
-    MatProgressBarModule,
     PbTextField,
     PbTextareaField,
     PbSelectField,
     PbDateField,
     PbButton,
-    PbSurface,
-    PbStatusChip,
+    PbIcon,
     PbPageHeader,
+    PbFormPreview,
     TranslatePipe,
     PbPage,
-    PbFieldGrid,
-    PbFormActions,
     PbIconButton,
     PbToothPicker,
+    PersianNumberPipe,
     MatIconModule,
   ],
   templateUrl: './surgery-form.html',
@@ -139,7 +137,7 @@ export class SurgeryForm implements HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   /** The list this form was opened from, with its search and filters. */
   private readonly listReturn = inject(ListReturn);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
@@ -224,6 +222,26 @@ export class SurgeryForm implements HasUnsavedChanges {
   private readonly followUpMonthsValue = toSignal(this.form.controls.followUpMonths.valueChanges, {
     initialValue: '3',
   });
+  /** The months chosen, for the chips: '' is no follow-up. */
+  protected readonly monthsValue = computed(() => this.followUpMonthsValue() ?? '');
+  /** The teeth picked, for the chart and the summary. */
+  protected readonly teethValue = toSignal(this.form.controls.teeth.valueChanges, {
+    initialValue: [] as number[],
+  });
+
+  /** The surgery's day as the summary shows it. */
+  protected readonly surgeryDateText = computed(() => {
+    const date = this.surgeryDateValue();
+    return date ? this.dateAdapter.format(date, 'd MMMM yyyy') : null;
+  });
+
+  /** The day the follow-up call falls on, once there is a date to count from. */
+  protected readonly followUpDueText = computed(() => {
+    const date = this.surgeryDateValue();
+    const months = Number(this.followUpMonthsValue());
+    if (!date || !months) return null;
+    return this.dateAdapter.format(this.dateAdapter.addCalendarMonths(date, months), 'd MMMM yyyy');
+  });
   /**
    * LEGACY: the row's imported prosthesis note, shown when no date can be
    * derived. Remove with the runtime fallbacks listed in
@@ -264,13 +282,11 @@ export class SurgeryForm implements HasUnsavedChanges {
   /** What the chosen months resolve to, so the dentist sees the date, not just "3". */
   protected readonly followUpHint = computed(() => {
     this.i18n.currentLang();
-    const date = this.surgeryDateValue();
     const months = Number(this.followUpMonthsValue());
-    if (date && months) {
-      const due = this.dateAdapter.addCalendarMonths(date, months);
-      // The adapter already renders Persian numerals.
+    const due = this.followUpDueText();
+    if (due) {
       return this.i18n.instant('surgeryForm.followUpOn', {
-        date: this.dateAdapter.format(due, 'yyyy/MM/dd'),
+        date: due,
       });
     }
     if (!months) return null;
@@ -500,6 +516,12 @@ export class SurgeryForm implements HasUnsavedChanges {
     if (this.isImplant()) this.prefillNew();
   }
 
+  /** A follow-up chip: the months after the surgery to call, or '' for none. */
+  protected setMonths(value: string): void {
+    this.form.controls.followUpMonths.setValue(value);
+    this.form.controls.followUpMonths.markAsDirty();
+  }
+
   protected setTeeth(teeth: number[]): void {
     const control = this.form.controls.teeth;
     control.setValue(teeth);
@@ -511,7 +533,7 @@ export class SurgeryForm implements HasUnsavedChanges {
     // previous record and whatever has been patched in so far.
     if (this.loading()) return;
     if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       // Works regardless of whether a field binds via `formControlName` or the
       // design-system atoms' `[formControl]` — both apply the same NgControl
       // status classes to the control's own host element.
@@ -583,14 +605,11 @@ export class SurgeryForm implements HasUnsavedChanges {
     }
 
     this.registry.saveSurgery(this.id() ?? null, payload).subscribe({
-      // `saving` stays on until the form has gone: the list can take a moment
-      // to load, and a second tap on Save meanwhile would add the row twice.
       next: () => {
-        this.snackBar.open(
+        this.toast.success(
           this.isEdit()
             ? this.i18n.instant('surgeryForm.saved')
             : this.i18n.instant('surgeryForm.created'),
-          this.i18n.instant('action.dismiss'),
         );
         this.saved = true;
         void this.router.navigateByUrl(this.listReturn.urlFor('/surgery'));
@@ -631,13 +650,11 @@ export class SurgeryForm implements HasUnsavedChanges {
         const message = changed
           ? this.i18n.instant('surgeryForm.conflict', { fields: changed })
           : this.i18n.instant('surgeryForm.conflictNoFields');
-        this.snackBar.open(message, this.i18n.instant('action.dismiss'), { duration: 15000 });
+        this.toast.warning(message, { duration: 15000 });
       },
       // Most likely deleted meanwhile — a 404 the interceptor leaves to us.
       error: (error: unknown) =>
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-          duration: 15000,
-        }),
+        this.toast.error(this.errors.translate(error), { duration: 15000 }),
     });
   }
 
@@ -658,13 +675,11 @@ export class SurgeryForm implements HasUnsavedChanges {
         const failure = failures[0];
         if (!control || !failure) continue;
         control.setErrors({ server: this.errors.field(path, failure.code, failure.params) });
-        control.markAsTouched();
+        markSubmitted(control);
       }
     }
 
-    this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-      duration: 6000,
-    });
+    this.toast.error(this.errors.translate(error));
   }
 
   protected cancel(): void {

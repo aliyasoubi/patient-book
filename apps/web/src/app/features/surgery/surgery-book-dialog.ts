@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import type { SurgeryQueueItem } from '../../core/models/common.model';
 import { PbButton, PbDateField } from '../../shared/ui';
+import { markSubmitted } from '../../shared/ui/form-submitted';
 
 export interface SurgeryBookDialogData {
   item: SurgeryQueueItem;
@@ -46,7 +47,7 @@ export interface SurgeryBookResult {
       <pb-button variant="text" type="button" (click)="ref.close()">
         {{ 'action.cancel' | translate }}
       </pb-button>
-      <pb-button variant="text" type="button" icon="event_available" (click)="submit()">
+      <pb-button variant="flat" type="button" icon="event_available" (click)="submit()">
         {{ 'surgeryBook.confirm' | translate }}
       </pb-button>
     </mat-dialog-actions>
@@ -81,7 +82,7 @@ export class SurgeryBookDialog {
     // Left empty is a booking with no day; typed but not a date is a mistake
     // to correct, not that — and on a booked row it would wipe the day it had.
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       return;
     }
     const date = this.form.controls.date.value;

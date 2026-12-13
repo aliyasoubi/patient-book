@@ -39,7 +39,7 @@ import { PbBanner, PbButton, PbTextField } from '../../shared/ui';
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="key"
           [loading]="saving()"
