@@ -454,34 +454,22 @@
 
   .chart__side {
     position: static;
+  }
+
+  /* The right side's name and halves keep their order; the left's follow. */
+  .chart__side--left,
+  .chart__half[data-side='left'] {
     order: 1;
   }
 
   /* Clear of the lower molars, which sit lower than the row (the arch). */
   .chart__side--left {
-    order: 4;
     margin-block-start: var(--pb-space-6);
   }
 
   .chart__half {
     inline-size: 100%;
     max-inline-size: 340px;
-
-    [data-jaw='upper'] &[data-side='right'] {
-      order: 2;
-    }
-
-    [data-jaw='lower'] &[data-side='right'] {
-      order: 3;
-    }
-
-    [data-jaw='upper'] &[data-side='left'] {
-      order: 5;
-    }
-
-    [data-jaw='lower'] &[data-side='left'] {
-      order: 6;
-    }
 
     /* The bite, over each lower half. */
     [data-jaw='lower'] & {
