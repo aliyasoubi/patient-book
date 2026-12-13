@@ -360,8 +360,21 @@ async function main(): Promise<void> {
   try {
     const db = app.get(DataSource);
 
-    // A dentist to sign in as, without the first-login password change. Kept
-    // apart from the data below: re-running only (re)creates the account.
+    // First, before anything is written: a database that holds any patient
+    // is a real register (or staging), and gets neither the invented rows
+    // nor the demo account, whose password is published in .env.example.
+    const existing = await db
+      .getRepository(Patient)
+      .count({ withDeleted: true });
+    if (existing > 0) {
+      console.log(
+        `•  Demo data skipped: "${db.options.database as string}" already holds ${existing} patient(s). ` +
+          'It goes into an empty database only.',
+      );
+      return;
+    }
+
+    // A dentist to sign in as, without the first-login password change.
     const users = db.getRepository(User);
     const demoUser = process.env.SEED_DEMO_USERNAME ?? 'demo';
     const demoPassword = process.env.SEED_DEMO_PASSWORD;
@@ -379,17 +392,6 @@ async function main(): Promise<void> {
         }),
       );
       console.log(`✓  demo user "${demoUser}" (password: SEED_DEMO_PASSWORD)`);
-    }
-
-    const existing = await db
-      .getRepository(Patient)
-      .count({ withDeleted: true });
-    if (existing > 0) {
-      console.log(
-        `•  Demo data skipped: "${db.options.database as string}" already holds ${existing} patient(s). ` +
-          'It goes into an empty database only.',
-      );
-      return;
     }
 
     const patientsService = app.get(PatientsService);
