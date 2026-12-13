@@ -120,14 +120,14 @@
   font: var(--mat-sys-title-medium);
   font-weight: 700;
   color: var(--mat-sys-on-surface);
-  animation: empty-rise 520ms 260ms var(--pb-ease-emphasized) backwards;
+  animation: empty-rise var(--pb-duration-extra-long) 260ms var(--pb-ease-emphasized) backwards;
 }
 
 .empty__hint {
   @include type.supporting-text;
 
   max-inline-size: 42ch;
-  animation: empty-rise 520ms 320ms var(--pb-ease-emphasized) backwards;
+  animation: empty-rise var(--pb-duration-extra-long) 320ms var(--pb-ease-emphasized) backwards;
 }
 
 .empty__actions {
@@ -136,7 +136,7 @@
   justify-content: center;
   gap: var(--pb-space-2);
   margin-block-start: var(--pb-space-2);
-  animation: empty-rise 520ms 380ms var(--pb-ease-emphasized) backwards;
+  animation: empty-rise var(--pb-duration-extra-long) 380ms var(--pb-ease-emphasized) backwards;
 
   &:empty {
     display: none;

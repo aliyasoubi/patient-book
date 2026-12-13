@@ -62,7 +62,7 @@
 :host(.pb-button--shrinks) .pb-btn {
   min-width: 0;
   transition:
-    width 480ms var(--pb-ease-emphasized),
+    width var(--pb-duration-extra-long) var(--pb-ease-emphasized),
     transform var(--pb-duration-short) var(--pb-ease-spring),
     background-color var(--pb-duration-medium) var(--pb-ease-standard),
     box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
@@ -70,7 +70,7 @@
 :host(.pb-button--shrinks) .pb-btn.pb-btn--busy {
   width: calc(3 * 6px + 2 * 6px + 2 * var(--pb-space-5));
   transition:
-    width 560ms var(--pb-ease-emphasized) 60ms,
+    width var(--pb-duration-extra-long) var(--pb-ease-emphasized) 60ms,
     transform var(--pb-duration-short) var(--pb-ease-spring),
     background-color var(--pb-duration-medium) var(--pb-ease-standard),
     box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
@@ -117,9 +117,9 @@
   gap: var(--pb-space-2);
   /* Coming back: settles from below on a spring, unblurring. */
   transition:
-    opacity 260ms var(--pb-ease-standard) 120ms,
-    filter 320ms var(--pb-ease-standard) 120ms,
-    translate 520ms var(--pb-ease-spring) 120ms;
+    opacity var(--pb-duration-medium) var(--pb-ease-standard) 120ms,
+    filter var(--pb-duration-long) var(--pb-ease-standard) 120ms,
+    translate var(--pb-duration-extra-long) var(--pb-ease-spring) 120ms;
 
   /*
    * Optical centring for Persian: the box is trimmed to the band between the
@@ -136,16 +136,16 @@
     filter: blur(4px);
     translate: 0 -10px;
     transition:
-      opacity 180ms cubic-bezier(0.4, 0, 1, 1),
-      filter 220ms cubic-bezier(0.4, 0, 1, 1),
-      translate 260ms cubic-bezier(0.4, 0, 1, 1);
+      opacity var(--pb-duration-short) var(--pb-ease-exit),
+      filter var(--pb-duration-medium) var(--pb-ease-exit),
+      translate var(--pb-duration-medium) var(--pb-ease-exit);
   }
 }
 
 /* The icon now sits in the face, not Material's icon slot: its size, set here. */
 .pb-btn__icon {
   flex: 0 0 auto;
-  transition: translate 300ms var(--pb-ease-spring);
+  transition: translate var(--pb-duration-long) var(--pb-ease-spring);
 }
 
 mat-icon.pb-btn__icon {
@@ -157,7 +157,7 @@ mat-icon.pb-btn__icon {
 /* As the face leaves, the icon shoots ahead — forward is left in this RTL app. */
 .pb-btn__face.is-away .pb-btn__icon {
   translate: -16px 0;
-  transition: translate 240ms cubic-bezier(0.5, 0, 0.75, 0);
+  transition: translate var(--pb-duration-medium) var(--pb-ease-exit);
 }
 
 .pb-btn__dots {
@@ -177,9 +177,9 @@ mat-icon.pb-btn__icon {
     scale: 0;
     translate: 0 8px;
     transition:
-      opacity 160ms cubic-bezier(0.4, 0, 1, 1),
-      scale 200ms cubic-bezier(0.4, 0, 1, 1),
-      translate 200ms cubic-bezier(0.4, 0, 1, 1);
+      opacity var(--pb-duration-short) var(--pb-ease-exit),
+      scale var(--pb-duration-medium) var(--pb-ease-exit),
+      translate var(--pb-duration-medium) var(--pb-ease-exit);
 
     &:nth-child(2) {
       transition-delay: 40ms;
@@ -214,9 +214,9 @@ mat-icon.pb-btn__icon {
       scale: 1;
       translate: 0 0;
       transition:
-        opacity 220ms var(--pb-ease-standard),
-        scale 480ms var(--pb-ease-spring),
-        translate 480ms var(--pb-ease-spring);
+        opacity var(--pb-duration-medium) var(--pb-ease-standard),
+        scale var(--pb-duration-extra-long) var(--pb-ease-spring),
+        translate var(--pb-duration-extra-long) var(--pb-ease-spring);
       transition-delay: 140ms;
 
       &:nth-child(2) {

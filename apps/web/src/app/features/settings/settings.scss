@@ -60,10 +60,10 @@ pb-page {
   font-weight: 600;
   cursor: pointer;
   transition:
-    border-color 220ms var(--pb-ease-standard),
-    background-color 220ms var(--pb-ease-standard),
-    color 220ms var(--pb-ease-standard),
-    scale 150ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover:not(.is-on) {
     background: var(--pb-neutral-50);
@@ -101,8 +101,8 @@ pb-page {
     opacity: 0;
     scale: 0.4;
     transition:
-      opacity 180ms var(--pb-ease-standard),
-      scale 320ms var(--pb-ease-spring);
+      opacity var(--pb-duration-short) var(--pb-ease-standard),
+      scale var(--pb-duration-long) var(--pb-ease-spring);
   }
 
   .is-on & pb-icon {

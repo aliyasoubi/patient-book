@@ -28,7 +28,8 @@
   border-radius: 20px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  animation: profile-rise 420ms calc(var(--_i, 0) * 70ms) var(--pb-ease-emphasized) backwards;
+  animation: profile-rise var(--pb-duration-extra-long) calc(var(--_i, 0) * 70ms)
+    var(--pb-ease-emphasized) backwards;
 }
 
 .card__title {
@@ -112,7 +113,7 @@
   text-decoration: none;
   white-space: nowrap;
   unicode-bidi: isolate;
-  transition: color 160ms var(--pb-ease-standard);
+  transition: color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     color: var(--pb-brand-strong);
@@ -141,9 +142,9 @@
   color: var(--pb-neutral-600);
   cursor: pointer;
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    color 160ms var(--pb-ease-standard),
-    scale 150ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: var(--pb-neutral-100);

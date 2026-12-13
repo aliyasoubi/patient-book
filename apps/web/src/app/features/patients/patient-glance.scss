@@ -35,7 +35,8 @@
   border-radius: 18px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  animation: glance-rise 460ms calc(var(--_i, 0) * 60ms) var(--pb-ease-emphasized) backwards;
+  animation: glance-rise var(--pb-duration-extra-long) calc(var(--_i, 0) * 60ms)
+    var(--pb-ease-emphasized) backwards;
 }
 
 .glance__icon {

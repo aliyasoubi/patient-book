@@ -47,7 +47,7 @@ let nextId = 0;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
-      transition: background-color 160ms var(--pb-ease-standard);
+      transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover {
         background: var(--pb-neutral-100, var(--mat-sys-surface-container));
@@ -74,10 +74,10 @@ let nextId = 0;
       border-radius: 7px;
       background: var(--pb-surface);
       transition:
-        background-color 220ms var(--pb-ease-standard),
-        border-color 220ms var(--pb-ease-standard),
-        box-shadow 220ms var(--pb-ease-standard),
-        scale 360ms var(--pb-ease-spring);
+        background-color var(--pb-duration-medium) var(--pb-ease-standard),
+        border-color var(--pb-duration-medium) var(--pb-ease-standard),
+        box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+        scale var(--pb-duration-long) var(--pb-ease-spring);
 
       .check:hover & {
         border-color: var(--pb-neutral-400, var(--mat-sys-outline));
@@ -114,11 +114,11 @@ let nextId = 0;
       stroke-linejoin: round;
       stroke-dasharray: 16;
       stroke-dashoffset: 16;
-      transition: stroke-dashoffset 260ms var(--pb-ease-standard);
+      transition: stroke-dashoffset var(--pb-duration-medium) var(--pb-ease-standard);
 
       :host(.is-on) & {
         stroke-dashoffset: 0;
-        transition: stroke-dashoffset 320ms 80ms var(--pb-ease-emphasized);
+        transition: stroke-dashoffset var(--pb-duration-long) 80ms var(--pb-ease-emphasized);
       }
     }
 

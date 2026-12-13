@@ -45,10 +45,10 @@
   text-align: start;
   cursor: pointer;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard),
-    box-shadow 220ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   .mat-icon {
     inline-size: 20px;
@@ -200,10 +200,10 @@
   font-weight: 700;
   cursor: pointer;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard),
-    scale 150ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     color: var(--pb-graphite);
@@ -330,7 +330,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
-  animation: sf-pop 300ms var(--pb-ease-spring) backwards;
+  animation: sf-pop var(--pb-duration-long) var(--pb-ease-spring) backwards;
 }
 
 .fact__quiet {

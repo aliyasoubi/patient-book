@@ -36,7 +36,7 @@
   border-radius: 20px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  animation: store-rise 420ms var(--pb-ease-emphasized) backwards;
+  animation: store-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
 
   @media (min-width: 900px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -56,7 +56,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background-color 180ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:first-child {
     border-inline-start: 0;
@@ -81,7 +81,7 @@
     border-radius: 3px 3px 0 0;
     background: var(--pb-brand);
     scale: 0 1;
-    transition: scale 320ms var(--pb-ease-emphasized);
+    transition: scale var(--pb-duration-long) var(--pb-ease-emphasized);
   }
 
   &.is-on::after {
@@ -99,8 +99,8 @@
   background: var(--pb-neutral-100);
   color: var(--pb-neutral-600);
   transition:
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard);
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard);
 
   .mat-icon {
     inline-size: 20px;
@@ -161,7 +161,7 @@
   gap: var(--pb-space-1);
   overflow-x: auto;
   scrollbar-width: none;
-  animation: store-rise 420ms 60ms var(--pb-ease-emphasized) backwards;
+  animation: store-rise var(--pb-duration-extra-long) 60ms var(--pb-ease-emphasized) backwards;
 
   @media (min-width: 1000px) {
     position: sticky;
@@ -201,9 +201,9 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 180ms var(--pb-ease-standard),
-    color 180ms var(--pb-ease-standard),
-    box-shadow 220ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     background: color-mix(in srgb, var(--pb-surface) 70%, transparent);
@@ -233,8 +233,8 @@
   background: var(--pb-neutral-100);
   color: var(--pb-neutral-500);
   transition:
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard);
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard);
 
   .mat-icon {
     inline-size: 17px;
@@ -291,8 +291,8 @@
   border-radius: 20px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  transition: opacity 240ms var(--pb-ease-standard);
-  animation: store-rise 420ms 120ms var(--pb-ease-emphasized) backwards;
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
+  animation: store-rise var(--pb-duration-extra-long) 120ms var(--pb-ease-emphasized) backwards;
 
   /* A new answer on its way: the old one stays, dimmed. */
   &.is-busy {
@@ -398,7 +398,8 @@
 }
 
 pb-stock-row {
-  animation: store-rise 360ms calc(min(var(--_i, 0), 10) * 25ms) var(--pb-ease-emphasized) backwards;
+  animation: store-rise var(--pb-duration-long) calc(min(var(--_i, 0), 10) * 25ms)
+    var(--pb-ease-emphasized) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

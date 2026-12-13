@@ -119,7 +119,7 @@
   font: inherit;
   cursor: pointer;
   translate: 0 calc(var(--_lift, 0px) * -1);
-  transition: background-color 160ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   [data-jaw='lower'] & {
     flex-direction: column-reverse;
@@ -141,7 +141,7 @@
   block-size: 72px;
   overflow: visible;
   rotate: var(--_tilt, 0deg);
-  transition: scale 260ms var(--pb-ease-spring);
+  transition: scale var(--pb-duration-medium) var(--pb-ease-spring);
 
   /* The lower teeth: the same drawings, crowns up toward the bite. */
   [data-jaw='lower'] & {
@@ -163,8 +163,8 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   transition:
-    fill 200ms var(--pb-ease-standard),
-    stroke 200ms var(--pb-ease-standard);
+    fill var(--pb-duration-medium) var(--pb-ease-standard),
+    stroke var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 /* Enamel: an ivory crown on a soft outline, as a tooth looks, not a box. */
@@ -174,8 +174,8 @@
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
   transition:
-    fill 200ms var(--pb-ease-standard),
-    stroke 200ms var(--pb-ease-standard);
+    fill var(--pb-duration-medium) var(--pb-ease-standard),
+    stroke var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 /* Depth in flat layers: the canal in the root, the crown's shaded side, the
@@ -197,7 +197,7 @@
 .chart__edge {
   fill: #8fa9bb;
   fill-opacity: 0.2;
-  transition: fill-opacity 200ms var(--pb-ease-standard);
+  transition: fill-opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
   .chart__tooth--on & {
     fill-opacity: 0;
@@ -211,14 +211,14 @@
   stroke-width: 1.1;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  transition: stroke 200ms var(--pb-ease-standard);
+  transition: stroke var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 .chart__num {
   font-size: 0.75rem;
   font-weight: 700;
   font-feature-settings: var(--pb-font-numeric);
-  transition: color 200ms var(--pb-ease-standard);
+  transition: color var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 .chart__tooth--wisdom {
@@ -278,7 +278,7 @@
   }
 
   .chart__shape {
-    animation: tooth-pick 340ms var(--pb-ease-spring);
+    animation: tooth-pick var(--pb-duration-long) var(--pb-ease-spring);
   }
 
   [data-jaw='lower'] & .chart__shape {
@@ -324,9 +324,9 @@
   font-weight: 700;
   cursor: pointer;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover:not(:disabled) {
     color: var(--pb-graphite);
@@ -364,10 +364,10 @@
   background: var(--pb-surface);
   color: transparent;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard),
-    scale 260ms var(--pb-ease-spring);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-medium) var(--pb-ease-spring);
 
   .is-part & {
     border-color: var(--pb-brand);

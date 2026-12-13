@@ -17,11 +17,11 @@
 
 @mixin styles {
   .pb-rise {
-    animation: pb-rise 420ms var(--rise-d, 0ms) var(--pb-ease-emphasized) backwards;
+    animation: pb-rise var(--pb-duration-extra-long) var(--rise-d, 0ms) var(--pb-ease-emphasized) backwards;
   }
 
   .pb-rise-row {
-    animation: pb-rise 360ms calc(120ms + min(var(--_i, 0), 10) * 25ms)
+    animation: pb-rise var(--pb-duration-long) calc(120ms + min(var(--_i, 0), 10) * 25ms)
       var(--pb-ease-emphasized) backwards;
   }
 

@@ -11,7 +11,7 @@ import { PbAutoHeight } from '../auto-height/auto-height';
   styles: `
     :host {
       --auto-gap: var(--pb-space-4);
-      --auto-height-timing: 280ms cubic-bezier(0.35, 0, 0.25, 1);
+      --auto-height-timing: var(--pb-duration-long) cubic-bezier(0.35, 0, 0.25, 1);
     }
   `,
 })

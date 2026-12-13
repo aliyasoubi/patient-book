@@ -52,12 +52,12 @@
 
   /* A whole skeleton: appears after a beat, so a quick answer shows no flash. */
   .pb-skeleton {
-    animation: pb-skel-in 300ms 180ms var(--pb-ease-standard) backwards;
+    animation: pb-skel-in var(--pb-duration-long) 180ms var(--pb-ease-standard) backwards;
   }
 
   /* A reload over results already shown: they step back until the answer is in. */
   .pb-busy-dim {
-    transition: opacity 200ms var(--pb-ease-standard);
+    transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
     &.is-busy {
       opacity: 0.55;
@@ -66,7 +66,7 @@
 
   /* Results replacing a skeleton fade in where it stood. */
   .pb-loaded {
-    animation: pb-skel-in 260ms var(--pb-ease-standard);
+    animation: pb-skel-in var(--pb-duration-medium) var(--pb-ease-standard);
   }
 
   @media (prefers-reduced-motion: reduce) {

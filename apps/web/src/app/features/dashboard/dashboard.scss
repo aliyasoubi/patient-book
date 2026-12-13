@@ -34,7 +34,7 @@
 }
 
 .dash__rise {
-  animation: dash-rise 560ms var(--pb-ease-emphasized) backwards;
+  animation: dash-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
   animation-delay: calc(60ms + var(--d, 0) * 70ms);
 }
 
@@ -117,9 +117,9 @@
   color: var(--pb-graphite);
   text-decoration: none;
   transition:
-    box-shadow 260ms var(--pb-ease-standard),
-    translate 320ms var(--pb-ease-spring),
-    border-color 260ms var(--pb-ease-standard);
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+    translate var(--pb-duration-long) var(--pb-ease-spring),
+    border-color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     translate: 0 -3px;
@@ -196,7 +196,7 @@
   color: var(--_tone);
 
   pb-icon {
-    transition: translate 300ms var(--pb-ease-spring);
+    transition: translate var(--pb-duration-long) var(--pb-ease-spring);
   }
 
   .focus__card:hover & pb-icon {
@@ -250,7 +250,7 @@ pb-dashboard-agenda {
 .queue__chevron {
   flex: 0 0 auto;
   color: var(--pb-neutral-400);
-  transition: translate 300ms var(--pb-ease-spring);
+  transition: translate var(--pb-duration-long) var(--pb-ease-spring);
 
   :hover > & {
     translate: -3px 0;
@@ -269,7 +269,7 @@ pb-dashboard-agenda {
 }
 
 .queue__row-wrap {
-  animation: dash-rise 420ms var(--pb-ease-emphasized) backwards;
+  animation: dash-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
   animation-delay: calc(420ms + var(--d, 0) * 50ms);
 }
 
@@ -284,7 +284,7 @@ pb-dashboard-agenda {
   border-radius: 12px;
   color: var(--pb-graphite);
   text-decoration: none;
-  transition: background-color 160ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: var(--pb-neutral-50);

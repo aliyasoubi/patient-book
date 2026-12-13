@@ -45,9 +45,9 @@
   font-weight: 700;
   cursor: pointer;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     color: var(--pb-graphite);
@@ -75,7 +75,7 @@
   padding: var(--pb-space-3);
   border-radius: 16px;
   background: var(--pb-neutral-50);
-  transition: background-color 260ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &.is-filled {
     background: color-mix(in srgb, var(--pb-warn) 9%, var(--pb-surface));
@@ -107,10 +107,10 @@
   text-align: start;
   cursor: pointer;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard),
-    box-shadow 220ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     box-shadow: var(--pb-shadow-sm);
@@ -171,8 +171,8 @@
   opacity: 0;
   scale: 0.4;
   transition:
-    opacity 180ms var(--pb-ease-standard),
-    scale 320ms var(--pb-ease-spring);
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
+    scale var(--pb-duration-long) var(--pb-ease-spring);
 
   .is-selected & {
     opacity: 1;
@@ -232,8 +232,8 @@
   font-size: 1.375rem;
   font-weight: 800;
   transition:
-    background-color 260ms var(--pb-ease-standard),
-    color 260ms var(--pb-ease-standard);
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &[data-gender='female'] {
     background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
@@ -322,7 +322,7 @@
   border-radius: 7px;
   background: var(--pb-neutral-100);
   font-size: 0.75rem;
-  animation: pf-pop 280ms var(--pb-ease-spring) backwards;
+  animation: pf-pop var(--pb-duration-long) var(--pb-ease-spring) backwards;
 }
 
 .quiet {
@@ -370,7 +370,7 @@
   block-size: 100%;
   border-radius: inherit;
   background: var(--pb-brand);
-  transition: inline-size 500ms var(--pb-ease-emphasized);
+  transition: inline-size var(--pb-duration-extra-long) var(--pb-ease-emphasized);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -148,9 +148,9 @@ type Slot = { kind: 'page'; n: number } | { kind: 'gap'; key: string };
       font-feature-settings: var(--pb-font-numeric);
       cursor: pointer;
       transition:
-        background-color 200ms var(--pb-ease-standard),
-        color 200ms var(--pb-ease-standard),
-        scale 150ms var(--pb-ease-standard);
+        background-color var(--pb-duration-medium) var(--pb-ease-standard),
+        color var(--pb-duration-medium) var(--pb-ease-standard),
+        scale var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover:not(:disabled):not(.is-current) {
         background: var(--pb-neutral-100);
@@ -183,7 +183,7 @@ type Slot = { kind: 'page'; n: number } | { kind: 'gap'; key: string };
     .pager__page.is-current {
       background: var(--pb-graphite);
       color: var(--pb-on-graphite);
-      animation: pager-pop 280ms var(--pb-ease-spring);
+      animation: pager-pop var(--pb-duration-long) var(--pb-ease-spring);
     }
 
     @keyframes pager-pop {
@@ -231,9 +231,9 @@ type Slot = { kind: 'page'; n: number } | { kind: 'gap'; key: string };
       font-feature-settings: var(--pb-font-numeric);
       cursor: pointer;
       transition:
-        background-color 200ms var(--pb-ease-standard),
-        box-shadow 200ms var(--pb-ease-standard),
-        color 200ms var(--pb-ease-standard);
+        background-color var(--pb-duration-medium) var(--pb-ease-standard),
+        box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+        color var(--pb-duration-medium) var(--pb-ease-standard);
 
       &:hover:not(.is-on) {
         color: var(--pb-graphite);

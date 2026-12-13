@@ -87,11 +87,11 @@ export interface FilterChipOption {
       white-space: nowrap;
       cursor: pointer;
       transition:
-        background-color 200ms var(--pb-ease-standard),
-        border-color 200ms var(--pb-ease-standard),
-        color 200ms var(--pb-ease-standard),
-        box-shadow 220ms var(--pb-ease-standard),
-        scale 160ms var(--pb-ease-standard);
+        background-color var(--pb-duration-medium) var(--pb-ease-standard),
+        border-color var(--pb-duration-medium) var(--pb-ease-standard),
+        color var(--pb-duration-medium) var(--pb-ease-standard),
+        box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+        scale var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover {
         color: var(--pb-graphite, var(--mat-sys-on-surface));
@@ -124,8 +124,8 @@ export interface FilterChipOption {
         display: inline-grid;
         place-items: center;
         transition:
-          opacity 180ms var(--pb-ease-standard),
-          scale 320ms var(--pb-ease-spring);
+          opacity var(--pb-duration-short) var(--pb-ease-standard),
+          scale var(--pb-duration-long) var(--pb-ease-spring);
       }
     }
 
@@ -158,8 +158,8 @@ export interface FilterChipOption {
       inline-size: 0;
       margin-inline-end: calc(-1 * var(--pb-space-2));
       transition:
-        inline-size 260ms var(--pb-ease-emphasized),
-        margin 260ms var(--pb-ease-emphasized);
+        inline-size var(--pb-duration-medium) var(--pb-ease-emphasized),
+        margin var(--pb-duration-medium) var(--pb-ease-emphasized);
 
       .is-on & {
         inline-size: 15px;

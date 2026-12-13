@@ -97,7 +97,7 @@ import { PbIcon } from '../../shared/ui';
       border-radius: 12px;
       color: inherit;
       text-decoration: none;
-      transition: background-color 160ms var(--pb-ease-standard);
+      transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover {
         background: var(--pb-neutral-50);
@@ -144,8 +144,8 @@ import { PbIcon } from '../../shared/ui';
     .file__go {
       color: var(--pb-neutral-300);
       transition:
-        color 160ms var(--pb-ease-standard),
-        translate 220ms var(--pb-ease-spring);
+        color var(--pb-duration-short) var(--pb-ease-standard),
+        translate var(--pb-duration-medium) var(--pb-ease-spring);
     }
 
     .empty {

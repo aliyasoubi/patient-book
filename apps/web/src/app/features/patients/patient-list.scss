@@ -154,7 +154,7 @@
   }
 
   &__row {
-    transition: background-color 160ms var(--pb-ease-standard);
+    transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
     &:hover {
       background: color-mix(in srgb, var(--pb-neutral-100) 55%, transparent);
@@ -192,7 +192,7 @@
     color: var(--pb-neutral-600);
     font-size: 0.9375rem;
     font-weight: 700;
-    transition: scale 260ms var(--pb-ease-spring);
+    transition: scale var(--pb-duration-medium) var(--pb-ease-spring);
 
     &[data-gender='female'] {
       background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
@@ -252,11 +252,11 @@
     color: var(--pb-graphite);
     text-decoration: none;
     white-space: nowrap;
-    transition: color 160ms var(--pb-ease-standard);
+    transition: color var(--pb-duration-short) var(--pb-ease-standard);
 
     pb-icon {
       color: var(--pb-neutral-400);
-      transition: color 160ms var(--pb-ease-standard);
+      transition: color var(--pb-duration-short) var(--pb-ease-standard);
     }
 
     &:is(a):hover,
@@ -317,8 +317,8 @@
     opacity: 0;
     scale: 0.85;
     transition:
-      opacity 160ms var(--pb-ease-standard),
-      scale 260ms var(--pb-ease-spring);
+      opacity var(--pb-duration-short) var(--pb-ease-standard),
+      scale var(--pb-duration-medium) var(--pb-ease-spring);
 
     .table__row:hover &,
     &:focus-visible {
@@ -341,8 +341,8 @@
     scale: 1;
     cursor: pointer;
     transition:
-      background-color 160ms var(--pb-ease-standard),
-      color 160ms var(--pb-ease-standard);
+      background-color var(--pb-duration-short) var(--pb-ease-standard),
+      color var(--pb-duration-short) var(--pb-ease-standard);
 
     &:hover,
     &[aria-expanded='true'] {

@@ -58,7 +58,7 @@
 
 .catalogue__chevron {
   color: var(--pb-neutral-500);
-  transition: rotate 320ms var(--pb-ease-spring);
+  transition: rotate var(--pb-duration-long) var(--pb-ease-spring);
 
   .catalogue.is-open & {
     rotate: 180deg;
@@ -68,7 +68,7 @@
 .catalogue__body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 380ms var(--pb-ease-emphasized);
+  transition: grid-template-rows var(--pb-duration-extra-long) var(--pb-ease-emphasized);
 
   .catalogue.is-open & {
     grid-template-rows: 1fr;
@@ -86,8 +86,8 @@
   list-style: none;
   opacity: 0;
   transition:
-    opacity 240ms var(--pb-ease-standard),
-    padding-block-end 380ms var(--pb-ease-emphasized);
+    opacity var(--pb-duration-medium) var(--pb-ease-standard),
+    padding-block-end var(--pb-duration-extra-long) var(--pb-ease-emphasized);
 
   .catalogue.is-open & {
     padding-block-end: var(--pb-space-5);

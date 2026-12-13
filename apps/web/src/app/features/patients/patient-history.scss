@@ -57,7 +57,7 @@
   border-radius: 18px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  animation: history-rise 420ms var(--pb-ease-emphasized) backwards;
+  animation: history-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
 }
 
 .overview__icon {
@@ -135,8 +135,8 @@
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   gap: var(--pb-space-3);
-  animation: history-rise 380ms calc(min(var(--_i, 0), 8) * 50ms) var(--pb-ease-emphasized)
-    backwards;
+  animation: history-rise var(--pb-duration-extra-long) calc(min(var(--_i, 0), 8) * 50ms)
+    var(--pb-ease-emphasized) backwards;
 
   &[data-kind='create'] {
     --_tone: var(--pb-success-ink);
@@ -176,7 +176,7 @@
   border-radius: 16px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-xs);
-  transition: box-shadow 220ms var(--pb-ease-standard);
+  transition: box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     box-shadow: var(--pb-shadow-sm);
@@ -235,7 +235,7 @@
   padding: var(--pb-space-2) var(--pb-space-3);
   border-radius: 10px;
   background: var(--pb-neutral-50);
-  animation: history-rise 300ms var(--pb-ease-emphasized) backwards;
+  animation: history-rise var(--pb-duration-long) var(--pb-ease-emphasized) backwards;
 
   dt {
     color: var(--pb-neutral-500);
@@ -267,14 +267,14 @@
   font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 160ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: color-mix(in srgb, var(--pb-brand) 10%, var(--pb-surface));
   }
 
   pb-icon {
-    transition: rotate 300ms var(--pb-ease-spring);
+    transition: rotate var(--pb-duration-long) var(--pb-ease-spring);
   }
 
   pb-icon.is-flipped {

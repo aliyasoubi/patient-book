@@ -68,10 +68,10 @@
 }
 
 .spotlight--out {
-  animation: spotlight-out 180ms var(--pb-ease-standard) forwards;
+  animation: spotlight-out var(--pb-duration-short) var(--pb-ease-standard) forwards;
 
   .spotlight__panel {
-    animation: spotlight-panel-out 180ms var(--pb-ease-standard) forwards;
+    animation: spotlight-panel-out var(--pb-duration-short) var(--pb-ease-standard) forwards;
   }
 }
 
@@ -80,7 +80,7 @@
   inset: 0;
   background: var(--pb-scrim);
   backdrop-filter: blur(10px) saturate(120%);
-  animation: spotlight-scrim-in 260ms var(--pb-ease-standard) backwards;
+  animation: spotlight-scrim-in var(--pb-duration-medium) var(--pb-ease-standard) backwards;
 }
 
 .spotlight__panel {
@@ -94,7 +94,7 @@
   border-radius: 20px;
   background: color-mix(in srgb, var(--pb-surface) 94%, transparent);
   box-shadow: var(--pb-shadow-lg);
-  animation: spotlight-panel-in 420ms var(--pb-ease-spring) backwards;
+  animation: spotlight-panel-in var(--pb-duration-extra-long) var(--pb-ease-spring) backwards;
 }
 
 /* ── Field ─────────────────────────────────────────────────────────── */
@@ -133,7 +133,7 @@
   display: inline-flex;
   gap: 4px;
   opacity: 0;
-  transition: opacity 200ms var(--pb-ease-standard);
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
   &.is-on {
     opacity: 1;
@@ -208,9 +208,9 @@ kbd {
   text-align: start;
   cursor: pointer;
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    box-shadow 160ms var(--pb-ease-standard);
-  animation: spotlight-row-in 320ms var(--pb-ease-emphasized) backwards;
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-short) var(--pb-ease-standard);
+  animation: spotlight-row-in var(--pb-duration-long) var(--pb-ease-emphasized) backwards;
   animation-delay: calc(80ms + min(var(--i, 0), 10) * 22ms);
 
   &[data-active='true'] {
@@ -239,8 +239,8 @@ kbd {
   background: var(--pb-neutral-100);
   color: var(--pb-neutral-600);
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    color 160ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard);
 }
 
 .spotlight__label {
@@ -279,8 +279,8 @@ kbd {
   opacity: 0;
   translate: 4px 0;
   transition:
-    opacity 160ms var(--pb-ease-standard),
-    translate 220ms var(--pb-ease-spring);
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
+    translate var(--pb-duration-medium) var(--pb-ease-spring);
 }
 
 /* ── Nothing found ─────────────────────────────────────────────────── */
@@ -293,7 +293,7 @@ kbd {
   padding: var(--pb-space-6) var(--pb-space-4);
   color: var(--pb-neutral-600);
   text-align: center;
-  animation: spotlight-row-in 360ms var(--pb-ease-emphasized) backwards;
+  animation: spotlight-row-in var(--pb-duration-long) var(--pb-ease-emphasized) backwards;
 
   pb-icon {
     color: var(--pb-neutral-400);
@@ -313,7 +313,7 @@ kbd {
   color: var(--pb-graphite);
   font: inherit;
   cursor: pointer;
-  transition: box-shadow 200ms var(--pb-ease-standard);
+  transition: box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     box-shadow: var(--pb-shadow-sm);

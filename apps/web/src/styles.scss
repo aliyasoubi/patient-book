@@ -98,12 +98,19 @@ html {
   --pb-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
   // M3 "standard": colour and size changes that stay inside their own box.
   --pb-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  // Two durations, M3's short3 and medium1: `short` for a change that stays
-  // in its own box (a colour, a border, a press, a chevron turning), `medium`
-  // for something that moves or arrives (a page, a card gliding into its
-  // slot, the nav's indicator).
+  // What leaves accelerates away, done before the eye follows it.
+  --pb-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  // One timing scale: every transition and animation takes one of these four,
+  // so the whole app moves to one rhythm. Delays, staggers and slow ambient
+  // loops (a shimmer, a pulse) keep their own values.
+  //   short       a hover, a colour, a border, a press
+  //   medium      most changes of state: a chip, a field, a chevron turning
+  //   long        something that moves or opens: a card to its slot, a sheet
+  //   extra-long  an arrival: a page's blocks, a dialog, a toast
   --pb-duration-short: 150ms;
-  --pb-duration-medium: 250ms;
+  --pb-duration-medium: 220ms;
+  --pb-duration-long: 320ms;
+  --pb-duration-extra-long: 420ms;
   // Persian numerals are what staff read on paper charts; keep the app
   // consistent with the ledgers it replaces. The app's Vazirmatn build has
   // ۰-۹ baked in as the outlines for 0-9 (`fonts/vazirmatn.css`), so every
@@ -316,7 +323,7 @@ mat-icon.material-symbols-rounded {
   border: 3px solid transparent;
   border-radius: 999px;
   background: color-mix(in srgb, var(--pb-graphite, #2f2f33) 18%, transparent) padding-box;
-  transition: background-color 200ms;
+  transition: background-color var(--pb-duration-medium);
 
   &:hover {
     background-color: color-mix(in srgb, var(--pb-graphite, #2f2f33) 32%, transparent);
@@ -372,7 +379,7 @@ pb-page > mat-progress-bar {
   inset-block-start: 0;
   z-index: 5;
   margin-block-end: -4px;
-  animation: pb-fade-in 240ms var(--pb-ease-standard) backwards;
+  animation: pb-fade-in var(--pb-duration-medium) var(--pb-ease-standard) backwards;
 }
 
 .page pb-page > mat-progress-bar {
@@ -401,7 +408,7 @@ pb-page > mat-progress-bar {
 tr.mat-mdc-row,
 .queue__item,
 pb-lab-case-card {
-  animation: pb-row-in 320ms var(--pb-ease-emphasized) backwards;
+  animation: pb-row-in var(--pb-duration-long) var(--pb-ease-emphasized) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -531,9 +538,9 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
   margin-block-start: calc(-1 * var(--pb-space-3));
   opacity: 0;
   transition:
-    grid-template-rows 360ms var(--pb-ease-emphasized),
-    margin 360ms var(--pb-ease-emphasized),
-    opacity 240ms var(--pb-ease-standard);
+    grid-template-rows var(--pb-duration-long) var(--pb-ease-emphasized),
+    margin var(--pb-duration-long) var(--pb-ease-emphasized),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
   > * {
     min-block-size: 0;

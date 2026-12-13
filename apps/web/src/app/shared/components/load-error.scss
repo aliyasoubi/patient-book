@@ -88,8 +88,8 @@
   box-shadow: var(--pb-shadow-md);
   color: var(--mat-sys-error);
   animation:
-    failure-tile-in 520ms 140ms var(--pb-ease-spring) backwards,
-    failure-shake 560ms 700ms var(--pb-ease-standard);
+    failure-tile-in var(--pb-duration-extra-long) 140ms var(--pb-ease-spring) backwards,
+    failure-shake var(--pb-duration-extra-long) 700ms var(--pb-ease-standard);
 }
 
 .failure__title {
@@ -97,19 +97,19 @@
   font: var(--mat-sys-title-medium);
   font-weight: 700;
   color: var(--mat-sys-on-surface);
-  animation: failure-rise 520ms 260ms var(--pb-ease-emphasized) backwards;
+  animation: failure-rise var(--pb-duration-extra-long) 260ms var(--pb-ease-emphasized) backwards;
 }
 
 .failure__message {
   @include type.supporting-text;
 
   max-inline-size: 44ch;
-  animation: failure-rise 520ms 320ms var(--pb-ease-emphasized) backwards;
+  animation: failure-rise var(--pb-duration-extra-long) 320ms var(--pb-ease-emphasized) backwards;
 }
 
 .failure__retry {
   margin-block-start: var(--pb-space-3);
-  animation: failure-rise 520ms 380ms var(--pb-ease-emphasized) backwards;
+  animation: failure-rise var(--pb-duration-extra-long) 380ms var(--pb-ease-emphasized) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

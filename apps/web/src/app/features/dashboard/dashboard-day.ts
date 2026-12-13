@@ -137,7 +137,7 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
     }
 
     .person--in {
-      animation: person-in 280ms var(--pb-ease-emphasized);
+      animation: person-in var(--pb-duration-long) var(--pb-ease-emphasized);
     }
 
     @keyframes person-in {
@@ -157,7 +157,7 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
       border-radius: 12px;
       color: inherit;
       text-decoration: none;
-      transition: background-color 160ms var(--pb-ease-standard);
+      transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover {
         background: var(--pb-neutral-50);
@@ -206,8 +206,8 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
       border-radius: 10px;
       color: var(--pb-brand);
       transition:
-        background-color 160ms var(--pb-ease-standard),
-        scale 150ms var(--pb-ease-standard);
+        background-color var(--pb-duration-short) var(--pb-ease-standard),
+        scale var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover {
         background: color-mix(in srgb, var(--pb-brand) 8%, var(--pb-surface));

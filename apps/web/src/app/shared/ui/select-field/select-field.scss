@@ -54,8 +54,8 @@
   color: var(--mat-sys-on-surface-variant);
   pointer-events: none;
   transition:
-    rotate 320ms var(--pb-ease-spring),
-    color 200ms var(--pb-ease-standard);
+    rotate var(--pb-duration-long) var(--pb-ease-spring),
+    color var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 .sf__box--open .sf__chevron {

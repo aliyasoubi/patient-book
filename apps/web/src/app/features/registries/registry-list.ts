@@ -93,7 +93,7 @@ const KINDS: Record<
     /* While a new order or page loads, the cards on screen step back. */
     pb-registry-table {
       display: block;
-      transition: opacity 200ms var(--pb-ease-standard);
+      transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
     }
 
     pb-registry-table.is-busy {

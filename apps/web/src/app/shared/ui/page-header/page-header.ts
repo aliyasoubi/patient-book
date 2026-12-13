@@ -70,15 +70,15 @@ import { PbRollingNumber } from '../rolling-number/rolling-number';
       font-weight: 600;
       cursor: pointer;
       transition:
-        background-color 180ms var(--pb-ease-standard),
-        color 180ms var(--pb-ease-standard);
+        background-color var(--pb-duration-short) var(--pb-ease-standard),
+        color var(--pb-duration-short) var(--pb-ease-standard);
 
       > span {
         translate: 0 1px;
       }
 
       pb-icon {
-        transition: translate 220ms var(--pb-ease-spring);
+        transition: translate var(--pb-duration-medium) var(--pb-ease-spring);
       }
 
       &:hover {

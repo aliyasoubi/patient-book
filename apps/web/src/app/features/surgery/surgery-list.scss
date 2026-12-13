@@ -21,7 +21,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pb-space-3);
-  animation: fu-rise 420ms var(--pb-ease-emphasized) backwards;
+  animation: fu-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
 }
 
 .views__scroll {
@@ -55,9 +55,9 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard),
-    box-shadow 200ms var(--pb-ease-standard);
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     color: var(--pb-graphite);
@@ -91,7 +91,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pb-space-2) var(--pb-space-4);
-  animation: fu-rise 420ms 60ms var(--pb-ease-emphasized) backwards;
+  animation: fu-rise var(--pb-duration-extra-long) 60ms var(--pb-ease-emphasized) backwards;
 }
 
 /* ── The sheet ───────────────────────────────────────────────────── */
@@ -106,8 +106,8 @@
   border-radius: 20px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  transition: opacity 240ms var(--pb-ease-standard);
-  animation: fu-rise 420ms 120ms var(--pb-ease-emphasized) backwards;
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
+  animation: fu-rise var(--pb-duration-extra-long) 120ms var(--pb-ease-emphasized) backwards;
 
   /* A new answer on its way: the old one stays, dimmed. */
   &.is-busy {
@@ -188,7 +188,8 @@
 }
 
 pb-follow-up-row {
-  animation: fu-rise 360ms calc(min(var(--_i, 0), 10) * 25ms) var(--pb-ease-emphasized) backwards;
+  animation: fu-rise var(--pb-duration-long) calc(min(var(--_i, 0), 10) * 25ms)
+    var(--pb-ease-emphasized) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

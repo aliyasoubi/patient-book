@@ -30,7 +30,7 @@
   min-block-size: 72px;
   padding: var(--pb-space-3) var(--pb-space-5);
   border-block-start: 1px solid var(--pb-neutral-100);
-  transition: background-color 160ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 }
 
 :host(:hover) {
@@ -71,7 +71,7 @@
   border-radius: 12px;
   background: var(--_tint);
   color: var(--_ink);
-  transition: scale 260ms var(--pb-ease-spring);
+  transition: scale var(--pb-duration-medium) var(--pb-ease-spring);
 
   &--ok {
     background: color-mix(in srgb, var(--_in-stock) 12%, var(--pb-surface));
@@ -160,7 +160,7 @@
   font-size: 1.125rem;
   font-weight: 800;
   font-feature-settings: var(--pb-font-numeric);
-  animation: row-count 360ms var(--pb-ease-spring) backwards;
+  animation: row-count var(--pb-duration-long) var(--pb-ease-spring) backwards;
 }
 
 .gauge__caption {
@@ -287,7 +287,7 @@
   border: 1px solid var(--pb-neutral-200);
   border-radius: 11px;
   background: var(--pb-surface);
-  transition: box-shadow 220ms var(--pb-ease-standard);
+  transition: box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   :host(:hover) & {
     box-shadow: var(--pb-shadow-sm);
@@ -311,9 +311,9 @@
   color: var(--pb-neutral-600);
   cursor: pointer;
   transition:
-    background-color 150ms var(--pb-ease-standard),
-    color 150ms var(--pb-ease-standard),
-    scale 150ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover:not(:disabled) {
     background: var(--pb-neutral-100);

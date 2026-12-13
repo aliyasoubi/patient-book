@@ -19,8 +19,8 @@
   padding: var(--pb-space-3) var(--pb-space-5);
   border-block-start: 1px solid var(--pb-neutral-100);
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    opacity 200ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 :host(:hover) {
@@ -128,7 +128,7 @@
   color: var(--pb-neutral-600);
   font-size: 1rem;
   font-weight: 800;
-  transition: scale 260ms var(--pb-ease-spring);
+  transition: scale var(--pb-duration-medium) var(--pb-ease-spring);
 
   :host(:hover) & {
     scale: 1.06;
@@ -177,8 +177,8 @@
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    color 160ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: color-mix(in srgb, var(--pb-brand) 10%, var(--pb-surface));
@@ -340,9 +340,9 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    box-shadow 200ms var(--pb-ease-standard),
-    scale 150ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
 
   pb-icon {
     color: var(--pb-brand);

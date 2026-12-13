@@ -30,9 +30,9 @@
   box-shadow: var(--pb-shadow-sm);
   translate: calc(var(--_index, 0) * -100%) 0;
   transition:
-    translate 380ms var(--pb-ease-spring),
-    opacity 200ms var(--pb-ease-standard),
-    scale 260ms var(--pb-ease-standard);
+    translate var(--pb-duration-extra-long) var(--pb-ease-spring),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-medium) var(--pb-ease-standard);
 
   :host(.is-unset) & {
     opacity: 0;
@@ -56,7 +56,7 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 200ms var(--pb-ease-standard);
+  transition: color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover,
   &.is-active {
@@ -64,7 +64,7 @@
   }
 
   pb-icon {
-    transition: color 200ms var(--pb-ease-standard);
+    transition: color var(--pb-duration-medium) var(--pb-ease-standard);
   }
 
   &.is-active pb-icon {

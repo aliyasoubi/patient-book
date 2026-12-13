@@ -132,7 +132,7 @@ $narrow: 600px;
   max-inline-size: $column;
 
   &.is-shaking {
-    animation: login-shake 420ms var(--pb-ease-standard);
+    animation: login-shake var(--pb-duration-extra-long) var(--pb-ease-standard);
   }
 }
 
@@ -148,8 +148,8 @@ $narrow: 600px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-md);
   transition:
-    transform 450ms var(--pb-ease-spring),
-    box-shadow 300ms var(--pb-ease-standard);
+    transform var(--pb-duration-extra-long) var(--pb-ease-spring),
+    box-shadow var(--pb-duration-long) var(--pb-ease-standard);
 
   &:hover {
     transform: rotate(-6deg) scale(1.04);
@@ -181,8 +181,8 @@ $narrow: 600px;
   line-height: 1.8;
   color: var(--pb-neutral-600);
   transition:
-    opacity 200ms var(--pb-ease-standard),
-    translate 320ms var(--pb-ease-emphasized);
+    opacity var(--pb-duration-medium) var(--pb-ease-standard),
+    translate var(--pb-duration-long) var(--pb-ease-emphasized);
 
   &:not(.is-active) {
     opacity: 0;
@@ -222,9 +222,9 @@ $narrow: 600px;
   align-self: start;
   gap: var(--pb-space-4);
   transition:
-    opacity 280ms var(--pb-ease-standard),
-    translate 520ms var(--pb-ease-emphasized),
-    filter 280ms var(--pb-ease-standard);
+    opacity var(--pb-duration-long) var(--pb-ease-standard),
+    translate var(--pb-duration-extra-long) var(--pb-ease-emphasized),
+    filter var(--pb-duration-long) var(--pb-ease-standard);
 
   &:not(.is-active) {
     opacity: 0;
@@ -302,9 +302,9 @@ $narrow: 600px;
   color: var(--pb-neutral-600);
   cursor: pointer;
   transition:
-    background-color 150ms var(--pb-ease-standard),
-    color 150ms var(--pb-ease-standard),
-    transform 300ms var(--pb-ease-spring);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-long) var(--pb-ease-spring);
 
   &:hover:not(:disabled) {
     background: var(--pb-neutral-200);

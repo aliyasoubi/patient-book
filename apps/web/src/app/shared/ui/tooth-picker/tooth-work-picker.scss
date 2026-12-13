@@ -37,10 +37,10 @@
   text-align: start;
   cursor: pointer;
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard),
-    color 200ms var(--pb-ease-standard),
-    box-shadow 220ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     box-shadow: var(--pb-shadow-sm);
@@ -90,7 +90,7 @@
   color: var(--pb-on-graphite);
   font-size: 0.6875rem;
   text-align: center;
-  animation: badge-pop 260ms var(--pb-ease-spring);
+  animation: badge-pop var(--pb-duration-medium) var(--pb-ease-spring);
 }
 
 /* ── A marked tooth ────────────────────────────────────────────────── */
@@ -131,7 +131,7 @@
   border-radius: 50%;
   background: var(--tooth-fg);
   color: var(--pb-on-graphite);
-  animation: badge-pop 280ms var(--pb-ease-spring);
+  animation: badge-pop var(--pb-duration-long) var(--pb-ease-spring);
 
   pb-icon {
     inline-size: 12px;

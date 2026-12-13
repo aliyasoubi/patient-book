@@ -45,7 +45,7 @@
     font-size: 0.8125rem;
     font-weight: 600;
     text-decoration: none;
-    transition: background-color 160ms var(--pb-ease-standard);
+    transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
     &:hover {
       background: color-mix(in srgb, var(--pb-brand) 10%, var(--pb-surface));

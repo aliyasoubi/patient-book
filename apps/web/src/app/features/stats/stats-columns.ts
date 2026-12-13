@@ -73,9 +73,10 @@ export interface Column {
       font-size: 0.8125rem;
       font-weight: 700;
       transition:
-        color 160ms var(--pb-ease-standard),
-        translate 260ms var(--pb-ease-spring);
-      animation: cols-fade 400ms calc(500ms + var(--_i, 0) * 70ms) var(--pb-ease-standard) backwards;
+        color var(--pb-duration-short) var(--pb-ease-standard),
+        translate var(--pb-duration-medium) var(--pb-ease-spring);
+      animation: cols-fade var(--pb-duration-extra-long) calc(500ms + var(--_i, 0) * 70ms)
+        var(--pb-ease-standard) backwards;
 
       .cols__col:hover & {
         color: var(--pb-graphite);
@@ -100,7 +101,7 @@ export interface Column {
       background: color-mix(in srgb, var(--pb-graphite) 24%, transparent);
       transform-origin: bottom;
       transition:
-        background-color 200ms var(--pb-ease-standard),
+        background-color var(--pb-duration-medium) var(--pb-ease-standard),
         block-size 600ms var(--pb-ease-emphasized);
       animation: cols-rise 800ms calc(150ms + var(--_i, 0) * 70ms) var(--pb-ease-emphasized)
         backwards;

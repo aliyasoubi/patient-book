@@ -51,7 +51,7 @@ import { Component, booleanAttribute, input, linkedSignal, output } from '@angul
       font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
-      transition: color 200ms var(--pb-ease-standard);
+      transition: color var(--pb-duration-medium) var(--pb-ease-standard);
 
       &:focus-visible {
         outline: 2px solid var(--pb-brand, var(--mat-sys-primary));
@@ -78,7 +78,7 @@ import { Component, booleanAttribute, input, linkedSignal, output } from '@angul
       block-size: 24px;
       border-radius: 999px;
       background: var(--pb-neutral-300, var(--mat-sys-outline-variant));
-      transition: background-color 240ms var(--pb-ease-standard);
+      transition: background-color var(--pb-duration-medium) var(--pb-ease-standard);
     }
 
     :host(.is-on) .pb-switch__track {
@@ -99,8 +99,8 @@ import { Component, booleanAttribute, input, linkedSignal, output } from '@angul
         0 2px 6px rgb(31 31 35 / 0.08);
       translate: 0 0;
       transition:
-        translate 380ms var(--pb-ease-spring),
-        inline-size 200ms var(--pb-ease-standard);
+        translate var(--pb-duration-extra-long) var(--pb-ease-spring),
+        inline-size var(--pb-duration-medium) var(--pb-ease-standard);
     }
 
     :host(.is-on) .pb-switch__knob {

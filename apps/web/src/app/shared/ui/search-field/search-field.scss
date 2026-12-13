@@ -79,8 +79,8 @@
   opacity: 0;
   scale: 0.6;
   transition:
-    opacity 180ms var(--pb-ease-standard),
-    scale 300ms var(--pb-ease-spring);
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
+    scale var(--pb-duration-long) var(--pb-ease-spring);
 
   i {
     inline-size: 5px;
@@ -119,10 +119,10 @@
   scale: 0.6;
   pointer-events: none;
   transition:
-    opacity 180ms var(--pb-ease-standard),
-    scale 300ms var(--pb-ease-spring),
-    background-color 150ms var(--pb-ease-standard),
-    color 150ms var(--pb-ease-standard);
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
+    scale var(--pb-duration-long) var(--pb-ease-spring),
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard);
 
   &.is-on {
     opacity: 1;

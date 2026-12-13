@@ -47,7 +47,7 @@
   }
 
   .pb-form__aside {
-    animation: pb-step-rise 460ms 120ms var(--pb-ease-emphasized) backwards;
+    animation: pb-step-rise var(--pb-duration-extra-long) 120ms var(--pb-ease-emphasized) backwards;
 
     @media (min-width: 1100px) {
       position: sticky;
@@ -64,7 +64,8 @@
     border-radius: 20px;
     background: var(--pb-surface);
     box-shadow: var(--pb-shadow-sm);
-    animation: pb-step-rise 460ms calc(var(--_i, 0) * 70ms) var(--pb-ease-emphasized) backwards;
+    animation: pb-step-rise var(--pb-duration-extra-long) calc(var(--_i, 0) * 70ms)
+      var(--pb-ease-emphasized) backwards;
   }
 
   .pb-step__head {
@@ -159,7 +160,7 @@
   }
 
   .pb-preview-chip-out {
-    animation: pb-preview-chip-out 120ms ease-in forwards;
+    animation: pb-preview-chip-out var(--pb-duration-short) ease-in forwards;
   }
 
   @media (prefers-reduced-motion: reduce) {

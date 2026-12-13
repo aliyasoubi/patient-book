@@ -20,7 +20,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   styles: `
     :host {
       display: inline-flex;
-      animation: dots-in 240ms 150ms var(--pb-ease-standard) backwards;
+      animation: dots-in var(--pb-duration-medium) 150ms var(--pb-ease-standard) backwards;
     }
 
     :host(.is-block) {

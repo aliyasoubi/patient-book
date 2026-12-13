@@ -45,7 +45,7 @@
   position: relative;
   padding-inline-start: var(--pb-space-5);
   padding-block-end: var(--pb-space-4);
-  animation: agenda-rise 480ms var(--pb-ease-emphasized) backwards;
+  animation: agenda-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
   animation-delay: calc(360ms + var(--d, 0) * 80ms);
 
   /* The day line: a hairline joining the days, down the start edge. */
@@ -124,8 +124,8 @@
   color: var(--pb-graphite);
   text-decoration: none;
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    box-shadow 200ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     background: var(--pb-neutral-50);
@@ -178,7 +178,7 @@
 .agenda__chevron {
   flex: 0 0 auto;
   color: var(--pb-neutral-400);
-  transition: translate 300ms var(--pb-ease-spring);
+  transition: translate var(--pb-duration-long) var(--pb-ease-spring);
 
   :hover > & {
     translate: -3px 0;

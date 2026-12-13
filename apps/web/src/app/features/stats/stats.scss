@@ -22,7 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--pb-space-4);
-  animation: stats-rise 420ms var(--pb-ease-emphasized) backwards;
+  animation: stats-rise var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
 }
 
 .stats__switch {
@@ -58,10 +58,11 @@
   box-shadow: var(--pb-shadow-sm);
   color: var(--pb-graphite);
   text-decoration: none;
-  animation: stats-rise 460ms calc(var(--_i, 0) * 60ms) var(--pb-ease-emphasized) backwards;
+  animation: stats-rise var(--pb-duration-extra-long) calc(var(--_i, 0) * 60ms)
+    var(--pb-ease-emphasized) backwards;
   transition:
-    box-shadow 260ms var(--pb-ease-standard),
-    translate 320ms var(--pb-ease-spring);
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+    translate var(--pb-duration-long) var(--pb-ease-spring);
 
   .skeleton--icon {
     grid-area: icon;
@@ -181,14 +182,14 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 160ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: color-mix(in srgb, var(--pb-brand) 10%, var(--pb-surface));
   }
 
   pb-icon {
-    transition: rotate 320ms var(--pb-ease-spring);
+    transition: rotate var(--pb-duration-long) var(--pb-ease-spring);
   }
 
   pb-icon.is-flipped {
@@ -271,8 +272,8 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 360ms var(--pb-ease-emphasized),
-    opacity 240ms var(--pb-ease-standard);
+    grid-template-rows var(--pb-duration-long) var(--pb-ease-emphasized),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
   &.is-open {
     grid-template-rows: 1fr;
@@ -308,7 +309,7 @@
   color: var(--pb-graphite);
   font-size: 0.875rem;
   text-decoration: none;
-  transition: background-color 160ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: var(--pb-neutral-100);
@@ -353,8 +354,8 @@
   opacity: 0;
   translate: 4px 0;
   transition:
-    opacity 160ms var(--pb-ease-standard),
-    translate 260ms var(--pb-ease-spring);
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
+    translate var(--pb-duration-medium) var(--pb-ease-spring);
 
   .ranks__row:hover & {
     opacity: 1;

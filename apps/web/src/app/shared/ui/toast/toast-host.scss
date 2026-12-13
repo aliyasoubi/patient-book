@@ -15,7 +15,7 @@
 
 .toasts {
   position: relative;
-  transition: height 400ms var(--pb-ease-emphasized);
+  transition: height var(--pb-duration-extra-long) var(--pb-ease-emphasized);
   pointer-events: auto;
 
   &.is-empty {
@@ -29,9 +29,9 @@
   inset-block-end: 0;
   transform-origin: 50% 100%;
   transition:
-    transform 450ms var(--pb-ease-emphasized),
-    height 400ms var(--pb-ease-emphasized),
-    opacity 300ms var(--pb-ease-standard);
+    transform var(--pb-duration-extra-long) var(--pb-ease-emphasized),
+    height var(--pb-duration-extra-long) var(--pb-ease-emphasized),
+    opacity var(--pb-duration-long) var(--pb-ease-standard);
 
   /* In an expanded stack, the gap between two toasts still counts as hovering it. */
   &::after {
@@ -49,7 +49,7 @@
 }
 
 .toast-slot--leaving {
-  animation: pb-toast-leave 260ms var(--pb-ease-standard) forwards;
+  animation: pb-toast-leave var(--pb-duration-medium) var(--pb-ease-standard) forwards;
   pointer-events: none;
 }
 
@@ -96,27 +96,27 @@
 
   &.is-settling {
     transition:
-      transform 400ms var(--pb-ease-spring),
-      opacity 300ms var(--pb-ease-standard);
+      transform var(--pb-duration-extra-long) var(--pb-ease-spring),
+      opacity var(--pb-duration-long) var(--pb-ease-standard);
   }
 
   &.is-flung {
     transition:
-      transform 260ms var(--pb-ease-standard),
-      opacity 220ms var(--pb-ease-standard);
+      transform var(--pb-duration-medium) var(--pb-ease-standard),
+      opacity var(--pb-duration-medium) var(--pb-ease-standard);
   }
 }
 
 .toast--entering {
-  animation: pb-toast-enter 520ms var(--pb-ease-spring) both;
+  animation: pb-toast-enter var(--pb-duration-extra-long) var(--pb-ease-spring) both;
 }
 
 .bump-a {
-  animation: pb-toast-bump-a 380ms var(--pb-ease-spring);
+  animation: pb-toast-bump-a var(--pb-duration-extra-long) var(--pb-ease-spring);
 }
 
 .bump-b {
-  animation: pb-toast-bump-b 380ms var(--pb-ease-spring);
+  animation: pb-toast-bump-b var(--pb-duration-extra-long) var(--pb-ease-spring);
 }
 
 .toast__inner {
@@ -124,7 +124,7 @@
   align-items: flex-start;
   gap: var(--pb-space-3);
   padding: 14px 14px 16px;
-  transition: opacity 250ms var(--pb-ease-standard);
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 /* Collapsed, the toasts behind show only their edge, not their words. */
@@ -172,9 +172,9 @@
   background: transparent;
   cursor: pointer;
   transition:
-    background-color 150ms var(--pb-ease-standard),
-    color 150ms var(--pb-ease-standard),
-    transform 150ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-short) var(--pb-ease-standard);
 
   &:active {
     transform: scale(0.92);
@@ -299,7 +299,7 @@
   .bump-a,
   .bump-b {
     animation-name: pb-toast-fade;
-    animation-duration: 150ms;
+    animation-duration: var(--pb-duration-short);
   }
 
   @keyframes pb-toast-fade {

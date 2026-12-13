@@ -73,7 +73,7 @@
   @include field.end-button;
 
   pb-icon {
-    transition: rotate 300ms var(--pb-ease-spring);
+    transition: rotate var(--pb-duration-long) var(--pb-ease-spring);
   }
 
   &.is-on pb-icon {
@@ -142,20 +142,20 @@
 
 .date__popover--grow {
   overflow: hidden;
-  animation: date-grow 320ms var(--pb-ease-emphasized);
+  animation: date-grow var(--pb-duration-long) var(--pb-ease-emphasized);
 }
 
 .date__popover--shrink {
   overflow: hidden;
-  animation: date-shrink 240ms var(--pb-ease-standard) forwards;
+  animation: date-shrink var(--pb-duration-medium) var(--pb-ease-standard) forwards;
 }
 
 .date__popover--in {
-  animation: date-pop-in 240ms var(--pb-ease-spring);
+  animation: date-pop-in var(--pb-duration-medium) var(--pb-ease-spring);
 }
 
 .date__popover--out {
-  animation: date-pop-out 140ms var(--pb-ease-standard) forwards;
+  animation: date-pop-out var(--pb-duration-short) var(--pb-ease-standard) forwards;
 }
 
 .date__foot {
@@ -177,7 +177,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 150ms var(--pb-ease-standard);
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: var(--pb-neutral-100, var(--mat-sys-surface-container));

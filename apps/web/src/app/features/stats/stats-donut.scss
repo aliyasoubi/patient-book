@@ -43,7 +43,7 @@
   flex: 0 0 auto;
   inline-size: 168px;
   block-size: 168px;
-  animation: donut-in 500ms var(--pb-ease-emphasized) backwards;
+  animation: donut-in var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
 }
 
 /* Arcs start at the top and run clockwise. */
@@ -70,8 +70,8 @@
   stroke-dasharray: var(--_len) 100;
   cursor: default;
   transition:
-    stroke-width 240ms var(--pb-ease-spring),
-    opacity 200ms var(--pb-ease-standard);
+    stroke-width var(--pb-duration-medium) var(--pb-ease-spring),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
   animation: donut-sweep 1000ms calc(200ms + var(--_i, 0) * 260ms) var(--pb-ease-emphasized)
     backwards;
 
@@ -140,9 +140,10 @@
   border-radius: 12px;
   font-size: 0.875rem;
   transition:
-    background-color 160ms var(--pb-ease-standard),
-    opacity 200ms var(--pb-ease-standard);
-  animation: legend-in 420ms calc(500ms + var(--_i, 0) * 120ms) var(--pb-ease-emphasized) backwards;
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
+  animation: legend-in var(--pb-duration-extra-long) calc(500ms + var(--_i, 0) * 120ms)
+    var(--pb-ease-emphasized) backwards;
 
   &[data-part='1'] {
     --_tone: #4a4a50;

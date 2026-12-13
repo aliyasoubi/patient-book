@@ -81,8 +81,8 @@
   opacity: 0;
   transform: scale(0.6) rotate(-35deg);
   transition:
-    opacity 180ms var(--pb-ease-standard),
-    transform 320ms var(--pb-ease-spring);
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-long) var(--pb-ease-spring);
 
   &.is-on {
     opacity: 1;

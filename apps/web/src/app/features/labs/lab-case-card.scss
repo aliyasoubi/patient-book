@@ -20,7 +20,7 @@
   border-radius: 16px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  transition: box-shadow 220ms var(--pb-ease-standard);
+  transition: box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     box-shadow: var(--pb-shadow-md);
@@ -34,7 +34,7 @@
     inset-inline-start: 0;
     inline-size: 3px;
     background: transparent;
-    transition: background-color 200ms var(--pb-ease-standard);
+    transition: background-color var(--pb-duration-medium) var(--pb-ease-standard);
   }
 
   &[data-urgency='late']::before {
@@ -65,7 +65,7 @@
   margin-inline-start: -6px;
   color: var(--pb-neutral-300);
   cursor: grab;
-  transition: color 160ms var(--pb-ease-standard);
+  transition: color var(--pb-duration-short) var(--pb-ease-standard);
 
   .card:hover & {
     color: var(--pb-neutral-500);

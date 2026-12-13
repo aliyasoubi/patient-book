@@ -63,8 +63,8 @@ export type StatTileTone = 'neutral' | 'caution' | 'warn';
       text-decoration: none;
       color: inherit;
       transition:
-        box-shadow 260ms var(--pb-ease-standard),
-        transform 320ms var(--pb-ease-spring);
+        box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+        transform var(--pb-duration-long) var(--pb-ease-spring);
     }
 
     /* A tile that opens a list lifts on hover; its edge stays as it is. */

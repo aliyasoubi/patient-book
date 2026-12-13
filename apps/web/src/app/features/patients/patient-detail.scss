@@ -62,7 +62,7 @@ pb-surface.hero-surface--archived {
     color: var(--pb-neutral-600);
     font-size: 1.625rem;
     font-weight: 800;
-    animation: detail-pop 520ms var(--pb-ease-spring) backwards;
+    animation: detail-pop var(--pb-duration-extra-long) var(--pb-ease-spring) backwards;
 
     &[data-gender='female'] {
       background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
@@ -177,7 +177,7 @@ pb-surface.hero-surface--archived {
 }
 
 .detail__main {
-  --auto-height-timing: 280ms cubic-bezier(0.35, 0, 0.25, 1);
+  --auto-height-timing: var(--pb-duration-long) cubic-bezier(0.35, 0, 0.25, 1);
 
   min-inline-size: 0;
 }
@@ -247,7 +247,7 @@ pb-surface.hero-surface--archived {
   flex-direction: column;
   gap: var(--pb-space-3);
   padding-top: var(--pb-space-4);
-  animation: detail-rise 240ms var(--pb-ease-standard) backwards;
+  animation: detail-rise var(--pb-duration-medium) var(--pb-ease-standard) backwards;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

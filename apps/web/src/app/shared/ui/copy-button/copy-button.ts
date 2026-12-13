@@ -42,10 +42,10 @@ import { PbIcon } from '../icon/icon';
       color: var(--pb-neutral-600);
       cursor: pointer;
       transition:
-        background-color 200ms var(--pb-ease-standard),
-        border-color 200ms var(--pb-ease-standard),
-        color 200ms var(--pb-ease-standard),
-        scale 150ms var(--pb-ease-standard);
+        background-color var(--pb-duration-medium) var(--pb-ease-standard),
+        border-color var(--pb-duration-medium) var(--pb-ease-standard),
+        color var(--pb-duration-medium) var(--pb-ease-standard),
+        scale var(--pb-duration-short) var(--pb-ease-standard);
 
       &:hover {
         background: var(--pb-neutral-100);
@@ -72,9 +72,9 @@ import { PbIcon } from '../icon/icon';
     .copy__icon {
       grid-area: 1 / 1;
       transition:
-        opacity 180ms var(--pb-ease-standard),
-        scale 320ms var(--pb-ease-spring),
-        rotate 320ms var(--pb-ease-spring);
+        opacity var(--pb-duration-short) var(--pb-ease-standard),
+        scale var(--pb-duration-long) var(--pb-ease-spring),
+        rotate var(--pb-duration-long) var(--pb-ease-spring);
     }
 
     .copy__icon--check {

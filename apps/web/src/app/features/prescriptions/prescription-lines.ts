@@ -298,7 +298,7 @@ export function linesValue(lines: FormArray<LineForm>): PrescriptionLine[] {
       .move-in,
       .move-out {
         overflow: clip;
-        animation: prescription-move-in 200ms var(--pb-ease-emphasized) both;
+        animation: prescription-move-in var(--pb-duration-medium) var(--pb-ease-emphasized) both;
       }
 
       .move-out {
@@ -319,7 +319,7 @@ export function linesValue(lines: FormArray<LineForm>): PrescriptionLine[] {
 
       .line--leave {
         pointer-events: none;
-        animation: prescription-row-out 200ms var(--pb-ease-standard) both;
+        animation: prescription-row-out var(--pb-duration-medium) var(--pb-ease-standard) both;
       }
 
       .line--enter > .line__clip,

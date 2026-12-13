@@ -18,16 +18,16 @@
 }
 
 .usage-in {
-  animation: usage-in 420ms var(--pb-ease-emphasized) backwards;
+  animation: usage-in var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
 }
 
 .usage__row {
-  animation: usage-row-in 360ms calc(80ms + min(var(--_i, 0), 12) * 25ms) var(--pb-ease-standard)
-    backwards;
+  animation: usage-row-in var(--pb-duration-long) calc(80ms + min(var(--_i, 0), 12) * 25ms)
+    var(--pb-ease-standard) backwards;
 }
 
 .consumption__surface {
-  transition: opacity 240ms var(--pb-ease-standard);
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
   &.is-busy {
     opacity: 0.55;

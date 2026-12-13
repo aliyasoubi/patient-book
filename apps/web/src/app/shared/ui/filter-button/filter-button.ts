@@ -84,12 +84,12 @@ import { PbIcon } from '../icon/icon';
       font-size: 0.75rem;
       font-weight: 800;
       line-height: 1;
-      animation: fb-pop 280ms var(--pb-ease-spring);
+      animation: fb-pop var(--pb-duration-long) var(--pb-ease-spring);
     }
 
     .fb__chevron {
       color: var(--pb-neutral-400);
-      transition: rotate 300ms var(--pb-ease-spring);
+      transition: rotate var(--pb-duration-long) var(--pb-ease-spring);
 
       .is-open & {
         rotate: 180deg;

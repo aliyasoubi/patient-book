@@ -36,9 +36,9 @@ $box-height: 48px;
   background: var(--mat-sys-surface-container-lowest);
   box-shadow: var(--pb-shadow-sm, 0 1px 2px rgb(16 24 40 / 0.05));
   transition:
-    border-color 200ms var(--pb-ease-standard),
-    box-shadow 250ms var(--pb-ease-standard),
-    background-color 200ms var(--pb-ease-standard);
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     border-color: var(--mat-sys-outline);
@@ -68,8 +68,8 @@ $box-height: 48px;
 
   color: var(--mat-sys-on-surface-variant);
   transition:
-    color 200ms var(--pb-ease-standard),
-    transform 300ms var(--pb-ease-spring);
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    transform var(--pb-duration-long) var(--pb-ease-spring);
 }
 
 @mixin icon-focused {
@@ -122,9 +122,9 @@ $box-height: 48px;
   color: var(--mat-sys-on-surface-variant);
   cursor: pointer;
   transition:
-    background-color 150ms var(--pb-ease-standard),
-    color 150ms var(--pb-ease-standard),
-    transform 150ms var(--pb-ease-standard);
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-short) var(--pb-ease-standard);
 
   &:hover {
     background: var(--mat-sys-surface-container-high);
@@ -147,12 +147,12 @@ $box-height: 48px;
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 250ms var(--pb-ease-emphasized),
-    opacity 200ms var(--pb-ease-standard);
+    grid-template-rows var(--pb-duration-medium) var(--pb-ease-emphasized),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
   // The message's top gap opens with it, so a closed line takes no room.
   > * {
-    transition: padding-block-start 250ms var(--pb-ease-emphasized);
+    transition: padding-block-start var(--pb-duration-medium) var(--pb-ease-emphasized);
   }
 
   &.is-open {
@@ -177,7 +177,7 @@ $box-height: 48px;
   font-weight: 500;
   line-height: 1.6;
   color: var(--mat-sys-on-surface-variant);
-  transition: color 200ms var(--pb-ease-standard);
+  transition: color var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 /** An error leads with a small filled dot in the error colour. */
@@ -224,7 +224,7 @@ $box-height: 48px;
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0.75;
-  animation: field-hint-in 240ms var(--pb-ease-standard);
+  animation: field-hint-in var(--pb-duration-medium) var(--pb-ease-standard);
 }
 
 @keyframes field-hint-in {

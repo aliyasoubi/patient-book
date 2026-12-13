@@ -23,7 +23,7 @@
   border-radius: 16px;
   background: var(--pb-surface);
   box-shadow: var(--pb-shadow-sm);
-  transition: box-shadow 220ms var(--pb-ease-standard);
+  transition: box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
   &:hover {
     box-shadow: var(--pb-shadow-md);
@@ -31,7 +31,8 @@
 }
 
 .case--in {
-  animation: case-in 360ms calc(var(--i, 0) * 22ms) var(--pb-ease-emphasized) backwards;
+  animation: case-in var(--pb-duration-long) calc(var(--i, 0) * 22ms) var(--pb-ease-emphasized)
+    backwards;
 }
 
 @keyframes case-in {
