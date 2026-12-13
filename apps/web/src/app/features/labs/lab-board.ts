@@ -229,6 +229,13 @@ export class LabBoard {
       .pipe(map((r) => r.matches)),
     { initialValue: true },
   );
+  /** A phone: the two views share the header row with the buttons, so they tighten. */
+  protected readonly phone = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 559.98px)')
+      .pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
 
   // -- Filters --------------------------------------------------------------
 

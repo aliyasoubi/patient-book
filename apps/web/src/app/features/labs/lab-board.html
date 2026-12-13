@@ -5,6 +5,8 @@
          with it. -->
     @if (canEdit) {
       <pb-switcher
+        class="labs__views"
+        [stretch]="phone()"
         [options]="views"
         [value]="archivedOnly() ? 'archive' : 'board'"
         (valueChange)="setArchived($event === 'archive')"

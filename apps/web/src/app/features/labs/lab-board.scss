@@ -4,6 +4,14 @@
   &__columns-picker {
     display: block;
   }
+
+  /* A phone: the views take what the two buttons leave of the row. */
+  &__views {
+    @media (max-width: 559.98px) {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
 }
 
 /** Four columns side by side; one at a time below the width drag needs. */
