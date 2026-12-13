@@ -167,27 +167,6 @@
   font-size: 0.8125rem;
 }
 
-.who__phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--pb-graphite);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 160ms var(--pb-ease-standard);
-
-  pb-icon {
-    color: var(--pb-neutral-400);
-    transition: color 160ms var(--pb-ease-standard);
-  }
-
-  &:hover,
-  &:hover pb-icon {
-    color: var(--pb-brand-strong);
-  }
-}
-
 .who__file {
   padding: 1px 7px;
   border-radius: 6px;

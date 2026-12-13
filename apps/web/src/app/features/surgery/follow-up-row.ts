@@ -15,7 +15,6 @@ import {
 } from '../../shared/labels';
 import { JalaliPipe } from '../../shared/pipes/jalali.pipe';
 import { PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
-import { PhonePipe } from '../../shared/pipes/phone.pipe';
 import { placedImplantLine } from '../../shared/placed-implant';
 import { PbIcon } from '../../shared/ui/icon/icon';
 import { PbIconButton } from '../../shared/ui/icon-button/icon-button';
@@ -42,7 +41,6 @@ import { PbIconButton } from '../../shared/ui/icon-button/icon-button';
     MatTooltipModule,
     JalaliPipe,
     PersianNumberPipe,
-    PhonePipe,
     PbIcon,
     PbIconButton,
     RouterLink,
@@ -116,8 +114,8 @@ export class FollowUpRow {
   standalone: true,
   host: { 'aria-hidden': 'true' },
   template: `
-    <!-- Heights match a typical row: two lines of date, a name over its phone
-         and file, the work over its two-line detail, the last call. -->
+    <!-- Heights match a typical row: two lines of date, a name over its
+         file, the work over its two-line detail, the last call. -->
     <div class="cell cell--when">
       <span class="pb-skel" style="--w: 72%; --h: 15px; margin-block: 2px 3px"></span>
       <span class="pb-skel" style="--w: 54%; --h: 11px; margin-block: 4px 5px"></span>

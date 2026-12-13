@@ -40,16 +40,6 @@
     </span>
     <span class="who__line">
       @if (it.patient; as patient) {
-        @if (patient.mobile) {
-          <a
-            class="who__phone"
-            [href]="'tel:' + patient.mobile"
-            [attr.aria-label]="'surgery.callPatient' | translate: { name: it.recordedName }"
-          >
-            <pb-icon name="phone" [size]="13" />
-            <span class="ltr-nums">{{ patient.mobile | phone }}</span>
-          </a>
-        }
         <a class="who__file" [routerLink]="['/patients', patient.id]">{{
           'surgery.patientFile' | translate: { fileNo: patient.fileNo }
         }}</a>
