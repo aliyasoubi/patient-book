@@ -43,7 +43,7 @@
   } @else if (items().length) {
     <section class="shelf">
       <h2 class="shelf__title">
-        <mat-icon aria-hidden="true">{{ categoryIcons[category()] }}</mat-icon>
+        <pb-icon [name]="categoryIcons[category()]" size="1em" />
         {{ categoryLabel(category()) | translate }}
       </h2>
       <ul class="sheet">

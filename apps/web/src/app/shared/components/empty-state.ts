@@ -13,7 +13,7 @@ const LINE_FOR: Readonly<Record<string, LineIconName>> = {
   event_busy: 'calendar',
   inventory: 'packages',
   person_search: 'file-search',
-  science: 'flask',
+  science: 'dental-lab',
   shopping_cart: 'packages',
   search_off: 'file-search',
   groups: 'users',

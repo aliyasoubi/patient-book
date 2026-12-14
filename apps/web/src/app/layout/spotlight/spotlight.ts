@@ -167,7 +167,7 @@ export class Spotlight {
       },
       {
         key: 'spotlight.newLabCase',
-        icon: 'flask',
+        icon: 'dental-lab',
         path: '/labs/new',
         allowed: this.auth.can('editLabs'),
       },

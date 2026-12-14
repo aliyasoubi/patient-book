@@ -78,13 +78,6 @@
     color: var(--_in-stock);
   }
 
-  .mat-icon {
-    inline-size: 20px;
-    block-size: 20px;
-    font-size: 20px;
-    font-variation-settings: 'wght' 300;
-  }
-
   :host(:hover) & {
     scale: 1.06;
   }

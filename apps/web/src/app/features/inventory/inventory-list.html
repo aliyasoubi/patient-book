@@ -92,9 +92,9 @@
           [attr.aria-current]="category() === c.category ? 'true' : null"
           (click)="setCategory(c.category)"
         >
-          <span class="rail__icon"
-            ><mat-icon aria-hidden="true">{{ categoryIcons[c.category] }}</mat-icon></span
-          >
+          <span class="rail__icon">
+            <pb-icon [name]="categoryIcons[c.category]" [size]="17" />
+          </span>
           <span class="rail__name">{{ categoryLabel(c.category) | translate }}</span>
           @if (c.alert) {
             <span
@@ -185,7 +185,7 @@
           @for (shelf of shelves(); track shelf.category ?? 'all') {
             @if (shelf.category && shelves().length > 1) {
               <div class="grid__group" role="presentation">
-                <mat-icon aria-hidden="true">{{ categoryIcons[shelf.category] }}</mat-icon>
+                <pb-icon [name]="categoryIcons[shelf.category]" [size]="16" />
                 <span>{{ categoryLabel(shelf.category) | translate }}</span>
                 <small>{{ shelf.items.length | faNum }}</small>
               </div>

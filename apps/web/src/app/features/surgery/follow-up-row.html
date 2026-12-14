@@ -56,7 +56,7 @@
 <!-- ── Work ─────────────────────────────────────────────────────── -->
 <div class="cell cell--work">
   <span class="work__kind">
-    <mat-icon aria-hidden="true">{{ kindIcon(it.kind) }}</mat-icon>
+    <pb-icon [name]="kindIcon(it.kind)" [size]="17" />
     {{ kindLabel(it.kind) | translate }}
     @if (it.teethFdi.length) {
       <span class="work__teeth" role="group" [attr.aria-label]="'surgery.teeth' | translate">

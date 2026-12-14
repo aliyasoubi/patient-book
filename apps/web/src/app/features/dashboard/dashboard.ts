@@ -122,7 +122,7 @@ export class Dashboard {
         key: 'labsOverdue',
         label: 'tile.labsOverdue',
         value: s.labsOverdue,
-        icon: 'flask',
+        icon: 'dental-lab',
         link: '/labs',
         queryParams: { overdue: 'true' },
         tone: 'warn',

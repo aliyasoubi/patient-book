@@ -179,7 +179,7 @@ export class LabCaseForm implements HasUnsavedChanges {
   /** The two ways work is made: tooth by tooth, or for a whole jaw. */
   protected readonly workModes: SwitcherOption[] = [
     { value: 'tooth', label: 'labForm.modeTooth', icon: 'dental' },
-    { value: 'jaw', label: 'labForm.modeJaw', icon: 'shield-half' },
+    { value: 'jaw', label: 'labForm.modeJaw', icon: 'dental-arch' },
   ];
   /** The work made for a whole jaw, each with its icon. */
   protected readonly jawKinds = LAB_WORK_TYPES.filter((type) => isJawWork(type)).map((type) => ({

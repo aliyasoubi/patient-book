@@ -7,8 +7,8 @@ import type { ToothWork } from './teeth';
 import { type ToothWorkKind, PbToothWorkPicker } from './tooth-work-picker';
 
 const KINDS: ToothWorkKind[] = [
-  { value: 'crown', label: 'روکش', mark: 'ر', tone: 'sky', icon: 'crown' },
-  { value: 'laminate', label: 'لمینیت', mark: 'ل', tone: 'teal', icon: 'square-half' },
+  { value: 'crown', label: 'روکش', mark: 'ر', tone: 'sky', icon: 'tooth-crown' },
+  { value: 'laminate', label: 'لمینیت', mark: 'ل', tone: 'teal', icon: 'tooth-veneer' },
 ];
 
 @Component({

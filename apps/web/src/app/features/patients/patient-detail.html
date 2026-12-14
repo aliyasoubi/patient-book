@@ -241,7 +241,9 @@
                       [style.--tx-bg]="color(t.color).bg"
                       [style.--tx-fg]="color(t.color).fg"
                     >
-                      <mat-icon class="treatments__icon" aria-hidden="true">{{ t.icon }}</mat-icon>
+                      <span class="treatments__icon">
+                        <pb-icon [name]="treatmentIcon(t.icon)" size="1em" />
+                      </span>
                       <div class="treatments__body">
                         <strong>{{ t.nameFa }}</strong>
                         <span class="treatments__meta">
@@ -269,7 +271,7 @@
                   <ul class="registry">
                     @for (c of p.implantCases; track c.id) {
                       <li>
-                        <mat-icon aria-hidden="true">deployed_code</mat-icon>
+                        <pb-icon name="tooth-implant" size="1em" />
                         <span>{{
                           'patientDetail.implantRegistryNumber'
                             | translate: { number: c.registryNo }
@@ -308,7 +310,7 @@
                   <ul class="registry">
                     @for (c of p.orthoCases; track c.id) {
                       <li>
-                        <mat-icon aria-hidden="true">straighten</mat-icon>
+                        <pb-icon name="tooth-braces" size="1em" />
                         <span>{{
                           'patientDetail.orthoRegistryNumber' | translate: { number: c.registryNo }
                         }}</span>
@@ -365,7 +367,7 @@
                   <ul class="registry">
                     @for (f of followUps(); track f.id) {
                       <li>
-                        <mat-icon aria-hidden="true">{{ surgeryKindIcon(f.kind) }}</mat-icon>
+                        <pb-icon [name]="surgeryKindIcon(f.kind)" size="1em" />
                         <span class="registry__lab">
                           @if (auth.can('editSurgery')) {
                             <a [routerLink]="['/surgery', f.id, 'edit']">{{

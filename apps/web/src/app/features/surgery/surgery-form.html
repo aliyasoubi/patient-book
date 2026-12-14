@@ -33,11 +33,9 @@
              row is added; an edit shows it and no more. -->
         @if (isEdit()) {
           <div class="kind-fixed">
-            <span class="kind-fixed__icon"
-              ><mat-icon aria-hidden="true">{{
-                kindIcon(form.controls.kind.value)
-              }}</mat-icon></span
-            >
+            <span class="kind-fixed__icon">
+              <pb-icon [name]="kindIcon(form.controls.kind.value)" [size]="22" />
+            </span>
             <span class="kind-fixed__text">
               <strong>{{ kindLabel(form.controls.kind.value) | translate }}</strong>
               <small>{{ 'surgeryForm.kindFixedHint' | translate }}</small>
@@ -54,7 +52,7 @@
                 [attr.aria-checked]="form.controls.kind.value === option.value"
                 (click)="onKindChange($any(option.value))"
               >
-                <mat-icon aria-hidden="true">{{ kindIcon(option.value) }}</mat-icon>
+                <pb-icon [name]="kindIcon(option.value)" [size]="20" />
                 <span>{{ option.label | translate }}</span>
               </button>
             }
@@ -223,9 +221,9 @@
     <aside class="pb-form__aside">
       <pb-form-preview>
         <header class="summary__head">
-          <span class="summary__kind"
-            ><mat-icon aria-hidden="true">{{ kindIcon(form.controls.kind.value) }}</mat-icon></span
-          >
+          <span class="summary__kind">
+            <pb-icon [name]="kindIcon(form.controls.kind.value)" [size]="22" />
+          </span>
           <span class="summary__titles">
             <small>{{ 'surgeryForm.summaryTitle' | translate }}</small>
             <strong>{{ kindLabel(form.controls.kind.value) | translate }}</strong>

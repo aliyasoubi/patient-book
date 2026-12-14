@@ -236,13 +236,6 @@
     background-color var(--pb-duration-medium) var(--pb-ease-standard),
     color var(--pb-duration-medium) var(--pb-ease-standard);
 
-  .mat-icon {
-    inline-size: 17px;
-    block-size: 17px;
-    font-size: 17px;
-    font-variation-settings: 'wght' 300;
-  }
-
   .is-on & {
     background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
     color: var(--pb-brand-strong);
@@ -383,12 +376,8 @@
   font-size: 0.8125rem;
   font-weight: 700;
 
-  .mat-icon {
-    inline-size: 16px;
-    block-size: 16px;
+  pb-icon {
     color: var(--pb-neutral-500);
-    font-size: 16px;
-    font-variation-settings: 'wght' 300;
   }
 
   small {

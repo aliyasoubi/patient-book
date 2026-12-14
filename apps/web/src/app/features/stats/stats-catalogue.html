@@ -18,7 +18,7 @@
     <ul class="catalogue__list">
       @for (t of types(); track t.id) {
         <li class="catalogue__item">
-          <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+          <pb-icon [name]="treatmentIcon(t.icon)" [size]="18" />
           <span class="catalogue__name">{{ t.nameFa }}</span>
         </li>
       }

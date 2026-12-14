@@ -39,26 +39,27 @@ import {
   ToastService,
 } from '../../shared/ui';
 import type { FilterChipOption, SwitcherOption } from '../../shared/ui';
+import type { LineIconName } from '../../shared/ui/icon/line-icons';
 import type { RegistryCase } from '../../core/models/common.model';
 
 /** Everything that differs between the two registers' screens. */
 const KINDS: Record<
   RegistryKind,
   {
-    icon: string;
+    icon: LineIconName;
     title: string;
     searchAria: string;
     emptyTitle: string;
   }
 > = {
   implant: {
-    icon: 'deployed_code',
+    icon: 'tooth-implant',
     title: 'implant.title',
     searchAria: 'implant.searchAria',
     emptyTitle: 'implant.emptyTitle',
   },
   ortho: {
-    icon: 'straighten',
+    icon: 'tooth-braces',
     title: 'ortho.title',
     searchAria: 'ortho.searchAria',
     emptyTitle: 'ortho.emptyTitle',

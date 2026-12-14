@@ -68,16 +68,16 @@ export function labWorkTypeOptions(): FilterChipOption[] {
 const TOOTH_WORK_LOOK: Partial<
   Record<LabWorkType, { mark: string; tone: ToothWorkTone; icon: LineIconName }>
 > = {
-  crown: { mark: 'labWorkMark.crown', tone: 'sky', icon: 'crown' },
-  implant_crown: { mark: 'labWorkMark.implant_crown', tone: 'violet', icon: 'nut' },
-  laminate: { mark: 'labWorkMark.laminate', tone: 'teal', icon: 'square-half' },
-  post: { mark: 'labWorkMark.post', tone: 'sand', icon: 'pin' },
+  crown: { mark: 'labWorkMark.crown', tone: 'sky', icon: 'tooth-crown' },
+  implant_crown: { mark: 'labWorkMark.implant_crown', tone: 'violet', icon: 'tooth-implant' },
+  laminate: { mark: 'labWorkMark.laminate', tone: 'teal', icon: 'tooth-veneer' },
+  post: { mark: 'labWorkMark.post', tone: 'sand', icon: 'tooth-post' },
 };
 
 /** The work made for a whole jaw, each with its icon. */
 export const JAW_WORK_ICONS: Partial<Record<LabWorkType, LineIconName>> = {
-  night_guard: 'shield-half',
-  sx: 'template',
+  night_guard: 'night-guard',
+  sx: 'dental-arch',
 };
 
 export function labToothWorkKinds(): ToothWorkKind[] {

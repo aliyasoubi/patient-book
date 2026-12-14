@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { treatmentColor } from '../labels';
+import { treatmentColor, treatmentIcon } from '../labels';
+import { PbIcon } from '../ui/icon/icon';
 import type { PatientTreatment } from '../../core/models/common.model';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -18,7 +18,7 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'pb-treatment-chips',
   standalone: true,
-  imports: [MatTooltipModule, MatIconModule],
+  imports: [MatTooltipModule, PbIcon],
   template: `
     @if (treatments().length === 0) {
       <span class="empty">—</span>
@@ -31,7 +31,7 @@ import { TranslateService } from '@ngx-translate/core';
             [style.--chip-fg]="color(t.color).fg"
             [matTooltip]="showLabels() ? '' : t.nameFa"
           >
-            <mat-icon class="chip__icon" aria-hidden="true">{{ t.icon }}</mat-icon>
+            <pb-icon class="chip__icon" [name]="icon(t.icon)" [size]="16" />
             @if (showLabels()) {
               <span class="chip__label">{{ t.nameFa }}</span>
             }
@@ -82,11 +82,7 @@ import { TranslateService } from '@ngx-translate/core';
       cursor: default;
     }
     .chip__icon {
-      inline-size: 16px;
-      block-size: 16px;
-      font-size: 16px;
       color: var(--chip-fg, var(--mat-sys-on-surface-variant));
-      font-variation-settings: 'wght' 400;
     }
     .chip--more {
       padding-inline: var(--pb-space-2);
@@ -99,6 +95,7 @@ import { TranslateService } from '@ngx-translate/core';
   `,
 })
 export class TreatmentChips {
+  protected readonly icon = treatmentIcon;
   private readonly i18n = inject(TranslateService);
   readonly treatments = input.required<PatientTreatment[]>();
   /** How many to render before collapsing the rest into a "+n" chip. */

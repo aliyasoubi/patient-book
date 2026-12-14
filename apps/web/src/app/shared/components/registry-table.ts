@@ -10,6 +10,7 @@ import { EmptyState } from './empty-state';
 import { PersianNumberPipe } from '../pipes/persian-number.pipe';
 import { PhonePipe } from '../pipes/phone.pipe';
 import { PbIcon } from '../ui/icon/icon';
+import type { LineIconName } from '../ui/icon/line-icons';
 import { PbIconButton } from '../ui/icon-button/icon-button';
 import type { RegistryCase } from '../../core/models/common.model';
 
@@ -40,7 +41,7 @@ import type { RegistryCase } from '../../core/models/common.model';
 })
 export class RegistryTable {
   readonly cases = input.required<RegistryCase[]>();
-  readonly icon = input('deployed_code');
+  readonly icon = input<LineIconName>('tooth-implant');
   readonly emptyTitle = input('');
   readonly emptyHint = input('');
   readonly canEdit = input(false);

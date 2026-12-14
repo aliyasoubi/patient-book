@@ -139,13 +139,6 @@
   background: var(--pb-neutral-100);
   color: var(--tx-fg);
 
-  .mat-icon {
-    inline-size: 18px;
-    block-size: 18px;
-    font-size: 18px;
-    font-variation-settings: 'wght' 300;
-  }
-
   .is-selected & {
     background: var(--pb-surface);
   }

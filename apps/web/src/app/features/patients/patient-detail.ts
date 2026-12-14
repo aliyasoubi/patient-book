@@ -62,6 +62,7 @@ import {
   surgeryKindIcon,
   surgeryKindLabel,
   treatmentColor,
+  treatmentIcon,
 } from '../../shared/labels';
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
@@ -71,6 +72,7 @@ import {
   PbAutoHeight,
   PbBanner,
   PbButton,
+  PbIcon,
   PbIconButton,
   PbPage,
   PbStatusChip,
@@ -113,6 +115,7 @@ type Printed =
     PbButton,
     PbSurface,
     PbBanner,
+    PbIcon,
     PbIconButton,
     PbPage,
     PbStatusChip,
@@ -197,6 +200,7 @@ export class PatientDetail {
   /** As with the lab work: "none" is a fact only once the list has come back. */
   protected readonly followUpsState = signal<'loading' | 'loaded' | 'failed'>('loading');
   protected readonly surgeryKindIcon = surgeryKindIcon;
+  protected readonly treatmentIcon = treatmentIcon;
   protected readonly surgeryKindLabel = surgeryKindLabel;
   protected readonly surgeryDoneLabel = surgeryDoneLabel;
   protected readonly contactOutcomeLabel = contactOutcomeLabel;

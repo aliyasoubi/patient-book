@@ -52,6 +52,8 @@ import {
   PbSurface,
 } from '../../shared/ui';
 import type { FilterChipOption, SelectOption } from '../../shared/ui';
+import { PbIcon } from '../../shared/ui/icon/icon';
+import type { LineIconName } from '../../shared/ui/icon/line-icons';
 
 type Period = 6 | 12;
 
@@ -78,7 +80,7 @@ interface ItemRow {
 interface CategoryGroup {
   category: InventoryCategory;
   label: string;
-  icon: string;
+  icon: LineIconName;
   rows: ItemRow[];
 }
 
@@ -96,6 +98,7 @@ interface CategoryGroup {
   standalone: true,
   imports: [
     MatIconModule,
+    PbIcon,
     TranslatePipe,
     PersianNumberPipe,
     JalaliPipe,

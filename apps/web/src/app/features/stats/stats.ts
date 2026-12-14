@@ -100,8 +100,8 @@ export class Stats {
     return [
       { label: 'tile.patients', value: t.patients, icon: 'users', link: '/patients' },
       { label: 'tile.recentlyActive', value: t.recentlyActive, icon: 'user-check', link: null },
-      { label: 'tile.implants', value: t.implantCases, icon: 'dental', link: '/implants' },
-      { label: 'tile.ortho', value: t.orthoCases, icon: 'ruler-2', link: '/ortho' },
+      { label: 'tile.implants', value: t.implantCases, icon: 'tooth-implant', link: '/implants' },
+      { label: 'tile.ortho', value: t.orthoCases, icon: 'tooth-braces', link: '/ortho' },
     ];
   });
 

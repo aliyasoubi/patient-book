@@ -34,7 +34,7 @@
       >
         <header class="case__head">
           <span class="case__no">
-            <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
+            <pb-icon [name]="icon()" [size]="18" />
             <span>{{ c.registryNo | faNum }}</span>
           </span>
           <!-- One menu per card; which items it holds follows the caller's permissions. -->

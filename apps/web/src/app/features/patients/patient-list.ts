@@ -49,6 +49,7 @@ import {
   genderIcon,
   genderLabel,
   referralKindIcon,
+  treatmentIcon,
 } from '../../shared/labels';
 import {
   PbFilterButton,
@@ -347,7 +348,11 @@ export class PatientList {
   });
   protected readonly treatmentTypes = signal<TreatmentType[]>([]);
   protected readonly treatmentFilterOptions = computed<FilterChipOption[]>(() =>
-    this.treatmentTypes().map((t) => ({ value: t.code, label: t.nameFa, icon: t.icon })),
+    this.treatmentTypes().map((t) => ({
+      value: t.code,
+      label: t.nameFa,
+      icon: treatmentIcon(t.icon),
+    })),
   );
 
   /**

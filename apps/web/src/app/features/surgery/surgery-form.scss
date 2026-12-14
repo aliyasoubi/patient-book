@@ -50,12 +50,8 @@
     color var(--pb-duration-medium) var(--pb-ease-standard),
     box-shadow var(--pb-duration-medium) var(--pb-ease-standard);
 
-  .mat-icon {
-    inline-size: 20px;
-    block-size: 20px;
+  pb-icon {
     color: var(--pb-neutral-500);
-    font-size: 20px;
-    font-variation-settings: 'wght' 300;
   }
 
   &:hover {
@@ -73,7 +69,7 @@
     background: color-mix(in srgb, var(--pb-brand) 8%, var(--pb-surface));
     color: var(--pb-brand-strong);
 
-    .mat-icon {
+    pb-icon {
       color: var(--pb-brand);
     }
   }
@@ -96,10 +92,6 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
   color: var(--pb-brand-strong);
-
-  .mat-icon {
-    font-variation-settings: 'wght' 300;
-  }
 }
 
 .kind-fixed__text {
@@ -247,10 +239,6 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
   color: var(--pb-brand-strong);
-
-  .mat-icon {
-    font-variation-settings: 'wght' 300;
-  }
 }
 
 .summary__titles {

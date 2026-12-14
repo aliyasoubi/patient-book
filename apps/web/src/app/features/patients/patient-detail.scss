@@ -403,7 +403,8 @@ pb-surface.hero-surface--archived {
     @include surface.tonal(medium);
     font: var(--mat-sys-body-medium);
 
-    .material-symbols-rounded {
+    .material-symbols-rounded,
+    pb-icon {
       font-size: var(--pb-icon-sm);
       color: var(--mat-sys-primary);
     }

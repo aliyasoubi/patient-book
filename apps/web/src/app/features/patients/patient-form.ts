@@ -3,7 +3,6 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
 import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
@@ -17,6 +16,7 @@ import {
   fieldLabel,
   genderLabel,
   treatmentColor,
+  treatmentIcon,
 } from '../../shared/labels';
 import {
   digitString,
@@ -88,7 +88,6 @@ const DUPLICATE_REASON_KEYS: Readonly<Record<DuplicateReason, string>> = {
     PbIcon,
     PbPageHeader,
     PbFormPreview,
-    MatIconModule,
     TranslatePipe,
     PbPage,
     PersianNumberPipe,
@@ -98,6 +97,7 @@ const DUPLICATE_REASON_KEYS: Readonly<Record<DuplicateReason, string>> = {
   styleUrl: './patient-form.scss',
 })
 export class PatientForm implements HasUnsavedChanges {
+  protected readonly treatmentIcon = treatmentIcon;
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   protected readonly canEditClinicalNotes = this.auth.can('editClinicalNotes');

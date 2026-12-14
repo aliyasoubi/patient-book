@@ -235,10 +235,7 @@
     align-items: center;
     gap: var(--pb-space-2);
 
-    mat-icon {
-      font-size: var(--pb-icon-sm);
-      width: var(--pb-icon-sm);
-      height: var(--pb-icon-sm);
+    pb-icon {
       color: var(--mat-sys-on-surface-variant);
     }
   }

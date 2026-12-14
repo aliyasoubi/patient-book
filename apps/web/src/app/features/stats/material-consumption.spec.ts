@@ -109,8 +109,8 @@ describe('MaterialConsumptionReport', () => {
   it('groups by shelf in the store’s order, with unknown months apart from zero', () => {
     const { el, text } = render();
     expect(text('.usage__group-label')).toEqual([
-      'deployed_code inventoryCategory.implant',
-      'syringe inventoryCategory.anesthesia',
+      'inventoryCategory.implant',
+      'inventoryCategory.anesthesia',
     ]);
     const rows = [...el.querySelectorAll('tbody tr:not(.usage__group)')];
     const implant = rows[0];

@@ -1,7 +1,7 @@
 <!-- ── Item ─────────────────────────────────────────────────────── -->
 <div class="cell cell--item">
   <span class="thumb" [class.thumb--ok]="status().tone === 'ok'" aria-hidden="true">
-    <mat-icon>{{ categoryIcons[item().category] }}</mat-icon>
+    <pb-icon [name]="categoryIcons[item().category]" [size]="20" />
   </span>
   <span class="what">
     <span class="what__name" dir="auto">{{ item().name }}</span>

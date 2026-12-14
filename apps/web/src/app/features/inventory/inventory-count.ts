@@ -10,7 +10,6 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, startWith, type Subscription } from 'rxjs';
 
@@ -41,6 +40,7 @@ import {
 } from '../../shared/ui';
 import { changedLines, type CountRow } from './stock-sheets';
 import { markSubmitted } from '../../shared/ui/form-submitted';
+import { PbIcon } from '../../shared/ui/icon/icon';
 
 type RowGroup = FormGroup<{ counted: FormControl<string>; min: FormControl<string> }>;
 
@@ -64,7 +64,7 @@ const isCategory = (value: unknown): value is InventoryCategory =>
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatIconModule,
+    PbIcon,
     TranslatePipe,
     EmptyState,
     LoadError,

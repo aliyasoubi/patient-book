@@ -62,11 +62,8 @@
   font-weight: 800;
   font-feature-settings: var(--pb-font-numeric);
 
-  .mat-icon {
-    inline-size: 18px;
-    block-size: 18px;
+  pb-icon {
     color: var(--pb-brand);
-    font-size: 18px;
   }
 }
 

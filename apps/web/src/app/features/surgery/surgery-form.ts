@@ -12,7 +12,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
 import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
@@ -122,7 +121,6 @@ export function changedSurgeryFields(before: SurgeryQueueItem, after: SurgeryQue
     PbIconButton,
     PbToothPicker,
     PersianNumberPipe,
-    MatIconModule,
   ],
   templateUrl: './surgery-form.html',
   styleUrl: './surgery-form.scss',

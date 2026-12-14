@@ -69,7 +69,7 @@ import type { LineIconName, StatusTone } from '../../shared/ui';
             }
             @if (c.lab) {
               <span class="card__lab">
-                <pb-icon name="flask" [size]="13" />
+                <pb-icon name="dental-lab" [size]="13" />
                 {{ c.lab.name }}
               </span>
             }

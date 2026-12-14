@@ -246,9 +246,9 @@
               [attr.aria-pressed]="isSelected(type.code)"
               (click)="toggleTreatment(type.code)"
             >
-              <span class="treatment__icon"
-                ><mat-icon aria-hidden="true">{{ type.icon }}</mat-icon></span
-              >
+              <span class="treatment__icon">
+                <pb-icon [name]="treatmentIcon(type.icon)" [size]="18" />
+              </span>
               <span class="treatment__label">{{ type.nameFa }}</span>
               <span class="treatment__check" aria-hidden="true"
                 ><pb-icon name="check" [size]="13" [stroke]="2.6"
