@@ -138,7 +138,6 @@
 
 .chart__shape {
   display: block;
-  block-size: 72px;
   overflow: visible;
   rotate: var(--_tilt, 0deg);
   transition: scale var(--pb-duration-medium) var(--pb-ease-spring);
@@ -421,7 +420,7 @@
   .chart__shape {
     inline-size: 100%;
     block-size: auto;
-    aspect-ratio: var(--_w) / 72;
+    aspect-ratio: var(--_w) / var(--_h);
   }
 }
 

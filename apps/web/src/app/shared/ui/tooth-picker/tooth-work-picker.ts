@@ -98,6 +98,7 @@ interface WorkGroup {
                       [style.--_lift.px]="tooth.lift"
                       [style.--_tilt.deg]="tooth.tilt"
                       [style.--_w]="tooth.width"
+                      [style.--_h]="tooth.height"
                       [attr.aria-pressed]="!!kind"
                       [attr.aria-label]="toothLabel(tooth.fdi, kind)"
                       [matTooltip]="toothLabel(tooth.fdi, kind)"
@@ -105,17 +106,19 @@ interface WorkGroup {
                     >
                       <svg
                         class="chart__shape"
-                        viewBox="0 0 40 64"
-                        preserveAspectRatio="none"
+                        [attr.viewBox]="tooth.viewBox"
                         [attr.width]="tooth.width"
+                        [attr.height]="tooth.height"
                         aria-hidden="true"
                       >
-                        <path class="chart__root" [attr.d]="tooth.root" />
-                        <path class="chart__pulp" [attr.d]="tooth.pulp" />
-                        <path class="chart__crown" [attr.d]="tooth.crown" />
-                        <path class="chart__shade" [attr.d]="tooth.shade" />
-                        <path class="chart__edge" [attr.d]="tooth.edge || null" />
-                        <path class="chart__detail" [attr.d]="tooth.detail" />
+                        <g [attr.transform]="tooth.mirror">
+                          <path class="chart__root" [attr.d]="tooth.root" />
+                          <path class="chart__pulp" [attr.d]="tooth.pulp" />
+                          <path class="chart__crown" [attr.d]="tooth.crown" />
+                          <path class="chart__shade" [attr.d]="tooth.shade" />
+                          <path class="chart__edge" [attr.d]="tooth.edge || null" />
+                          <path class="chart__detail" [attr.d]="tooth.detail" />
+                        </g>
                       </svg>
                       <span class="chart__num">
                         {{ tooth.position | faNum }}
