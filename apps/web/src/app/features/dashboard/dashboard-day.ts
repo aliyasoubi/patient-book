@@ -1,11 +1,12 @@
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { addDays, addMonths, format as formatJalali, isSameMonth } from 'date-fns-jalali';
 
 import { jalaliInWords } from '../../core/jalali/jalali-words';
 import type { FollowUpDue } from '../../core/models/common.model';
+import { LoadError } from '../../shared/components/load-error';
 import { PhonePipe } from '../../shared/pipes/phone.pipe';
 import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '../../shared/ui';
 
@@ -19,6 +20,7 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
   selector: 'pb-dashboard-day',
   standalone: true,
   imports: [
+    LoadError,
     MatTooltipModule,
     PhonePipe,
     RouterLink,
@@ -41,7 +43,13 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
           <strong>{{ title() }}</strong>
         </header>
 
-        @if (loading()) {
+        <!-- A failed list is never "a free day": say so, and offer the retry. -->
+        @if (failed()) {
+          <pb-load-error
+            [message]="'dashboard.followUpsFailed' | translate"
+            (retry)="retry.emit()"
+          />
+        } @else if (loading()) {
           <span class="day__skeleton" aria-hidden="true"></span>
         } @else if (dayItems().length) {
           <ul class="day__list">
@@ -253,6 +261,8 @@ export class DashboardDay {
 
   readonly items = input<FollowUpDue[]>([]);
   readonly loading = input(false);
+  readonly failed = input(false);
+  readonly retry = output<void>();
 
   protected readonly selected = signal(new Date());
   private readonly key = computed(() => formatJalali(this.selected(), 'yyyy/MM/dd'));

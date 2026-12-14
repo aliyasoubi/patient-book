@@ -199,21 +199,31 @@ export class PbDateField {
    * Read what was typed: empty clears, a date sets, anything else is kept
    * and flagged. `tidy` rewrites the text in the canonical form — on leaving
    * the field, not mid-typing, where it would fight the caret.
+   *
+   * Only a real change makes the control dirty: an edit form sends a date
+   * only once it is dirty, so a cleared date must count, while leaving a
+   * field untouched must not (nor ask "unsaved changes?" on the way out).
    */
   private commitText(tidy = true): void {
     const raw = this.text().trim();
     const control = this.control();
     if (!raw) {
       this.unreadable.set(false);
-      if (control.value !== null) control.setValue(null);
-      else control.updateValueAndValidity();
+      if (control.value !== null) {
+        control.setValue(null);
+        control.markAsDirty();
+      } else control.updateValueAndValidity();
       return;
     }
     const parsed = this.adapter.parse(raw, 'yyyy/MM/dd');
     if (parsed && this.adapter.isValid(parsed)) {
       this.unreadable.set(false);
-      control.setValue(parsed);
       if (tidy) this.text.set(this.display(parsed));
+      if (this.adapter.sameDate(parsed, control.value)) {
+        control.updateValueAndValidity();
+        return;
+      }
+      control.setValue(parsed);
     } else {
       this.unreadable.set(true);
       control.updateValueAndValidity();

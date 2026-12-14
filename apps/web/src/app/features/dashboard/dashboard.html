@@ -134,6 +134,8 @@
         [attr.aria-label]="'calendar.title' | translate"
         [items]="followUps()"
         [loading]="followUpsLoading()"
+        [failed]="followUpsFailed()"
+        (retry)="loadFollowUps()"
       />
 
       <!-- ── The files opened this session, one tap back ─────────── -->

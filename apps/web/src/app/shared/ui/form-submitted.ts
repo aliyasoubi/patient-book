@@ -1,5 +1,8 @@
 import {
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -37,6 +40,29 @@ function flagFor(root: AbstractControl): WritableSignal<boolean> {
 export function markSubmitted(control: AbstractControl): void {
   control.markAllAsTouched();
   flagFor(control.root).set(true);
+}
+
+/**
+ * For a form page, created in its constructor: returns what a refused save
+ * calls to bring the first field to fix into view and put the caret in it.
+ * Looks only inside this component, and once the errors have rendered, so
+ * fields that flag themselves only then (`aria-invalid`: dates, pickers)
+ * are found too. On a phone the first error is often a long scroll above Save.
+ */
+export function firstInvalidFocuser(): () => void {
+  const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  const injector = inject(Injector);
+  return () =>
+    afterNextRender(
+      () => {
+        const first = host.querySelector<HTMLElement>(
+          'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, [aria-invalid="true"]',
+        );
+        first?.focus();
+        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      },
+      { injector },
+    );
 }
 
 /**

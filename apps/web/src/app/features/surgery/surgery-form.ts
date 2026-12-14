@@ -61,7 +61,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ListReturn } from '../../core/services/list-return.service';
 import { placedImplantLine } from '../../shared/placed-implant';
 import { teethFromPhrase } from '../../shared/ui/tooth-picker/teeth';
-import { markSubmitted } from '../../shared/ui/form-submitted';
+import { firstInvalidFocuser, markSubmitted } from '../../shared/ui/form-submitted';
 
 const SURGERY_FIELDS: readonly FieldReader<SurgeryQueueItem>[] = [
   ['surgeryForm.recordedName', (s) => `${s.recordedName}|${s.patient?.id ?? ''}`],
@@ -127,6 +127,7 @@ export function changedSurgeryFields(before: SurgeryQueueItem, after: SurgeryQue
 })
 export class SurgeryForm implements HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);
+  private readonly focusFirstInvalid = firstInvalidFocuser();
   private readonly auth = inject(AuthService);
   protected readonly canEditClinicalNotes = this.auth.can('editClinicalNotes');
   private readonly registry = inject(RegistryService);
@@ -532,14 +533,7 @@ export class SurgeryForm implements HasUnsavedChanges {
     if (this.loading()) return;
     if (this.form.invalid || this.saving()) {
       markSubmitted(this.form);
-      // Works regardless of whether a field binds via `formControlName` or the
-      // design-system atoms' `[formControl]` — both apply the same NgControl
-      // status classes to the control's own host element.
-      const firstInvalid = document.querySelector<HTMLElement>(
-        '.form input.ng-invalid, .form textarea.ng-invalid, .form mat-select.ng-invalid',
-      );
-      firstInvalid?.focus();
-      firstInvalid?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      this.focusFirstInvalid();
       return;
     }
 

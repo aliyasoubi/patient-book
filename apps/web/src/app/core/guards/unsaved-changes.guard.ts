@@ -5,6 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
 import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dialog';
+import { AuthService } from '../services/auth.service';
 
 /** A routed form that can be holding typed-but-unsaved input. */
 export interface HasUnsavedChanges {
@@ -19,8 +20,13 @@ export interface HasUnsavedChanges {
  * dirty reactive form, a changed treatment set); this only asks. Wire it with
  * `canDeactivate: [unsavedChangesGuard]` on the route, and pair it with
  * {@link warnBeforeUnload} for the tab-close case the router never sees.
+ *
+ * Once signed out it never asks: the session is gone, so the form could not
+ * be saved anyway, and «بمان» would leave it on screen with no one signed
+ * in. Signing out on purpose has already said unsaved work is lost.
  */
 export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (component) => {
+  if (!inject(AuthService).isAuthenticated()) return true;
   if (!component.hasUnsavedChanges()) return true;
 
   const i18n = inject(TranslateService);

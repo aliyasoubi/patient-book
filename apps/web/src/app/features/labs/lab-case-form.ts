@@ -86,7 +86,7 @@ import {
   labTripKindOptions,
   labWaitOptions,
 } from './lab-options';
-import { markSubmitted } from '../../shared/ui/form-submitted';
+import { firstInvalidFocuser, markSubmitted } from '../../shared/ui/form-submitted';
 
 interface LinkedPatient {
   id: string;
@@ -159,6 +159,7 @@ const teethUnlessJawWork = (control: AbstractControl<LabToothWork[]>): Validatio
 })
 export class LabCaseForm implements HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);
+  private readonly focusFirstInvalid = firstInvalidFocuser();
   private readonly labs = inject(LabService);
   private readonly patients = inject(PatientsService);
   private readonly router = inject(Router);
@@ -548,11 +549,7 @@ export class LabCaseForm implements HasUnsavedChanges {
     if (this.loading()) return;
     if (this.form.invalid || this.saving()) {
       markSubmitted(this.form);
-      const firstInvalid = document.querySelector<HTMLElement>(
-        '.form input.ng-invalid, .form textarea.ng-invalid, .form mat-select.ng-invalid, .form [aria-invalid="true"]',
-      );
-      firstInvalid?.focus();
-      firstInvalid?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      this.focusFirstInvalid();
       return;
     }
 
