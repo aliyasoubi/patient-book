@@ -506,8 +506,11 @@
           </pb-surface>
         }
 
-        @if (printed().length) {
+        @if (printed().length || printedFailedMessage()) {
           <pb-surface [title]="'patientDetail.prescriptions' | translate" icon="print">
+            @if (printedFailedMessage(); as message) {
+              <pb-load-error [message]="message | translate" (retry)="retryPrinted()" />
+            }
             <ul class="registry">
               @for (row of printed(); track row.kind + row.item.id) {
                 @if (row.kind === 'rx') {
@@ -558,8 +561,14 @@
           </pb-surface>
         }
 
-        @if (purchases().length) {
+        @if (purchases().length || purchasesFailed()) {
           <pb-surface [title]="'patientDetail.purchases' | translate">
+            @if (purchasesFailed()) {
+              <pb-load-error
+                [message]="'patientDetail.purchasesFailed' | translate"
+                (retry)="loadPurchases()"
+              />
+            }
             <ul class="registry">
               @for (sale of purchases(); track $index) {
                 <li>

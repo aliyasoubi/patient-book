@@ -206,7 +206,7 @@ export class PatientDetail {
   protected readonly contactOutcomeLabel = contactOutcomeLabel;
   protected readonly placedImplantLine = placedImplantLine;
 
-  /** What the patient bought from the stock; the card is there only if they did. */
+  /** What the patient bought from the stock; the card is there only if they did (or it failed to load). */
   protected readonly purchases = signal<PatientPurchase[]>([]);
   protected readonly unitLabel = inventoryUnitLabel;
 
@@ -216,7 +216,23 @@ export class PatientDetail {
   protected readonly prescriptions = signal<PatientPrescription[]>([]);
   /** The insurance letters issued for them, newest first. */
   protected readonly letters = signal<PatientInsuranceLetter[]>([]);
-  /** Both, newest first, as one list: the card is there only if something was printed. */
+  /**
+   * A list that failed to load keeps its card, saying so, with a retry: a
+   * missing card means "none", which a failed request has not shown.
+   */
+  protected readonly purchasesFailed = signal(false);
+  protected readonly prescriptionsFailed = signal(false);
+  protected readonly lettersFailed = signal(false);
+  /** Which of the printed card's two lists could not be read, in words. */
+  protected readonly printedFailedMessage = computed(() => {
+    const rx = this.prescriptionsFailed();
+    const letters = this.lettersFailed();
+    if (rx && letters) return 'patientDetail.printedFailed';
+    if (rx) return 'patientDetail.prescriptionsFailed';
+    if (letters) return 'patientDetail.lettersFailed';
+    return null;
+  });
+  /** Both, newest first, as one list: the card is there only if something was printed (or failed to load). */
   protected readonly printed = computed<Printed[]>(() =>
     [
       ...this.prescriptions().map((item): Printed => ({ kind: 'rx', item })),
@@ -373,42 +389,48 @@ export class PatientDetail {
       .pipe(
         switchMap((id) =>
           this.inventory.soldTo(id).pipe(
-            map((sales) => ({ id, sales })),
-            catchError(() => of({ id, sales: [] as PatientPurchase[] })),
+            map((sales) => ({ id, sales, failed: false })),
+            catchError(() => of({ id, sales: [] as PatientPurchase[], failed: true })),
           ),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(({ id, sales }) => {
-        if (id === this.id()) this.purchases.set(sales);
+      .subscribe(({ id, sales, failed }) => {
+        if (id !== this.id()) return;
+        this.purchases.set(sales);
+        this.purchasesFailed.set(failed);
       });
 
     this.prescriptions$
       .pipe(
         switchMap((id) =>
           this.prescriptionsService.forPatient(id).pipe(
-            map((printed) => ({ id, printed })),
-            catchError(() => of({ id, printed: [] as PatientPrescription[] })),
+            map((printed) => ({ id, printed, failed: false })),
+            catchError(() => of({ id, printed: [] as PatientPrescription[], failed: true })),
           ),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(({ id, printed }) => {
-        if (id === this.id()) this.prescriptions.set(printed);
+      .subscribe(({ id, printed, failed }) => {
+        if (id !== this.id()) return;
+        this.prescriptions.set(printed);
+        this.prescriptionsFailed.set(failed);
       });
 
     this.letters$
       .pipe(
         switchMap((id) =>
           this.lettersService.forPatient(id).pipe(
-            map((issued) => ({ id, issued })),
-            catchError(() => of({ id, issued: [] as PatientInsuranceLetter[] })),
+            map((issued) => ({ id, issued, failed: false })),
+            catchError(() => of({ id, issued: [] as PatientInsuranceLetter[], failed: true })),
           ),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(({ id, issued }) => {
-        if (id === this.id()) this.letters.set(issued);
+      .subscribe(({ id, issued, failed }) => {
+        if (id !== this.id()) return;
+        this.letters.set(issued);
+        this.lettersFailed.set(failed);
       });
 
     this.labCases$
@@ -447,12 +469,33 @@ export class PatientDetail {
     this.load$.next(id);
     this.loadLabCases();
     this.loadFollowUps();
+    this.loadPurchases();
+    this.loadPrescriptions();
+    this.loadLetters();
+  }
+
+  protected loadPurchases(): void {
     this.purchases.set([]);
+    this.purchasesFailed.set(false);
     this.purchases$.next(this.id());
+  }
+
+  private loadPrescriptions(): void {
     this.prescriptions.set([]);
+    this.prescriptionsFailed.set(false);
     this.prescriptions$.next(this.id());
+  }
+
+  private loadLetters(): void {
     this.letters.set([]);
+    this.lettersFailed.set(false);
     this.letters$.next(this.id());
+  }
+
+  /** The printed card's retry: only the list that failed, so the other stays put. */
+  protected retryPrinted(): void {
+    if (this.prescriptionsFailed()) this.loadPrescriptions();
+    if (this.lettersFailed()) this.loadLetters();
   }
 
   protected loadFollowUps(): void {
