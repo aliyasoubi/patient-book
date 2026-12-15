@@ -207,7 +207,9 @@ $gutter: var(--pb-space-3);
   padding: 0 var(--pb-space-4) var(--pb-space-1);
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--pb-neutral-400);
+  /* Small text, so it needs 4.5:1 on the sidebar: 600 gives about 6:1 in
+     light and 8:1 in dark, where 400 and 500 fall short in light. */
+  color: var(--pb-neutral-600);
 
   :host(.is-collapsed) & {
     block-size: 0;
