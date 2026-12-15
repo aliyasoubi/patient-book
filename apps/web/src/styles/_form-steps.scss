@@ -163,6 +163,34 @@
     animation: pb-preview-chip-out var(--pb-duration-short) ease-in forwards;
   }
 
+  /* In one column the aside, and the save it holds, falls below a long
+     form: a bar pinned to the screen's foot carries the save instead, and
+     settles in its place at the end. */
+  .pb-form__bar {
+    display: none;
+  }
+
+  @media (max-width: 1099.98px) {
+    .pb-form__aside .pb-aside-card__actions {
+      display: none;
+    }
+
+    .pb-form__bar {
+      position: sticky;
+      z-index: 5;
+      // The page's own bottom padding already clears the phone's bottom bar.
+      inset-block-end: var(--pb-space-3);
+      display: flex;
+      gap: var(--pb-space-2);
+      padding: var(--pb-space-2);
+      border: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--pb-surface) 90%, transparent);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--pb-shadow-md);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .pb-form__aside,
     .pb-step {

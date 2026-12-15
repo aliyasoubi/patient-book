@@ -361,27 +361,35 @@
         }
 
         <div class="pb-aside-card__actions">
-          <pb-button
-            variant="flat"
-            type="submit"
-            [icon]="isEdit() ? 'save' : 'send'"
-            [loading]="saving()"
-            [loadingText]="'common.saving' | translate"
-          >
-            {{ (isEdit() ? 'labForm.save' : 'labForm.create') | translate }}
-          </pb-button>
-          <pb-button
-            variant="text"
-            tone="neutral"
-            type="button"
-            (click)="cancel()"
-            [disabled]="saving()"
-          >
-            {{ 'common.cancel' | translate }}
-          </pb-button>
+          <ng-container [ngTemplateOutlet]="formActions" />
         </div>
       </pb-form-preview>
     </aside>
+    <!-- The same save, pinned to the screen's foot where the aside falls
+         below a long form (narrow screens). -->
+    <div class="pb-form__bar">
+      <ng-container [ngTemplateOutlet]="formActions" />
+    </div>
+    <ng-template #formActions>
+      <pb-button
+        variant="flat"
+        type="submit"
+        [icon]="isEdit() ? 'save' : 'send'"
+        [loading]="saving()"
+        [loadingText]="'common.saving' | translate"
+      >
+        {{ (isEdit() ? 'labForm.save' : 'labForm.create') | translate }}
+      </pb-button>
+      <pb-button
+        variant="text"
+        tone="neutral"
+        type="button"
+        (click)="cancel()"
+        [disabled]="saving()"
+      >
+        {{ 'common.cancel' | translate }}
+      </pb-button>
+    </ng-template>
   </form>
   }
 </pb-page>

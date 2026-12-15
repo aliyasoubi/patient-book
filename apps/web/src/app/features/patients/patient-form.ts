@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -76,6 +77,7 @@ const DUPLICATE_REASON_KEYS: Readonly<Record<DuplicateReason, string>> = {
   selector: 'pb-patient-form',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     PbFormSkeleton,
     ReactiveFormsModule,
     PbBanner,

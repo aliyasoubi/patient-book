@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -106,6 +107,7 @@ export function changedSurgeryFields(before: SurgeryQueueItem, after: SurgeryQue
   selector: 'pb-surgery-form',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     PbFormSkeleton,
     ReactiveFormsModule,
     PbTextField,
