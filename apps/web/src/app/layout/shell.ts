@@ -97,6 +97,12 @@ export class Shell {
     { initialValue: '' },
   );
 
+  /**
+   * The patient list has its own search box just below the bar; the bar's
+   * would only double it there. Ctrl+Space still opens the spotlight.
+   */
+  protected readonly pageHasSearch = computed(() => this.path() === '/patients');
+
   private readonly page = viewChild<ElementRef<HTMLElement>>('page');
 
   protected readonly navItems = computed(() =>

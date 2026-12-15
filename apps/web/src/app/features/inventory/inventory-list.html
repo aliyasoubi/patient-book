@@ -6,8 +6,9 @@
     [countUnit]="'count.itemUnit' | translate"
   >
     <!-- The two sheets worked from now and then, beside the everyday add. -->
-    <pb-button variant="stroked" icon="shopping_cart" link="/inventory/order" [collapseBelow]="900">
-      {{ 'inventoryOrder.title' | translate }}
+    <pb-button variant="stroked" icon="shopping_cart" link="/inventory/order" [collapseBelow]="360">
+      <span class="label-long">{{ 'inventoryOrder.title' | translate }}</span>
+      <span class="label-short">{{ 'inventory.orderShort' | translate }}</span>
     </pb-button>
     @if (canEdit()) {
       <pb-button
@@ -15,9 +16,10 @@
         icon="fact_check"
         link="/inventory/count"
         [queryParams]="category() ? { category: category() } : null"
-        [collapseBelow]="900"
+        [collapseBelow]="360"
       >
-        {{ 'inventoryCount.title' | translate }}
+        <span class="label-long">{{ 'inventoryCount.title' | translate }}</span>
+        <span class="label-short">{{ 'inventory.countShort' | translate }}</span>
       </pb-button>
       <pb-button icon="add" (click)="addItem()" [collapseBelow]="560">
         {{ 'inventory.new' | translate }}

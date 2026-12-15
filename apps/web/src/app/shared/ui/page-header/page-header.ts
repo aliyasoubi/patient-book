@@ -144,9 +144,12 @@ import { PbRollingNumber } from '../rolling-number/rolling-number';
     }
 
     /* Wrapped onto a row of its own (a phone), it may shrink to that row
-       rather than run past the screen; a switcher inside can then give way. */
+       rather than run past the screen; a switcher inside can then give way.
+       Buttons that still do not fit go to a second row rather than break
+       their labels over two lines. */
     .pb-page-header__actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--pb-space-2);
       flex: 0 1 auto;

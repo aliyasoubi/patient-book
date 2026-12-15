@@ -404,3 +404,19 @@ pb-stock-row {
     transition-duration: 0ms;
   }
 }
+
+/* The header's two sheets in one word each on a phone, so they and the add
+   button share one row with their labels whole. */
+.label-short {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .label-long {
+    display: none;
+  }
+
+  .label-short {
+    display: inline;
+  }
+}
