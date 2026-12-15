@@ -263,7 +263,10 @@ export class PatientForm implements HasUnsavedChanges {
 
   private nameMatches(typed: string, all: NameSuggestion[]): TextFieldOption[] {
     const needle = typed.trim().toLowerCase();
-    const matches = needle ? all.filter((s) => s.name.toLowerCase().includes(needle)) : all;
+    // Nothing typed, nothing offered: a list opened on an empty field covers
+    // the field's own "required" line when a refused save focuses it.
+    if (!needle) return [];
+    const matches = all.filter((s) => s.name.toLowerCase().includes(needle));
     return matches.slice(0, 8).map((s) => ({ value: s.name, label: s.name }));
   }
 

@@ -321,12 +321,12 @@ pb-dashboard-agenda {
   color: var(--_tone);
 }
 
+/* Wraps rather than cuts: «بیش از یک سال بدون مراجعه» is wider than the
+   column at common desktop widths. */
 .queue__label {
   flex: 1 1 auto;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
   font-size: 0.8125rem;
   font-weight: 500;
 }

@@ -115,14 +115,14 @@ export interface Column {
       }
     }
 
+    /* Wraps rather than cuts: an age band on a narrow column reads whole. */
     .cols__label {
-      overflow: hidden;
       max-inline-size: 100%;
       color: var(--pb-neutral-500);
       font-size: 0.6875rem;
+      line-height: 1.3;
       text-align: center;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     @media (prefers-reduced-motion: reduce) {

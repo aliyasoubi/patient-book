@@ -193,6 +193,7 @@ const HISTORY_SHOWN = 5;
     }
     .who {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: var(--pb-space-3);
       margin-block-end: var(--pb-space-2);
@@ -216,7 +217,9 @@ const HISTORY_SHOWN = 5;
       flex: 1 1 auto;
       flex-direction: column;
       gap: 2px;
-      min-inline-size: 0;
+      /* Below this the number moves to its own line: on a phone the name
+         would otherwise shrink to its first letters. */
+      min-inline-size: 8rem;
       strong {
         overflow: hidden;
         color: var(--pb-graphite);
@@ -237,6 +240,7 @@ const HISTORY_SHOWN = 5;
     .who__phone {
       display: inline-flex;
       flex: 0 0 auto;
+      margin-inline-start: auto;
       align-items: center;
       gap: var(--pb-space-2);
     }

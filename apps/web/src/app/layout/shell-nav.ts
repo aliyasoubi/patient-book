@@ -35,13 +35,14 @@ export const SHELL_NAV: readonly NavItem[] = [
   },
   { path: '/patients', label: 'nav.patients', icon: 'users', group: 'work', primary: true },
   { path: '/surgery', label: 'nav.surgery', icon: 'calendar-check', group: 'work', primary: true },
-  { path: '/labs', label: 'nav.labs', icon: 'dental-lab', group: 'work', primary: false },
+  // The phone's bar holds the day's work, as the sidebar's first group does.
+  { path: '/labs', label: 'nav.labs', icon: 'dental-lab', group: 'work', primary: true },
   {
     path: '/implants',
     label: 'nav.implants',
     icon: 'tooth-implant',
     group: 'files',
-    primary: true,
+    primary: false,
   },
   { path: '/ortho', label: 'nav.ortho', icon: 'tooth-braces', group: 'files', primary: false },
   {
