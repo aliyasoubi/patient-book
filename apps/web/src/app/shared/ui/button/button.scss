@@ -305,6 +305,16 @@ mat-icon.pb-btn__icon {
 }
 
 /*
+ * Orange words on white: the brand's deeper tone, which reads at AA
+ * (4.5:1); the brighter one stays for fills, borders and icons. Tones below
+ * override it.
+ */
+.pb-btn {
+  --mat-button-outlined-label-text-color: var(--pb-brand-strong);
+  --mat-button-text-label-text-color: var(--pb-brand-strong);
+}
+
+/*
  * Destructive actions take the error role. Overriding each appearance's
  * own tokens rather than `color` recolours the hover/focus/pressed state
  * layers along with the label, instead of leaving them keyed to primary.
