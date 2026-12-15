@@ -19,6 +19,7 @@
       "
       [attr.aria-invalid]="showError() || null"
       [attr.aria-describedby]="message() || hint() ? messageId : null"
+      role="combobox"
       [attr.aria-expanded]="open()"
       aria-haspopup="dialog"
       (input)="onInput($event)"
