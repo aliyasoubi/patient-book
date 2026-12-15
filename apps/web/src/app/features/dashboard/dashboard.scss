@@ -128,23 +128,32 @@
 
   &[data-tone='brand'] {
     --_tone: var(--pb-brand);
+    --_ink: var(--pb-brand-strong);
     --_tint: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
   }
 
   &[data-tone='warn'] {
     --_tone: var(--mat-sys-error);
+    --_ink: var(--pb-danger-ink);
     --_tint: color-mix(in srgb, var(--mat-sys-error) 10%, var(--pb-surface));
   }
 
   /* Today's calls, when there are any, is the card the morning starts from. */
+  /* Graphite in light. In dark, graphite turns near-white and the tile would
+     glare: a warm raised tile carries the weight instead. */
   &[data-tone='brand']:not(.is-clear) {
-    border-color: transparent;
-    background: var(--pb-graphite);
-    color: var(--pb-on-graphite);
+    --_feature-ink: light-dark(var(--pb-on-graphite), var(--pb-graphite));
+
+    border-color: light-dark(transparent, color-mix(in srgb, var(--pb-brand) 35%, transparent));
+    background: light-dark(
+      var(--pb-graphite),
+      color-mix(in srgb, var(--pb-brand) 14%, var(--pb-surface))
+    );
+    color: var(--_feature-ink);
 
     .focus__label,
     .focus__go {
-      color: color-mix(in srgb, var(--pb-on-graphite) 75%, transparent);
+      color: color-mix(in srgb, var(--_feature-ink) 75%, transparent);
     }
 
     .focus__icon {
@@ -155,6 +164,7 @@
 
   &.is-clear {
     --_tone: var(--pb-success);
+    --_ink: var(--pb-success-ink);
     --_tint: color-mix(in srgb, var(--pb-success) 12%, var(--pb-surface));
   }
 }
@@ -193,7 +203,7 @@
   margin-block-start: var(--pb-space-2);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--_tone);
+  color: var(--_ink, var(--_tone));
 
   pb-icon {
     transition: translate var(--pb-duration-long) var(--pb-ease-spring);

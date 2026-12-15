@@ -61,7 +61,9 @@
 /** The brand orange: the default accent, and always the logo's. */
 @mixin orange {
   --pb-brand: #ff6a00;
-  --pb-brand-strong: light-dark(#e65f00, #ff8c42);
+  // As type it must read at 4.5:1 on white, on its own tint and on the grey
+  // panels; #bc4c00 is the lightest orange that does on all three.
+  --pb-brand-strong: light-dark(#bc4c00, #ff8c42);
   /* Type in the accent's own hue, on its 14% tint. */
   --pb-brand-ink: light-dark(#7a3300, #ffb98a);
 }

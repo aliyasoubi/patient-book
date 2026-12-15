@@ -45,7 +45,8 @@
   --_muted: var(--pb-neutral-600, var(--mat-sys-on-surface-variant));
   --_faint: var(--pb-neutral-400, var(--mat-sys-outline));
   --_hover: var(--pb-neutral-100, var(--mat-sys-surface-container));
-  --_holiday: #d64545;
+  // Fridays and holidays: readable red on white and on dark paper.
+  --_holiday: light-dark(#c93a3a, #f07a7a);
 }
 
 .cal {

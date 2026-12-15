@@ -146,10 +146,12 @@
 
   &[data-state='overdue'] {
     --_tone: var(--pb-danger);
+    --_ink: var(--pb-danger-ink);
   }
 
   &[data-state='due'] {
     --_tone: var(--pb-warn);
+    --_ink: var(--pb-warn-ink);
   }
 
   &[data-state='pending'] {
@@ -158,6 +160,7 @@
 
   &[data-state='booked'] {
     --_tone: var(--pb-success);
+    --_ink: var(--pb-success-ink);
   }
 }
 
@@ -169,8 +172,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--_tone) 18%, transparent);
 }
 
+/* The dot carries the bright tone; the words its darker ink, to stay readable. */
 .group__label {
-  color: var(--_tone);
+  color: var(--_ink, var(--_tone));
 
   .group__head[data-state='pending'] &,
   .group__head[data-state='none'] & {
@@ -182,7 +186,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--pb-neutral-100);
-  color: var(--pb-neutral-500);
+  color: var(--pb-neutral-600);
   font-size: 0.6875rem;
   font-weight: 700;
 }
