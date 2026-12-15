@@ -661,6 +661,45 @@ describeIfWritable('lab flows (e2e)', () => {
       expect(columns.partsChase.map((c) => c.id)).not.toContain(opened.id);
     });
 
+    it('counts parts past their day on the dashboard, as the late filter lists them', async () => {
+      const lateCount = async () =>
+        (
+          (await asStaff(http().get('/api/stats/dashboard')).expect(200))
+            .body as { labsOverdue: number }
+        ).labsOverdue;
+      const before = await lateCount();
+
+      // Sent twelve days ago, back ten days ago without its parts, which
+      // were due three days later: the work is in, the parts a week late.
+      const opened = await openCase(`آزمون قطعات دیرکرد ${runId}`, 12, 7, {
+        workTypes: ['implant_crown'],
+        implantBrand: 'دنتیوم',
+        impressionCount: 2,
+        analogCount: 2,
+      });
+      const received = await receive(opened.id, {
+        date: daysAgo(10),
+        partsReturned: false,
+        partsWaitDays: 3,
+      });
+      expect(received).toMatchObject({
+        stage: 'at_clinic',
+        partsTimeliness: 'overdue',
+        partsDaysLate: 7,
+      });
+      const chase = (await board('')).partsChase.find(
+        (c) => c.id === opened.id,
+      );
+      expect(chase).toMatchObject({ partsTimeliness: 'overdue' });
+      expect(await lateCount()).toBe(before + 1);
+
+      // Marked back: no longer late, and the count lets it go.
+      await asStaff(http().post(`/api/lab-cases/${opened.id}/parts-returned`))
+        .send({ returned: true })
+        .expect(200);
+      expect(await lateCount()).toBe(before);
+    });
+
     it('drops the chase when the receipt is undone', async () => {
       const opened = await implantCase(`آزمون برگشت پیگیری ${runId}`);
       const received = await receive(opened.id, { partsReturned: false });

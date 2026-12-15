@@ -542,6 +542,7 @@ export class SurgeryList {
     body: {
       followUpStatus: FollowUpStatus;
       followUpAppointmentAt?: string | null;
+      nextContactAt?: string | null;
       expectedVersion?: number;
     },
     previous: FollowUpStatus,
@@ -561,11 +562,16 @@ export class SurgeryList {
             // Against this save's version: once someone has booked or closed
             // the follow-up since, the Undo is refused rather than undo theirs.
             const expectedVersion = saved.version;
+            // Booking or declining cleared the day to call again: reopening
+            // puts it back, so the patient returns to "calls today" on time.
+            const callback = previous === 'open' ? (item.nextContactAt?.jalali ?? null) : null;
             this.saveStatus(
               item,
               previous === 'booked'
                 ? { followUpStatus: previous, followUpAppointmentAt: back, expectedVersion }
-                : { followUpStatus: previous, expectedVersion },
+                : callback
+                  ? { followUpStatus: previous, nextContactAt: callback, expectedVersion }
+                  : { followUpStatus: previous, expectedVersion },
               body.followUpStatus,
               null,
               true,

@@ -12,7 +12,12 @@ import {
   followUpWindow,
   openFollowUpSql,
 } from '../surgery/follow-up';
-import { overdueSql, todayIso, toBookSql } from '../labs/lab-stage';
+import {
+  overdueSql,
+  partsOverdueSql,
+  todayIso,
+  toBookSql,
+} from '../labs/lab-stage';
 import {
   expiryHorizon,
   expirySoonSql,
@@ -125,8 +130,11 @@ export class StatsService {
             AND s."followUpDate" <= $3)                                                AS "followUpsOverdue",
         (SELECT count(*) FROM surgery_queue s
           WHERE s."deletedAt" IS NULL AND ${callsTodaySql('s', '$6', '$7')})          AS "callsToday",
+        -- What the board's late filter, which the tile opens, lists: work
+        -- late at the lab and parts late from it.
         (SELECT count(*) FROM lab_cases c
-          WHERE c."deletedAt" IS NULL AND ${overdueSql('c', '$4')})                   AS "labsOverdue",
+          WHERE c."deletedAt" IS NULL
+            AND (${overdueSql('c', '$4')} OR ${partsOverdueSql('c', '$4')}))      AS "labsOverdue",
         (SELECT count(*) FROM lab_cases c
           WHERE c."deletedAt" IS NULL AND ${toBookSql('c')})                           AS "labsToBook",
         -- The inventory list's own filters, from inventory-stock.ts.

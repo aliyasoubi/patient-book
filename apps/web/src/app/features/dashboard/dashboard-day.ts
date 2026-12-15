@@ -1,4 +1,3 @@
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -13,15 +12,15 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
 /**
  * The dashboard's month, to work from rather than only to look at: the days
  * with follow-ups are dotted, and a tap on a day lists who is due that day,
- * each with their number to call and the way into the list. The dashboard
- * knows the coming week; a day outside it offers the list for its month.
+ * each with their number and the way into the list, where the call is made
+ * and recorded. The dashboard knows the coming week; a day outside it offers
+ * the list for its month.
  */
 @Component({
   selector: 'pb-dashboard-day',
   standalone: true,
   imports: [
     LoadError,
-    MatTooltipModule,
     PhonePipe,
     RouterLink,
     TranslatePipe,
@@ -60,9 +59,19 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
                   routerLink="/surgery"
                   [queryParams]="{ q: item.recordedName, id: item.id }"
                 >
-                  <span class="person__avatar" aria-hidden="true">{{
-                    item.recordedName.trim().charAt(0)
-                  }}</span>
+                  <!-- The agenda's warning too: a name that differs from the
+                       file's is checked in the list before anyone is called. -->
+                  <span
+                    class="person__avatar"
+                    [class.is-warn]="item.hasNameMismatch"
+                    aria-hidden="true"
+                  >
+                    @if (item.hasNameMismatch) {
+                      <pb-icon name="alert-triangle" [size]="16" />
+                    } @else {
+                      {{ item.recordedName.trim().charAt(0) }}
+                    }
+                  </span>
                   <span class="person__text">
                     <strong>{{ item.recordedName }}</strong>
                     @if (item.mobile) {
@@ -70,18 +79,6 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
                     }
                   </span>
                 </a>
-                @if (item.mobile) {
-                  <a
-                    class="person__call"
-                    [href]="'tel:' + item.mobile"
-                    [attr.aria-label]="
-                      'surgery.callPatient' | translate: { name: item.recordedName }
-                    "
-                    [matTooltip]="'surgery.callPatient' | translate: { name: item.recordedName }"
-                  >
-                    <pb-icon name="phone" [size]="16" />
-                  </a>
-                }
               </li>
             }
           </ul>
@@ -182,6 +179,11 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
       background: var(--pb-neutral-100);
       color: var(--pb-neutral-600);
       font-weight: 800;
+
+      &.is-warn {
+        background: var(--pb-warning-container);
+        color: var(--pb-on-warning-container);
+      }
     }
 
     .person__text {
@@ -201,28 +203,6 @@ import { PbAutoHeight, PbIcon, PbShamsiCalendar, type CalendarMarkTone } from '.
         align-self: flex-end;
         color: var(--pb-neutral-500);
         font-size: 0.75rem;
-      }
-    }
-
-    .person__call {
-      display: inline-grid;
-      flex: 0 0 auto;
-      place-items: center;
-      inline-size: 34px;
-      block-size: 34px;
-      border: 1px solid var(--pb-neutral-200);
-      border-radius: 10px;
-      color: var(--pb-brand);
-      transition:
-        background-color var(--pb-duration-short) var(--pb-ease-standard),
-        scale var(--pb-duration-short) var(--pb-ease-standard);
-
-      &:hover {
-        background: color-mix(in srgb, var(--pb-brand) 8%, var(--pb-surface));
-      }
-
-      &:active {
-        scale: 0.92;
       }
     }
 

@@ -1110,6 +1110,46 @@ describeIfWritable('clinic flows (e2e)', () => {
       });
     });
 
+    it('puts back the day to call again when a booking or a decline is undone', async () => {
+      const created = await asAdmin(http().post('/api/surgery-queue'))
+        .send({
+          recordedName: 'برگشت تماس',
+          surgeryDate: monthsAgo(3),
+          followUpMonths: 3,
+        })
+        .expect(201);
+      const { id } = created.body as { id: string };
+      surgeryIds.push(id);
+      const patch = (body: object) =>
+        asAdmin(http().patch(`/api/surgery-queue/${id}`)).send(body);
+      const callback = (row: { body: unknown }) =>
+        (row.body as { nextContactAt: { jalali: string } | null })
+          .nextContactAt;
+
+      const later = formatJalali(addDays(new Date(), 4), 'yyyy/MM/dd');
+      await asAdmin(http().post(`/api/surgery-queue/${id}/contacts`))
+        .send({ outcome: 'call_later', nextContactAt: later })
+        .expect(201);
+
+      for (const settle of [
+        { followUpStatus: 'booked', followUpAppointmentAt: today },
+        { followUpStatus: 'declined' },
+      ]) {
+        const settled = await patch(settle).expect(200);
+        expect(callback(settled)).toBeNull();
+        const undone = await patch({
+          followUpStatus: 'open',
+          nextContactAt: later,
+          expectedVersion: (settled.body as { version: number }).version,
+        }).expect(200);
+        expect(undone.body).toMatchObject({ followUpStatus: 'open' });
+        expect(callback(undone)?.jalali).toBe(later);
+      }
+
+      // A day to call again is an Undo's, so never without its version.
+      await patch({ followUpStatus: 'open', nextContactAt: later }).expect(409);
+    });
+
     it('links a follow-up to its patient file, found by its file number', async () => {
       const fileNo = nextNumber();
       const patient = await asAdmin(http().post('/api/patients'))

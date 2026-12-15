@@ -304,7 +304,6 @@
     "markBooked": "نوبت داده شد",
     "identityShort": "این شماره در پرونده ایمپلنت به نام بیمار دیگری است",
     "moreActions": "عملیات بیشتر",
-    "callPatient": "تماس با {{name}}",
     "groupOff": "جراحی لغو شده",
     "moreViews": "بازه‌های دیگر"
   },
