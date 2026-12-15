@@ -79,11 +79,44 @@
 
 .focus {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  /* Three across from a tablet up, so no tile sits alone on a second row. */
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: var(--pb-space-4);
 
   @container dash (min-width: 820px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* On a phone each tile is one row (icon, count, what it counts, arrow)
+     rather than a card a third of the screen tall: the week's follow-ups,
+     the work itself, come into view. */
+  @container dash (max-width: 559px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pb-space-2);
+
+    .focus__card {
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: 'icon value label go';
+      align-items: center;
+      column-gap: var(--pb-space-3);
+      padding: var(--pb-space-3) var(--pb-space-4);
+    }
+
+    .focus__icon {
+      inline-size: 40px;
+      block-size: 40px;
+    }
+
+    .focus__value {
+      margin: 0;
+      font-size: 1.625rem;
+    }
+
+    /* The arrow alone: the whole row is the link. */
+    .focus__go {
+      margin: 0;
+      font-size: 0;
+    }
   }
 }
 

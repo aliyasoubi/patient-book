@@ -50,6 +50,8 @@ export class PbSelectField {
 
   readonly options = input.required<readonly SelectOption[]>();
   readonly label = input('');
+  /** The name a screen reader hears when no visible label is shown (a filter whose value names itself). */
+  readonly ariaLabel = input<string | null>(null);
   readonly placeholder = input('');
   readonly hint = input<string | null>(null);
   /**

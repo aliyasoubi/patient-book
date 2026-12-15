@@ -37,8 +37,10 @@
 
   .panel__link {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: var(--pb-space-1);
+    white-space: nowrap;
     padding: var(--pb-space-1) var(--pb-space-2);
     border-radius: 8px;
     color: var(--pb-brand-strong);
