@@ -105,6 +105,11 @@ export class Shell {
 
   private readonly page = viewChild<ElementRef<HTMLElement>>('page');
 
+  /** The skip link: the next Tab lands on the page's first control. */
+  protected skipToPage(): void {
+    this.page()?.nativeElement.focus({ preventScroll: true });
+  }
+
   protected readonly navItems = computed(() =>
     SHELL_NAV.filter((item) => {
       if (!item.roles) return true;

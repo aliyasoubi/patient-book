@@ -61,11 +61,14 @@ export class StatsTrend {
   /** The month under the pointer, by index. */
   protected readonly active = signal<number | null>(null);
 
-  /** A round ceiling for the scale, so the guide values read cleanly. */
+  /**
+   * A round ceiling for the scale, so the guide values read cleanly: an even
+   * number of steps, so the middle guide is a whole count (10, not 7.5).
+   */
   protected readonly ceiling = computed(() => {
     const max = Math.max(1, this.trend().max);
     const step = max <= 4 ? 1 : max <= 10 ? 2 : max <= 40 ? 5 : 10;
-    return Math.ceil(max / step) * step;
+    return Math.ceil(max / (2 * step)) * 2 * step;
   });
 
   protected readonly guides = computed(() => {

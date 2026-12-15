@@ -1,4 +1,8 @@
 <div class="shell" [class.is-collapsed]="collapsed()" [class.is-handset]="isHandset()">
+  <!-- First stop for the keyboard: past the sidebar's links, into the page. -->
+  <button type="button" class="skip-link" (click)="skipToPage()">
+    {{ 'app.skipToContent' | translate }}
+  </button>
   @if (!isHandset()) {
     <pb-sidebar
       [collapsed]="collapsed()"
@@ -37,7 +41,7 @@
       </div>
     }
 
-    <main #page class="page" [class.page--with-bottom-nav]="isHandset()">
+    <main #page class="page" tabindex="-1" [class.page--with-bottom-nav]="isHandset()">
       <router-outlet />
     </main>
   </div>

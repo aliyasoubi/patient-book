@@ -20,6 +20,7 @@
       [attr.aria-invalid]="showError() || null"
       [attr.aria-describedby]="message() || hint() ? messageId : null"
       role="combobox"
+      [attr.aria-controls]="popoverId"
       [attr.aria-expanded]="open()"
       aria-haspopup="dialog"
       (input)="onInput($event)"
@@ -44,6 +45,7 @@
          so the dialog grows to hold it rather than hiding it in a scroll. -->
     <div
       #popover
+      [id]="popoverId"
       class="date__popover"
       [class.is-above]="above() && !inline()"
       [class.is-inline]="inline()"

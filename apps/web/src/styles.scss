@@ -601,3 +601,19 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
 .latin-text {
   font-family: var(--pb-font-latin);
 }
+
+/* Keyboard focus where a component draws no ring of its own: the brand's,
+   not the browser's blue. :where() keeps it below any component's rule. */
+:where(a[href], button, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--pb-brand);
+  outline-offset: 2px;
+}
+
+/* File-number links in lists and cards (implant and ortho books, follow-up
+   rows, lab cards): a finger-sized target on touch screens, the same look. */
+@media (pointer: coarse) {
+  :is(.case__file, .who__file, .card__file, .patient__file) {
+    padding-block: 6px;
+    margin-block: -6px;
+  }
+}

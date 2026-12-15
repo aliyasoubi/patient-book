@@ -218,6 +218,27 @@ $gutter: var(--pb-space-3);
   }
 }
 
+/* Off screen until the keyboard reaches it, then over the page's corner. */
+.skip-link {
+  position: fixed;
+  z-index: 40;
+  inset-block-start: var(--pb-space-3);
+  inset-inline-start: var(--pb-space-3);
+  padding: var(--pb-space-2) var(--pb-space-4);
+  border: 0;
+  border-radius: 12px;
+  background: var(--pb-graphite);
+  color: var(--pb-on-graphite);
+  font: inherit;
+  font-weight: 700;
+  translate: 0 calc(-100% - var(--pb-space-4));
+  transition: translate var(--pb-duration-medium) var(--pb-ease-emphasized);
+
+  &:focus-visible {
+    translate: 0 0;
+  }
+}
+
 .page {
   // Positioned, so what a page places absolutely (screen-reader-only text,
   // popovers) is held inside this scroller instead of stretching the window:
@@ -231,6 +252,11 @@ $gutter: var(--pb-space-3);
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+
+  // Focused only by the skip link, as a starting point; no ring round the page.
+  &:focus {
+    outline: none;
+  }
   --page-focus-clearance: 88px;
   scroll-padding-block-end: var(--page-focus-clearance);
 

@@ -131,47 +131,6 @@
   gap: 4px;
 }
 
-.phone__btn {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  border: 1px solid var(--pb-neutral-200);
-  border-radius: 10px;
-  background: var(--pb-surface);
-  color: var(--pb-neutral-600);
-  cursor: pointer;
-  transition:
-    background-color var(--pb-duration-short) var(--pb-ease-standard),
-    color var(--pb-duration-short) var(--pb-ease-standard),
-    scale var(--pb-duration-short) var(--pb-ease-standard);
-
-  &:hover {
-    background: var(--pb-neutral-100);
-    color: var(--pb-graphite);
-  }
-
-  &:active {
-    scale: 0.9;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--pb-brand);
-    outline-offset: 1px;
-  }
-
-  &--call {
-    border-color: var(--pb-brand);
-    background: var(--pb-brand);
-    color: #fff;
-
-    &:hover {
-      background: var(--pb-brand-strong);
-      color: #fff;
-    }
-  }
-}
-
 .addresses {
   display: flex;
   flex-direction: column;

@@ -74,6 +74,7 @@ export class PbDateField {
 
   protected readonly id = `pb-date-${nextId++}`;
   protected readonly messageId = `${this.id}-message`;
+  protected readonly popoverId = `${this.id}-calendar`;
   /** Errors wait for the form's first submit. */
   private readonly errorsShown = errorsRevealed(() => this.control());
   protected readonly open = signal(false);

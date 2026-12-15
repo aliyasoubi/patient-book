@@ -1,4 +1,3 @@
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, computed, inject, input } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
@@ -30,7 +29,6 @@ interface Detail {
   selector: 'pb-patient-profile',
   standalone: true,
   imports: [
-    MatTooltipModule,
     JalaliPipe,
     PersianNumberPipe,
     PhonePipe,
