@@ -1,34 +1,74 @@
-<pb-page width="form">
-  <pb-page-header [title]="'settings.title' | translate" />
+<pb-page width="wide">
+  <pb-page-header
+    [title]="'settings.title' | translate"
+    [subtitle]="'settings.subtitle' | translate"
+  />
 
-  <pb-surface
-    icon="contrast"
-    [title]="'settings.appearance' | translate"
-    [description]="'settings.appearanceHint' | translate"
-  >
-    <pb-segmented-button
-      [options]="themeOptions"
-      [value]="theme.mode()"
-      (valueChange)="setTheme($any($event))"
-      [ariaLabel]="'settings.displayMode' | translate"
-    />
-  </pb-surface>
+  <!-- Wide: the person and the look in a side column, staff accounts beside them. -->
+  <div class="set set--split">
+    <div class="set">
+      <!-- ── Who is signed in, and the way to their account ───────────── -->
+      <section class="set__card" style="--_i: 0">
+        <div class="who-row">
+          <div class="who">
+            <span class="who__avatar" aria-hidden="true">{{ initial() }}</span>
+            <div>
+              <span class="who__name">{{ auth.user()?.fullName }}</span>
+              <span class="who__meta">
+                <span class="chip chip--latin">{{ auth.user()?.username }}</span>
+                <span class="chip chip--brand">{{ roleLabel(auth.role()) | translate }}</span>
+              </span>
+            </div>
+          </div>
+          <pb-button variant="stroked" link="/settings/account" icon="user-circle">
+            {{ 'settings.openAccount' | translate }}
+          </pb-button>
+        </div>
+      </section>
 
-  <pb-surface icon="account_circle" [title]="'settings.account' | translate">
-    <div class="account-row">
-      <div>
-        <strong>{{ auth.user()?.fullName }}</strong>
-        <span class="account-row__meta">
-          {{ auth.user()?.username }} · {{ roleLabel(auth.role()) | translate }}
-        </span>
-      </div>
-      <pb-button variant="stroked" link="/settings/account" icon="key">
-        {{ 'settings.changePassword' | translate }}
-      </pb-button>
+      <!-- ── Appearance: three choices on a sliding pill ──────────────── -->
+      <section class="set__card" style="--_i: 1">
+        <header class="set__head">
+          <span class="set__tile"><pb-icon name="palette" /></span>
+          <div class="set__titles">
+            <h2 class="set__title">{{ 'settings.appearance' | translate }}</h2>
+            <p class="set__hint">{{ 'settings.appearanceHint' | translate }}</p>
+          </div>
+        </header>
+        <pb-switcher
+          kind="radio"
+          [stretch]="true"
+          [options]="modes"
+          [value]="theme.mode()"
+          (valueChange)="setTheme($any($event))"
+          [ariaLabel]="'settings.displayMode' | translate"
+        />
+
+        <!-- The accent: each swatch shows its own hue in the current scheme. -->
+        <div class="accents" role="radiogroup" [attr.aria-label]="'settings.accent' | translate">
+          <span class="accents__label" aria-hidden="true">{{ 'settings.accent' | translate }}</span>
+          @for (accent of accents; track accent.value) {
+            <button
+              type="button"
+              role="radio"
+              class="accent"
+              [attr.data-accent]="accent.value"
+              [class.is-on]="theme.accent() === accent.value"
+              [attr.aria-checked]="theme.accent() === accent.value"
+              (click)="theme.setAccent(accent.value)"
+            >
+              <span class="accent__swatch" aria-hidden="true">
+                <pb-icon name="check" [size]="14" />
+              </span>
+              <span class="accent__name">{{ accent.label | translate }}</span>
+            </button>
+          }
+        </div>
+      </section>
     </div>
-  </pb-surface>
 
-  @if (auth.can('manageUsers')) {
-    <pb-users />
-  }
+    @if (auth.can('manageUsers')) {
+      <pb-users />
+    }
+  </div>
 </pb-page>

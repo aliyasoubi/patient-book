@@ -91,7 +91,7 @@ const describe = (i: InventoryItem): string => [i.brand, i.spec].filter(Boolean)
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="save"
           [loading]="saving()"

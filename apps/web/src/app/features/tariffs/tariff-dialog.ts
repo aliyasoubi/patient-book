@@ -118,7 +118,7 @@ const blank = (raw: string): string | null => raw.trim() || null;
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="save"
           [loading]="saving()"

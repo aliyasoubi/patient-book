@@ -39,6 +39,8 @@ import {
   type TextFieldOption,
 } from '../../shared/ui';
 import { showOnFields } from './inventory-errors';
+import { InventoryExpiryField } from './inventory-expiry';
+import { markSubmitted } from '../../shared/ui/form-submitted';
 
 export interface InventoryItemDialogData {
   /** The item being corrected; absent when adding one. */
@@ -109,6 +111,7 @@ export const MAX_SUGGESTIONS = 8;
   selector: 'pb-inventory-item-dialog',
   standalone: true,
   imports: [
+    InventoryExpiryField,
     ReactiveFormsModule,
     MatDialogModule,
     TranslatePipe,
@@ -218,13 +221,7 @@ export const MAX_SUGGESTIONS = 8;
           <!-- The stock counted now is the item's first batch; after that
                each delivery brings its own lot and expiry. -->
           @if (!item) {
-            <pb-text-field
-              [control]="form.controls.expiry"
-              [label]="'inventoryForm.expiry' | translate"
-              [hint]="'inventoryForm.expiryHint' | translate"
-              [maxlength]="20"
-              [ltr]="true"
-            />
+            <pb-inventory-expiry-field [control]="form.controls.expiry" />
             <pb-text-field
               [control]="form.controls.lotNumber"
               [label]="'inventoryMove.lotNumber' | translate"
@@ -240,18 +237,19 @@ export const MAX_SUGGESTIONS = 8;
           >
             {{ 'inventoryForm.soldToPatients' | translate }}
           </pb-checkbox-field>
-          <!-- Its price is the tariff list's, set on that page and used at every sale. -->
-          @if (soldToPatients()) {
-            <pb-banner
-              class="pb-field-grid__full"
-              tone="neutral"
-              size="compact"
-              icon="request_quote"
-              role="note"
-            >
-              {{ 'inventoryForm.salePriceInTariffs' | translate }}
-            </pb-banner>
-          }
+          <!-- Always in the form, opening on its own height when ticked, so the
+               fields below slide down instead of jumping. Closed, it is inert. -->
+          <div
+            class="pb-field-grid__full pb-reveal"
+            [class.is-open]="soldToPatients()"
+            [attr.inert]="soldToPatients() ? null : ''"
+          >
+            <div>
+              <pb-banner tone="neutral" size="compact" icon="request_quote">
+                {{ 'inventoryForm.salePriceInTariffs' | translate }}
+              </pb-banner>
+            </div>
+          </div>
           <pb-textarea-field
             class="pb-field-grid__full"
             [control]="form.controls.notes"
@@ -266,7 +264,7 @@ export const MAX_SUGGESTIONS = 8;
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="save"
           [loading]="saving()"
@@ -481,7 +479,7 @@ export class InventoryItemDialog {
   protected submit(): void {
     if (this.saving()) return;
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       return;
     }
     const raw = this.form.getRawValue();

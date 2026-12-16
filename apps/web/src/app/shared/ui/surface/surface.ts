@@ -1,5 +1,8 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+
+import { PbIcon } from '../icon/icon';
+import { isLineIcon, type LineIconName } from '../icon/line-icons';
 
 /**
  * The rounded panel every page is built from — a form section, a dashboard
@@ -17,11 +20,13 @@ import { MatIconModule } from '@angular/material/icon';
 @Component({
   selector: 'pb-surface',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [MatIconModule, PbIcon],
   template: `
     @if (title()) {
       <header class="pb-surface__header">
-        @if (icon()) {
+        @if (lineIcon(); as line) {
+          <pb-icon class="pb-surface__icon" [name]="line" size="1em" />
+        } @else if (icon()) {
           <mat-icon class="pb-surface__icon" aria-hidden="true">{{ icon() }}</mat-icon>
         }
         <h2 class="pb-surface__title">{{ title() }}</h2>
@@ -113,11 +118,28 @@ import { MatIconModule } from '@angular/material/icon';
     :host(.pb-surface--flush) .pb-surface__body {
       padding: var(--pb-space-4);
     }
+
+    /* Fill: the body takes all the height the surface is given (a board column). */
+    :host(.pb-surface--fill) {
+      display: flex;
+      flex-direction: column;
+    }
+
+    :host(.pb-surface--fill) .pb-surface__body {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+    }
   `,
 })
 export class PbSurface {
   readonly title = input<string | null>(null);
   readonly icon = input<string | null>(null);
+  /** A name from the line-icon set is drawn by `pb-icon`; anything else is a Material Symbol. */
+  protected readonly lineIcon = computed((): LineIconName | null => {
+    const name = this.icon();
+    return name && isLineIcon(name) ? name : null;
+  });
   /** A short note at the trailing end of the title row, e.g. "last 12 months". */
   readonly hint = input<string | null>(null);
   /** A sentence or two under the title explaining what the panel is for. */

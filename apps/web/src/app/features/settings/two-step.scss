@@ -8,27 +8,112 @@
 }
 
 .scan {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
   align-items: center;
   gap: var(--pb-space-4);
   margin-bottom: var(--pb-space-4);
 
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   &__qr {
-    flex: none;
-    border-radius: var(--mat-sys-corner-small);
-    // The code is black on white whatever the theme: scanners need contrast.
+    --qr-unit: calc(100% / (var(--qr-modules) + 8));
+    position: relative;
+    justify-self: center;
+    inline-size: min(100%, 240px);
+    aspect-ratio: 1;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--mat-sys-outline-variant);
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border-radius: inherit;
+      image-rendering: pixelated;
+    }
+  }
+
+  // Cover just the seven-by-seven finder squares. The data modules, timing
+  // patterns and four-module quiet zone keep their original coordinates.
+  &__finder {
+    position: absolute;
+    inline-size: calc(7 * var(--qr-unit));
+    aspect-ratio: 1;
+    background: #fff;
+
+    &::before,
+    &::after,
+    > span {
+      position: absolute;
+      border-radius: 18%;
+      background: #000;
+    }
+
+    &::before {
+      content: '';
+      inset: 0;
+    }
+
+    > span {
+      inset: calc(100% / 7);
+      background: #fff;
+    }
+
+    &::after {
+      content: '';
+      inset: calc(200% / 7);
+    }
+
+    &--top-left {
+      top: calc(4 * var(--qr-unit));
+      left: calc(4 * var(--qr-unit));
+    }
+
+    &--top-right {
+      top: calc(4 * var(--qr-unit));
+      right: calc(4 * var(--qr-unit));
+    }
+
+    &--bottom-left {
+      bottom: calc(4 * var(--qr-unit));
+      left: calc(4 * var(--qr-unit));
+    }
+  }
+
+  &__logo {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    inline-size: 34px;
+    aspect-ratio: 1;
+    border-radius: 7px;
     background: #fff;
   }
 
   &__manual {
     display: flex;
-    flex: 1;
     flex-direction: column;
     gap: var(--pb-space-2);
-    min-width: 12rem;
+    min-inline-size: 0;
     font: var(--mat-sys-body-small);
     color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__key {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pb-space-2);
+    padding: var(--pb-space-2) var(--pb-space-3);
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container-low);
   }
 
   // Unlike the rest of the app, Latin digits on purpose (the mono stack has
@@ -81,4 +166,8 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--pb-space-2);
+}
+
+form .actions {
+  margin-block-start: var(--pb-space-3);
 }

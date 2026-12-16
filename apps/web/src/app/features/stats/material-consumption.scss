@@ -4,6 +4,57 @@
   display: block;
 }
 
+@keyframes usage-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes usage-row-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.usage-in {
+  animation: usage-in var(--pb-duration-extra-long) var(--pb-ease-emphasized) backwards;
+}
+
+.usage__row {
+  animation: usage-row-in var(--pb-duration-long) calc(80ms + min(var(--_i, 0), 12) * 25ms)
+    var(--pb-ease-standard) backwards;
+}
+
+.consumption__surface {
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
+
+  &.is-busy {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+@keyframes usage-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.consumption__skeleton {
+  block-size: 320px;
+  border-radius: 20px;
+  background: var(--pb-neutral-200);
+  animation: usage-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-in,
+  .usage__row {
+    animation: none;
+  }
+}
+
 .consumption {
   display: flex;
   flex-direction: column;
@@ -69,7 +120,7 @@
     background: var(--mat-sys-surface-container-low);
     font: var(--mat-sys-label-large);
     color: var(--mat-sys-on-surface-variant);
-    vertical-align: bottom;
+    vertical-align: middle;
   }
 
   // The item column stays in view while the months scroll past it.
@@ -139,14 +190,9 @@
     }
   }
 
-  &__month-name,
   &__month-year,
   &__month-note {
-    display: block;
-  }
-
-  &__month-year,
-  &__month-note {
+    margin-inline-start: var(--pb-space-1);
     font: var(--mat-sys-label-small);
   }
 
@@ -189,10 +235,7 @@
     align-items: center;
     gap: var(--pb-space-2);
 
-    mat-icon {
-      font-size: var(--pb-icon-sm);
-      width: var(--pb-icon-sm);
-      height: var(--pb-icon-sm);
+    pb-icon {
       color: var(--mat-sys-on-surface-variant);
     }
   }

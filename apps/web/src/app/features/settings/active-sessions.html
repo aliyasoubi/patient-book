@@ -32,11 +32,15 @@
             <span class="session__meta">
               @if (s.ip) {
                 <bdi class="ltr-nums">{{ s.ip }}</bdi>
-                <span aria-hidden="true">·</span>
               }
-              <span>{{ 'sessions.signedIn' | translate: { at: s.signedIn } }}</span>
-              <span aria-hidden="true">·</span>
-              <span>{{ 'sessions.lastSeen' | translate: { at: s.lastSeen } }}</span>
+              <span class="session__stamp">
+                {{ 'sessions.signedIn' | translate }}
+                <time [attr.datetime]="s.createdAt">{{ s.signedIn }}</time>
+              </span>
+              <span class="session__stamp">
+                {{ 'sessions.lastSeen' | translate }}
+                <time [attr.datetime]="s.lastSeenAt">{{ s.lastSeen }}</time>
+              </span>
             </span>
           </div>
           @if (!s.current) {

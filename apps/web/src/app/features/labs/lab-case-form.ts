@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { FaDatePipe } from '../../shared/pipes/jalali.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -17,15 +19,14 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DateAdapter } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { addDays } from 'date-fns-jalali';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 
+import { jalaliInWords } from '../../core/jalali/jalali-words';
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import type { ApiErrorBody } from '../../core/i18n/api-error-code';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../core/guards/unsaved-changes.guard';
@@ -46,36 +47,47 @@ import {
   IMPLANT_BRAND_KEYS,
   LAB_JAWS,
   LAB_TOOTH_WORK_TYPES,
+  LAB_WORK_TYPES,
   isJawWork,
   labJawLabel,
   defaultLabWaitDays,
   labTripKindLabel,
+  labWorkTypeLabel,
 } from '../../shared/labels';
 import { PersianNumberPipe, formatPersianCount } from '../../shared/pipes/persian-number.pipe';
 import { toLatinDigits } from '../../shared/validators';
 import {
+  PbFormSkeleton,
+  PbAutoHeight,
   PbButton,
   PbDateField,
-  PbFieldGrid,
-  PbFilterChips,
-  PbFormActions,
+  PbIcon,
   PbIconButton,
   PbPage,
   PbPageHeader,
+  PbFormPreview,
   PbSegmentedButton,
   PbSelectField,
-  PbSurface,
+  PbSwitcher,
   PbTextField,
   PbTextareaField,
   PbToothWorkPicker,
+  ToastService,
 } from '../../shared/ui';
-import type { SegmentOption, SelectOption, TextFieldOption, ToothWork } from '../../shared/ui';
+import type {
+  SegmentOption,
+  SelectOption,
+  SwitcherOption,
+  TextFieldOption,
+  ToothWork,
+} from '../../shared/ui';
 import {
+  JAW_WORK_ICONS,
   labToothWorkKinds,
   labTripKindOptions,
   labWaitOptions,
-  labWorkTypeOptions,
 } from './lab-options';
+import { firstInvalidFocuser, markSubmitted } from '../../shared/ui/form-submitted';
 
 interface LinkedPatient {
   id: string;
@@ -121,23 +133,26 @@ const teethUnlessJawWork = (control: AbstractControl<LabToothWork[]>): Validatio
   selector: 'pb-lab-case-form',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
+    FaDatePipe,
+    PbFormSkeleton,
     ReactiveFormsModule,
     MatIconModule,
-    MatProgressBarModule,
     TranslatePipe,
     PersianNumberPipe,
+    PbAutoHeight,
     PbButton,
     PbDateField,
-    PbFieldGrid,
-    PbFilterChips,
-    PbFormActions,
+    PbIcon,
     PbIconButton,
     PbPage,
     PbPageHeader,
+    PbFormPreview,
     PbSegmentedButton,
     PbSelectField,
-    PbSurface,
+    PbSwitcher,
     PbTextField,
+    RouterLink,
     PbTextareaField,
     PbToothWorkPicker,
   ],
@@ -146,13 +161,14 @@ const teethUnlessJawWork = (control: AbstractControl<LabToothWork[]>): Validatio
 })
 export class LabCaseForm implements HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);
+  private readonly focusFirstInvalid = firstInvalidFocuser();
   private readonly labs = inject(LabService);
   private readonly patients = inject(PatientsService);
   private readonly router = inject(Router);
   /** The list this form was opened from, with its search and filters. */
   private readonly listReturn = inject(ListReturn);
   private readonly route = inject(ActivatedRoute);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
@@ -162,8 +178,18 @@ export class LabCaseForm implements HasUnsavedChanges {
   protected readonly isEdit = computed(() => !!this.id());
 
   protected readonly tripKindLabel = labTripKindLabel;
-  protected readonly workTypeOptions = labWorkTypeOptions();
   protected readonly toothWorkKinds = labToothWorkKinds();
+  /** The two ways work is made: tooth by tooth, or for a whole jaw. */
+  protected readonly workModes: SwitcherOption[] = [
+    { value: 'tooth', label: 'labForm.modeTooth', icon: 'dental' },
+    { value: 'jaw', label: 'labForm.modeJaw', icon: 'dental-arch' },
+  ];
+  /** The work made for a whole jaw, each with its icon. */
+  protected readonly jawKinds = LAB_WORK_TYPES.filter((type) => isJawWork(type)).map((type) => ({
+    value: type,
+    label: labWorkTypeLabel(type),
+    icon: JAW_WORK_ICONS[type] ?? ('dental' as const),
+  }));
   protected readonly tripKindOptions = labTripKindOptions();
 
   protected readonly saving = signal(false);
@@ -208,9 +234,13 @@ export class LabCaseForm implements HasUnsavedChanges {
     return types.length === 1 && isJawWork(types[0] as LabWorkType);
   });
 
-  /** The per-tooth work chosen, which a tap on the chart puts on a tooth. */
+  /**
+   * The per-tooth work a tap on the chart puts on a tooth. With none chosen it
+   * is the first kind (a crown), so teeth can be picked straight away and a
+   * kind chosen only when the case mixes them.
+   */
   protected readonly brush = computed(() =>
-    this.isJawWork() ? null : (this.workTypesValue()[0] ?? null),
+    this.isJawWork() ? null : (this.workTypesValue()[0] ?? LAB_TOOTH_WORK_TYPES[0] ?? null),
   );
 
   /** What the case makes, as it will be saved: the jaw's work, or whatever its teeth carry. */
@@ -277,13 +307,39 @@ export class LabCaseForm implements HasUnsavedChanges {
   private readonly tripValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.value,
   });
+  /** The lab chosen, by name, for the summary. */
+  protected readonly labName = computed(() => {
+    const id = this.tripValue().labId;
+    return this.labOptions().find((o) => o.value === id)?.label ?? '';
+  });
+
+  /** The trip's day out, for the summary. */
+  protected readonly sentAtText = computed(() => {
+    const sentAt = this.tripValue().sentAt;
+    this.i18n.currentLang();
+    return sentAt ? jalaliInWords(sentAt, this.i18n) : null;
+  });
+
+  /** What the case makes, in words, for the summary. */
+  protected readonly workSummary = computed(() => {
+    this.i18n.currentLang();
+    return this.caseWork()
+      .map((type) => this.i18n.instant(labWorkTypeLabel(type)))
+      .join(this.i18n.instant('list.separator'));
+  });
+
+  /** The letter on the patient's tile. */
+  protected readonly patientInitial = computed(() =>
+    (this.linkedPatient()?.fullName || this.tripValue().recordedName || '').trim().charAt(0),
+  );
+
   /** The day the trip is due back, so nobody has to count. */
   protected readonly expectedHint = computed(() => {
     this.i18n.currentLang();
     const { sentAt, waitDays } = this.tripValue();
     if (!sentAt || !waitDays) return null;
     return this.i18n.instant('labForm.expectedOn', {
-      date: this.dateAdapter.format(addDays(sentAt, Number(waitDays)), 'yyyy/MM/dd'),
+      date: jalaliInWords(addDays(sentAt, Number(waitDays)), this.i18n),
     });
   });
 
@@ -429,6 +485,11 @@ export class LabCaseForm implements HasUnsavedChanges {
     control.markAsTouched();
   }
 
+  /** Tooth by tooth, or the whole jaw: the jaw starts on its first kind, the teeth on theirs. */
+  protected setWorkMode(mode: string): void {
+    this.setWorkTypes(mode === 'jaw' ? [this.jawKinds[0]?.value ?? 'night_guard'] : []);
+  }
+
   protected setWorkTypes(types: string[]): void {
     const control = this.form.controls.workTypes;
     // One kind chosen at a time — the teeth keep theirs; tapping the chosen
@@ -489,12 +550,8 @@ export class LabCaseForm implements HasUnsavedChanges {
   protected submit(): void {
     if (this.loading()) return;
     if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
-      const firstInvalid = document.querySelector<HTMLElement>(
-        '.form input.ng-invalid, .form textarea.ng-invalid, .form mat-select.ng-invalid, .form [aria-invalid="true"]',
-      );
-      firstInvalid?.focus();
-      firstInvalid?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      markSubmitted(this.form);
+      this.focusFirstInvalid();
       return;
     }
 
@@ -534,10 +591,7 @@ export class LabCaseForm implements HasUnsavedChanges {
       // to load, and a second tap on Save meanwhile would open the case twice.
       next: () => {
         this.saved = true;
-        this.snackBar.open(
-          this.i18n.instant(loaded ? 'labForm.saved' : 'labForm.created'),
-          this.i18n.instant('action.dismiss'),
-        );
+        this.toast.success(this.i18n.instant(loaded ? 'labForm.saved' : 'labForm.created'));
         void this.router.navigateByUrl(this.listReturn.urlFor('/labs'));
       },
       error: (error: unknown) => {
@@ -568,16 +622,10 @@ export class LabCaseForm implements HasUnsavedChanges {
         this.loaded.set(after);
         adoptUntouched(this.form, this.formValues(after));
         if (!this.linkChanged) this.linkedPatient.set(this.linkOf(after));
-        this.snackBar.open(
-          this.i18n.instant('labForm.conflict'),
-          this.i18n.instant('action.dismiss'),
-          { duration: 15000 },
-        );
+        this.toast.warning(this.i18n.instant('labForm.conflict'), { duration: 15000 });
       },
       error: (error: unknown) =>
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-          duration: 15000,
-        }),
+        this.toast.error(this.errors.translate(error), { duration: 15000 }),
     });
   }
 
@@ -589,11 +637,9 @@ export class LabCaseForm implements HasUnsavedChanges {
       const failure = failures[0];
       if (!control || !failure) continue;
       control.setErrors({ server: this.errors.field(path, failure.code, failure.params) });
-      control.markAsTouched();
+      markSubmitted(control);
     }
-    this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-      duration: 6000,
-    });
+    this.toast.error(this.errors.translate(error));
   }
 
   protected cancel(): void {

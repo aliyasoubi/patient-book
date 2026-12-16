@@ -28,25 +28,32 @@ function setup(single: boolean) {
   fixture.componentInstance.single.set(single);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  /** The tooth button for an FDI number: quadrant 1 is drawn 7…1, quadrant 2 1…7. */
   const tap = (fdi: number) => {
-    const buttons = [...el.querySelectorAll<HTMLButtonElement>('.chart__tooth')];
-    const order = [1, 2, 4, 3].flatMap((q) =>
-      [1, 2, 3, 4, 5, 6, 7].map((n) => q * 10 + (q === 1 || q === 4 ? 8 - n : n)),
-    );
-    buttons[order.indexOf(fdi)].click();
+    el.querySelector<HTMLButtonElement>(`button[data-fdi="${fdi}"]`)!.click();
     fixture.detectChanges();
   };
   return { el, tap, selected: () => fixture.componentInstance.selected() };
 }
 
 describe('PbToothPicker', () => {
+  it('offers 1 to 7 in each quadrant, and no wisdom tooth', () => {
+    const { el } = setup(false);
+    expect(el.querySelectorAll('button[data-fdi]')).toHaveLength(28);
+    expect(el.querySelector('.chart__tooth--wisdom')).toBeNull();
+    expect(el.querySelector('button[data-fdi="18"]')).toBeNull();
+  });
+
   it('adds each tooth tapped, and offers the whole jaw', () => {
     const { el, tap, selected } = setup(false);
     tap(36);
     tap(37);
     expect(selected()).toEqual([36, 37]);
-    expect(el.querySelectorAll('.chart__shortcuts pb-button').length).toBe(3);
+    // Both jaws offered as toggles; the lower one shows it is partly chosen.
+    const jaws = el.querySelectorAll('.jaw-toggle');
+    expect(jaws.length).toBe(2);
+    expect(jaws[0].classList).not.toContain('is-part');
+    expect(jaws[1].classList).toContain('is-part');
+    expect(jaws[1].getAttribute('aria-pressed')).toBe('false');
   });
 
   it('holds to one tooth when single: a tap picks it in place of the last', () => {
@@ -57,6 +64,7 @@ describe('PbToothPicker', () => {
     tap(46);
     expect(selected()).toEqual([]);
     // Only «clear»: a whole jaw is never one tooth.
+    expect(el.querySelectorAll('.jaw-toggle').length).toBe(0);
     expect(el.querySelectorAll('.chart__shortcuts pb-button').length).toBe(1);
   });
 });

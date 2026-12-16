@@ -85,6 +85,27 @@ export function overdueSql(alias: string, today: string): string {
 }
 
 /**
+ * SQL for "the lab still owes the implant parts it was sent", over `lab_cases`
+ * aliased as `alias`. Never null, so `NOT` of it is its exact complement.
+ */
+export function partsOwedSql(alias: string): string {
+  return `(coalesce(${alias}."impressionCount", 0) + coalesce(${alias}."analogCount", 0) > 0 AND ${alias}."partsReturnedAt" IS NULL)`;
+}
+
+/**
+ * SQL for "the work is back but its parts are past their own due day", over
+ * `lab_cases` aliased as `alias`, with `today` the parameter holding
+ * {@link todayIso}. The board lists these with the late work at the lab, so
+ * the dashboard's late count adds them to {@link overdueSql}'s: the two never
+ * overlap, one being at the lab and the other back from it.
+ */
+export function partsOverdueSql(alias: string, today: string): string {
+  return `${partsOwedSql(alias)} AND ${alias}."partsDueAt" < ${today} AND NOT EXISTS (
+    SELECT 1 FROM lab_case_trips ot
+    WHERE ot."labCaseId" = ${alias}.id AND ot."receivedAt" IS NULL)`;
+}
+
+/**
  * SQL for "the work is back and the patient has no booking yet", over
  * `lab_cases` aliased as `alias` — the board's `at_clinic` column, and what the
  * dashboard counts for the front desk. Shared so the two agree to the case.

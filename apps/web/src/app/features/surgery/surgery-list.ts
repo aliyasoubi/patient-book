@@ -1,13 +1,12 @@
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
 import type { PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   catchError,
   debounceTime,
@@ -28,32 +27,22 @@ import { RegistryService, SurgeryQuery } from '../../core/services/registry.serv
 import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
+import { formatJalaliLong } from '../../shared/pipes/jalali.pipe';
+import { formatPersianCount, PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
 import {
-  formatPersianCount,
-  formatPersianNumber,
-  PersianNumberPipe,
-} from '../../shared/pipes/persian-number.pipe';
-import {
-  abutmentLabel,
-  contactOutcomeLabel,
-  surgeryDoneLabel,
-  surgeryKindIcon,
-  surgeryKindLabel,
-} from '../../shared/labels';
-import {
-  PbBanner,
+  PbAutoHeight,
   PbButton,
   PbFilterChips,
-  PbIconButton,
+  PbIcon,
   PbPage,
   PbPageHeader,
   PbPaginator,
-  PbProgressSteps,
-  PbListToolbar,
   PbSearchField,
-  PbStatusChip,
+  PbSwitcher,
+  ToastService,
 } from '../../shared/ui';
-import type { FilterChipOption, ProgressStep, StatusTone } from '../../shared/ui';
+import type { FilterChipOption, SwitcherOption } from '../../shared/ui';
+import { FollowUpRow, FollowUpRowSkeleton } from './follow-up-row';
 import type {
   FollowUpFilter,
   FollowUpState,
@@ -63,8 +52,7 @@ import type {
 import { SurgeryBookDialog, type SurgeryBookResult } from './surgery-book-dialog';
 import { FollowUpContactDialog, type FollowUpContactDialogData } from './follow-up-contact-dialog';
 import type { RecordContactInput } from '../../core/services/registry.service';
-import { daysUntil, followUpDistance, followUpProgress } from './follow-up-distance';
-import { placedImplantLine } from '../../shared/placed-implant';
+import { daysUntil, followUpDistance } from './follow-up-distance';
 
 /**
  * The questions staff ask of the list, most urgent first. Each is a
@@ -83,23 +71,47 @@ const FOLLOW_UP_FILTERS: readonly (FilterChipOption & { value: FollowUpFilter })
   { value: 'declined', label: 'surgery.filterDeclined', icon: 'cancel', translate: true },
 ];
 
-/** How a follow-up reads on the card: the state is the API's, the colour is ours. */
-const FOLLOW_UP_TONE: Record<FollowUpState, StatusTone> = {
-  none: 'neutral',
-  pending: 'neutral',
-  due: 'warning',
-  overdue: 'error',
-  booked: 'success',
-  declined: 'neutral',
-};
-
-/** A row of the list with what its card draws, worked out once per load so the bindings hold still. */
+/** A row with what it shows worked out once per load, so the bindings hold still. */
 interface QueueRow {
   item: SurgeryQueueItem;
-  steps: ProgressStep[];
-  /** 0 to 100: how much of the wait for the follow-up has gone; `null` when there is nothing to measure. */
-  progress: number | null;
+  /** The headline of its "when" column. */
+  when: string;
+  /** The legacy tooth phrase, minus a brand shown on its own. */
+  position: string;
+  /** The day to call again has come. */
+  callDue: boolean;
 }
+
+/** Groups down the sheet, most urgent first; a cancelled surgery last. */
+type GroupKey = FollowUpState | 'off';
+const GROUP_ORDER: readonly GroupKey[] = [
+  'overdue',
+  'due',
+  'pending',
+  'none',
+  'booked',
+  'declined',
+  'off',
+];
+const GROUP_LABEL: Record<GroupKey, string> = {
+  overdue: 'surgery.groupOverdue',
+  due: 'surgery.groupDue',
+  pending: 'surgery.groupPending',
+  none: 'surgery.groupNone',
+  booked: 'surgery.groupBooked',
+  declined: 'surgery.groupDeclined',
+  off: 'surgery.groupOff',
+};
+
+/** The views most asked for, on the segmented bar; the rest are chips under it. */
+const PRIMARY_VIEWS: readonly (FollowUpFilter | '')[] = [
+  '',
+  'callsToday',
+  'overdue',
+  'pending',
+  'week',
+  'booked',
+];
 
 function isFollowUpFilter(value: unknown): value is FollowUpFilter {
   return FOLLOW_UP_FILTERS.some((f) => f.value === value);
@@ -146,24 +158,24 @@ function readUrlFilters(params: ParamMap): UrlFilters {
   selector: 'pb-surgery-list',
   standalone: true,
   imports: [
+    PbAutoHeight,
     ReactiveFormsModule,
-    MatProgressBarModule,
     EmptyState,
     LoadError,
+    FollowUpRow,
+    FollowUpRowSkeleton,
     PersianNumberPipe,
-    PbListToolbar,
     PbSearchField,
+    PbSwitcher,
     PbPageHeader,
     PbPage,
-    PbBanner,
     PbPaginator,
     PbButton,
     PbFilterChips,
-    PbIconButton,
-    PbStatusChip,
+    PbIcon,
     MatIconModule,
+    MatMenuModule,
     TranslatePipe,
-    PbProgressSteps,
   ],
   templateUrl: './surgery-list.html',
   styleUrl: './surgery-list.scss',
@@ -175,16 +187,18 @@ export class SurgeryList {
   private readonly listReturn = inject(ListReturn);
   private readonly i18n = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly errors = inject(ApiErrorTranslator);
   protected readonly auth = inject(AuthService);
-  protected readonly abutmentLabel = abutmentLabel;
-  protected readonly placedImplantLine = placedImplantLine;
-  protected readonly outcomeLabel = contactOutcomeLabel;
-  protected readonly kindLabel = surgeryKindLabel;
-  protected readonly doneLabel = surgeryDoneLabel;
-  protected readonly kindIcon = surgeryKindIcon;
-  protected readonly followUpFilters = FOLLOW_UP_FILTERS;
+  /** The segmented bar: everything, then the windows asked of the list every day. */
+  protected readonly views: SwitcherOption[] = PRIMARY_VIEWS.map((value) => ({
+    value,
+    label: value
+      ? (FOLLOW_UP_FILTERS.find((f) => f.value === value)?.label ?? '')
+      : 'surgery.viewAll',
+  }));
+  /** The windows asked now and then, as chips under the bar. */
+  protected readonly moreViews = FOLLOW_UP_FILTERS.filter((f) => !PRIMARY_VIEWS.includes(f.value));
   /**
    * Which rows are listed at all, each its own switch: those not yet linked
    * to a patient file — to be linked from the form — and the archived ones.
@@ -214,10 +228,13 @@ export class SurgeryList {
     ...(this.unlinkedOnly() ? ['unlinked'] : []),
     ...(this.archivedOnly() ? ['archived'] : []),
   ]);
-  protected readonly followUpSelected = computed(() => {
-    const value = this.followUp();
-    return value ? [value] : [];
-  });
+  /** One of the rarer questions is the one asked: the menu button holds the selection. */
+  protected readonly moreActive = computed(() =>
+    this.moreViews.some((v) => v.value === this.followUp()),
+  );
+  protected readonly moreLabel = computed(
+    () => this.moreViews.find((v) => v.value === this.followUp())?.label ?? 'surgery.moreViews',
+  );
   protected readonly page = signal(this.urlFilters.page);
   protected readonly limit = signal(this.urlFilters.limit);
 
@@ -230,8 +247,27 @@ export class SurgeryList {
     this.i18n.currentLang();
     return this.items().map((item) => ({
       item,
-      steps: this.stepsFor(item),
-      progress: this.waitProgress(item),
+      when: this.whenNote(item),
+      position: this.toothPositionDisplay(item),
+      callDue: this.callDue(item),
+    }));
+  });
+
+  /**
+   * The page's rows in urgency groups — overdue, due, waiting, booked,
+   * cancelled — each keeping the order the API sent, so the eye starts at
+   * what cannot wait and the colour of each group tells it where it is.
+   */
+  protected readonly groups = computed(() => {
+    const byKey = new Map<GroupKey, QueueRow[]>();
+    for (const row of this.rows()) {
+      const key: GroupKey = row.item.status === 'cancelled' ? 'off' : row.item.followUpState;
+      byKey.set(key, [...(byKey.get(key) ?? []), row]);
+    }
+    return GROUP_ORDER.filter((key) => byKey.has(key)).map((key) => ({
+      key,
+      label: GROUP_LABEL[key],
+      rows: byKey.get(key) ?? [],
     }));
   });
   /** The row whose follow-up status is mid-save, so it cannot be changed twice. */
@@ -335,73 +371,9 @@ export class SurgeryList {
     this.reloadTick.update((n) => n + 1);
   }
 
-  protected toneFor(state: FollowUpState): StatusTone {
-    return FOLLOW_UP_TONE[state];
-  }
-
-  /** Whether the card shows a follow-up track at all: it needs a date and a surgery that stands. */
-  protected hasProgress(item: SurgeryQueueItem): boolean {
-    return !!item.followUpDate && item.status !== 'cancelled';
-  }
-
   /** The status can be changed from the card, as opposed to only shown. */
   protected canChangeStatus(): boolean {
     return this.auth.can('editSurgery') && !this.archivedOnly();
-  }
-
-  /**
-   * The follow-up as steps: it was created, it waits for a call, and it ends
-   * in an appointment or in the patient's cancellation. The third step is
-   * whichever ending it reached, or the good one still ahead.
-   */
-  private stepsFor(item: SurgeryQueueItem): ProgressStep[] {
-    const status = item.followUpStatus;
-    const created: ProgressStep = {
-      value: 'created',
-      label: 'surgery.stepCreated',
-      icon: 'flag',
-      state: 'done',
-      translate: true,
-    };
-    const open: ProgressStep = {
-      value: 'open',
-      label: 'surgery.statusOpen',
-      icon: 'call',
-      state: status === 'open' ? 'current' : 'done',
-      translate: true,
-      interactive: true,
-    };
-    const ending: ProgressStep =
-      status === 'declined'
-        ? {
-            value: 'declined',
-            label: 'surgery.statusDeclined',
-            icon: 'cancel',
-            state: 'error',
-            translate: true,
-          }
-        : {
-            value: 'booked',
-            label: 'surgery.statusBooked',
-            icon: 'event_available',
-            state: status === 'booked' ? 'success' : 'upcoming',
-            translate: true,
-            interactive: true,
-          };
-    return [created, open, ending];
-  }
-
-  /** How much of the wait has gone: full once it is settled as booked, none to show once cancelled. */
-  private waitProgress(item: SurgeryQueueItem): number | null {
-    if (!this.hasProgress(item) || item.followUpStatus === 'declined') return null;
-    if (item.followUpStatus === 'booked') return 100;
-    if (!item.surgeryDate || !item.followUpDate) return null;
-    return Math.round(followUpProgress(item.surgeryDate.iso, item.followUpDate.iso) * 100);
-  }
-
-  /** A closed follow-up sinks in the list and quiets on the card; it is no longer work to do. */
-  protected isSettled(item: SurgeryQueueItem): boolean {
-    return item.followUpState === 'booked' || item.followUpState === 'declined';
   }
 
   /**
@@ -415,7 +387,7 @@ export class SurgeryList {
       case 'booked':
         return item.followUpAppointmentAt
           ? this.i18n.instant('surgery.bookedOn', {
-              date: formatPersianNumber(item.followUpAppointmentAt),
+              date: formatJalaliLong(item.followUpAppointmentAt, this.i18n),
             })
           : this.i18n.instant('surgery.bookedNoDate');
       case 'declined':
@@ -445,13 +417,6 @@ export class SurgeryList {
     return isBrandOnly ? '' : item.toothPosition;
   }
 
-  /** An archived row offers only its way back; editing waits until it is restored. */
-  protected hasActions(): boolean {
-    return this.archivedOnly()
-      ? this.auth.can('archiveSurgery')
-      : this.auth.can('editSurgery') || this.auth.can('archiveSurgery');
-  }
-
   protected emptyHint(): string {
     return this.search.value || this.followUp() || this.unlinkedOnly() || this.archivedOnly()
       ? this.i18n.instant('filters.changeThem')
@@ -473,15 +438,15 @@ export class SurgeryList {
     this.page.set(1);
   }
 
-  /**
-   * The patient's answer. "Booked" first asks for the day (which may be left
-   * empty); the other two apply at once. Every change can be taken back from
-   * the message that confirms it — the common slip is a tap on the wrong card.
-   */
+  /** Booking asks for a day, and closing a follow-up asks for confirmation. */
   protected setStatus(item: SurgeryQueueItem, status: FollowUpStatus): void {
     if (this.updating() || status === item.followUpStatus) return;
     if (status === 'booked') {
       this.bookAppointment(item);
+      return;
+    }
+    if (status === 'declined') {
+      this.confirmDecline(item);
       return;
     }
     this.saveStatus(
@@ -490,6 +455,33 @@ export class SurgeryList {
       item.followUpStatus,
       item.followUpAppointmentAt,
     );
+  }
+
+  private confirmDecline(item: SurgeryQueueItem): void {
+    const data: ConfirmData = {
+      title: this.i18n.instant('surgery.declineTitle'),
+      message: this.i18n.instant('surgery.declineMessage', {
+        name: item.recordedName || this.i18n.instant('patient.unnamed'),
+      }),
+      confirmLabel: this.i18n.instant('surgery.declineConfirm'),
+      tone: 'warn',
+    };
+    this.dialog
+      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, {
+        data,
+        width: '420px',
+        maxWidth: '92vw',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed !== true || this.updating()) return;
+        this.saveStatus(
+          item,
+          { followUpStatus: 'declined', expectedVersion: item.version },
+          item.followUpStatus,
+          item.followUpAppointmentAt,
+        );
+      });
   }
 
   /** A call was made: write down what it came to, and when to call again. */
@@ -507,20 +499,13 @@ export class SurgeryList {
         this.registry.recordContact(item.id, result).subscribe({
           next: () => {
             this.updating.set(null);
-            this.snackBar.open(
-              this.i18n.instant('followUpContact.saved'),
-              this.i18n.instant('action.dismiss'),
-            );
+            this.toast.success(this.i18n.instant('followUpContact.saved'));
             this.retry();
           },
           error: (error: unknown) => {
             this.updating.set(null);
             if (isHandledByCaller(error)) {
-              this.snackBar.open(
-                this.errors.translate(error),
-                this.i18n.instant('action.dismiss'),
-                { duration: 6000 },
-              );
+              this.toast.error(this.errors.translate(error));
             }
             this.retry();
           },
@@ -557,6 +542,7 @@ export class SurgeryList {
     body: {
       followUpStatus: FollowUpStatus;
       followUpAppointmentAt?: string | null;
+      nextContactAt?: string | null;
       expectedVersion?: number;
     },
     previous: FollowUpStatus,
@@ -567,22 +553,25 @@ export class SurgeryList {
     this.registry.saveSurgery(item.id, body).subscribe({
       next: (saved) => {
         this.updating.set(null);
-        const ref = this.snackBar.open(
-          this.i18n.instant('surgery.statusSaved'),
-          undoing ? this.i18n.instant('action.dismiss') : this.i18n.instant('surgery.undo'),
-          { duration: 8000 },
-        );
+        const ref = this.toast.success(this.i18n.instant('surgery.statusSaved'), {
+          action: undoing ? undefined : this.i18n.instant('surgery.undo'),
+        });
         if (!undoing) {
           ref.onAction().subscribe(() => {
             const back = previous === 'booked' && previousDay ? previousDay : null;
             // Against this save's version: once someone has booked or closed
             // the follow-up since, the Undo is refused rather than undo theirs.
             const expectedVersion = saved.version;
+            // Booking or declining cleared the day to call again: reopening
+            // puts it back, so the patient returns to "calls today" on time.
+            const callback = previous === 'open' ? (item.nextContactAt?.jalali ?? null) : null;
             this.saveStatus(
               item,
               previous === 'booked'
                 ? { followUpStatus: previous, followUpAppointmentAt: back, expectedVersion }
-                : { followUpStatus: previous, expectedVersion },
+                : callback
+                  ? { followUpStatus: previous, nextContactAt: callback, expectedVersion }
+                  : { followUpStatus: previous, expectedVersion },
               body.followUpStatus,
               null,
               true,
@@ -598,9 +587,7 @@ export class SurgeryList {
       error: (error: unknown) => {
         this.updating.set(null);
         if (isHandledByCaller(error)) {
-          this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-            duration: 6000,
-          });
+          this.toast.error(this.errors.translate(error));
         }
         this.retry();
       },
@@ -647,7 +634,7 @@ export class SurgeryList {
    * "nothing here".
    */
   private removed(message: string): void {
-    this.snackBar.open(this.i18n.instant(message), this.i18n.instant('action.dismiss'));
+    this.toast.success(this.i18n.instant(message));
     if (this.items().length === 1 && this.page() > 1) {
       this.page.update((p) => p - 1);
     } else {
@@ -662,9 +649,7 @@ export class SurgeryList {
    */
   private writeFailed(error: unknown): void {
     if (error instanceof HttpErrorResponse && [404, 409].includes(error.status)) {
-      this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-        duration: 6000,
-      });
+      this.toast.error(this.errors.translate(error));
     }
     this.retry();
   }

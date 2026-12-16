@@ -12,7 +12,12 @@ import {
   followUpWindow,
   openFollowUpSql,
 } from '../surgery/follow-up';
-import { overdueSql, todayIso, toBookSql } from '../labs/lab-stage';
+import {
+  overdueSql,
+  partsOverdueSql,
+  todayIso,
+  toBookSql,
+} from '../labs/lab-stage';
 import {
   expiryHorizon,
   expirySoonSql,
@@ -125,8 +130,11 @@ export class StatsService {
             AND s."followUpDate" <= $3)                                                AS "followUpsOverdue",
         (SELECT count(*) FROM surgery_queue s
           WHERE s."deletedAt" IS NULL AND ${callsTodaySql('s', '$6', '$7')})          AS "callsToday",
+        -- What the board's late filter, which the tile opens, lists: work
+        -- late at the lab and parts late from it.
         (SELECT count(*) FROM lab_cases c
-          WHERE c."deletedAt" IS NULL AND ${overdueSql('c', '$4')})                   AS "labsOverdue",
+          WHERE c."deletedAt" IS NULL
+            AND (${overdueSql('c', '$4')} OR ${partsOverdueSql('c', '$4')}))      AS "labsOverdue",
         (SELECT count(*) FROM lab_cases c
           WHERE c."deletedAt" IS NULL AND ${toBookSql('c')})                           AS "labsToBook",
         -- The inventory list's own filters, from inventory-stock.ts.
@@ -261,9 +269,10 @@ export class StatsService {
    * Who to call in the coming week, for the dashboard panel — exactly the
    * rows the `followUpsThisWeek` total counts, soonest first, so the panel
    * and the tile above it can never disagree. Missed ones have their own
-   * tile and list.
+   * tile and list. All of them, not a preview: the calendar lists each day
+   * from these rows, so a cut-off row would read as a free day.
    */
-  async followUpsThisWeek(limit = 8): Promise<unknown[]> {
+  async followUpsThisWeek(): Promise<unknown[]> {
     const { from, to } = followUpWindow('week');
     const rows = await this.surgery
       .createQueryBuilder('s')
@@ -271,7 +280,7 @@ export class StatsService {
       .where(openFollowUpSql('s'))
       .andWhere('s."followUpDate" BETWEEN :from AND :to', { from, to })
       .orderBy('s.followUpDate', 'ASC')
-      .limit(limit)
+      .addOrderBy('s.id', 'ASC')
       .getMany();
 
     return rows.map((s) => ({

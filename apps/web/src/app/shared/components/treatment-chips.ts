@@ -1,12 +1,12 @@
 import { Component, inject, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { treatmentColor } from '../labels';
+import { treatmentColor, treatmentIcon } from '../labels';
+import { PbIcon } from '../ui/icon/icon';
 import type { PatientTreatment } from '../../core/models/common.model';
 import { TranslateService } from '@ngx-translate/core';
 
 /**
- * The treatments a patient has had, as labelled, coloured chips.
+ * The treatments a patient has had, as labelled chips with a coloured icon.
  *
  * A patient can carry up to thirteen; showing all of them turns a table row
  * into three lines, so the list truncates and reports the remainder. The full
@@ -18,7 +18,7 @@ import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'pb-treatment-chips',
   standalone: true,
-  imports: [MatTooltipModule, MatIconModule],
+  imports: [MatTooltipModule, PbIcon],
   template: `
     @if (treatments().length === 0) {
       <span class="empty">—</span>
@@ -31,7 +31,7 @@ import { TranslateService } from '@ngx-translate/core';
             [style.--chip-fg]="color(t.color).fg"
             [matTooltip]="showLabels() ? '' : t.nameFa"
           >
-            <mat-icon class="chip__icon" aria-hidden="true">{{ t.icon }}</mat-icon>
+            <pb-icon class="chip__icon" [name]="icon(t.icon)" [size]="16" />
             @if (showLabels()) {
               <span class="chip__label">{{ t.nameFa }}</span>
             }
@@ -63,33 +63,39 @@ import { TranslateService } from '@ngx-translate/core';
       gap: var(--pb-space-1);
       align-items: center;
     }
-    /* Sized like pb-status-chip (M3's 32dp, label-large) so the two chip
-       kinds read as one family. */
+    /* Calm by default: a white chip on a hairline, graphite text, and only
+       the icon in the treatment's colour, so a row of several reads as a
+       list rather than a row of coloured blocks. */
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: var(--pb-space-2);
-      min-height: 32px;
-      padding-inline: var(--pb-space-3);
-      border-radius: var(--mat-sys-corner-small);
-      background: var(--chip-bg, var(--mat-sys-secondary-container));
-      color: var(--chip-fg, var(--mat-sys-on-secondary-container));
-      font: var(--mat-sys-label-large);
-      letter-spacing: var(--mat-sys-label-large-tracking);
+      gap: 6px;
+      min-height: 28px;
+      padding-inline: var(--pb-space-2) 10px;
+      border: 1px solid var(--pb-neutral-200, var(--mat-sys-outline-variant));
+      border-radius: 9px;
+      background: var(--pb-surface);
+      color: var(--pb-graphite, var(--mat-sys-on-surface));
+      font-size: 0.8125rem;
+      font-weight: 500;
       white-space: nowrap;
       cursor: default;
     }
     .chip__icon {
-      font-size: var(--pb-icon-sm);
+      color: var(--chip-fg, var(--mat-sys-on-surface-variant));
     }
     .chip--more {
-      background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
-      color: var(--mat-sys-on-surface-variant);
+      padding-inline: var(--pb-space-2);
+      border-color: transparent;
+      background: var(--pb-neutral-100, var(--mat-sys-surface-container));
+      color: var(--pb-neutral-600, var(--mat-sys-on-surface-variant));
+      font-weight: 700;
       font-feature-settings: var(--pb-font-numeric);
     }
   `,
 })
 export class TreatmentChips {
+  protected readonly icon = treatmentIcon;
   private readonly i18n = inject(TranslateService);
   readonly treatments = input.required<PatientTreatment[]>();
   /** How many to render before collapsing the rest into a "+n" chip. */

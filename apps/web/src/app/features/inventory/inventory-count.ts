@@ -10,9 +10,6 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, startWith, type Subscription } from 'rxjs';
 
@@ -39,8 +36,11 @@ import {
   PbStatusChip,
   PbTextField,
   type SelectOption,
+  ToastService,
 } from '../../shared/ui';
 import { changedLines, type CountRow } from './stock-sheets';
+import { markSubmitted } from '../../shared/ui/form-submitted';
+import { PbIcon } from '../../shared/ui/icon/icon';
 
 type RowGroup = FormGroup<{ counted: FormControl<string>; min: FormControl<string> }>;
 
@@ -64,8 +64,7 @@ const isCategory = (value: unknown): value is InventoryCategory =>
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatIconModule,
-    MatProgressBarModule,
+    PbIcon,
     TranslatePipe,
     EmptyState,
     LoadError,
@@ -84,7 +83,7 @@ export class InventoryCount implements HasUnsavedChanges {
   private readonly inventory = inject(InventoryService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
 
@@ -218,32 +217,26 @@ export class InventoryCount implements HasUnsavedChanges {
   protected save(): void {
     if (this.saving()) return;
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       return;
     }
     const lines = this.changes();
     if (!lines.length) return;
     this.saving.set(true);
     this.inventory.count(lines).subscribe({
-      // `saving` stays on until the shelf has reloaded (`load` clears it): a
-      // second tap meanwhile would send the same sheet again, change nothing,
-      // and replace this message with one that says nothing was counted.
       next: ({ counted, minimums }) => {
-        this.snackBar.open(
+        this.toast.success(
           this.i18n.instant('inventoryCount.saved', {
             counted: formatPersianCount(counted),
             minimums: formatPersianCount(minimums),
           }),
-          this.i18n.instant('action.dismiss'),
         );
         this.load();
       },
       // Nothing was saved: the sheet stays as typed, to try again.
       error: (error: unknown) => {
         this.saving.set(false);
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-          duration: 6000,
-        });
+        this.toast.error(this.errors.translate(error));
       },
     });
   }

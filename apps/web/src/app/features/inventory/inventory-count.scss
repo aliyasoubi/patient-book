@@ -34,7 +34,8 @@
     font: var(--mat-sys-title-small);
     color: var(--mat-sys-on-surface-variant);
 
-    .material-symbols-rounded {
+    .material-symbols-rounded,
+    pb-icon {
       font-size: var(--pb-icon-sm);
       color: var(--mat-sys-primary);
     }

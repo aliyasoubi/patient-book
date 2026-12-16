@@ -50,8 +50,19 @@
   &__meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--pb-space-1) var(--pb-space-2);
+    gap: var(--pb-space-1) var(--pb-space-3);
     font: var(--mat-sys-body-small);
     color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__stamp {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 var(--pb-space-1);
+
+    time {
+      color: var(--mat-sys-on-surface);
+      font-variant-numeric: tabular-nums;
+    }
   }
 }

@@ -1,13 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   catchError,
   debounceTime,
@@ -23,7 +29,6 @@ import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import { AuthService } from '../../core/services/auth.service';
 import { InventoryQuery, InventoryService } from '../../core/services/inventory.service';
 import type {
-  ExpiryState,
   InventoryCategory,
   InventoryFilter,
   InventoryItem,
@@ -38,10 +43,8 @@ import {
   PersianNumberPipe,
 } from '../../shared/pipes/persian-number.pipe';
 import {
-  expiryLabel,
   INVENTORY_CATEGORIES,
   INVENTORY_CATEGORY_ICONS,
-  INVENTORY_MOVEMENT_ICONS,
   inventoryCategoryLabel,
   inventoryMovementLabel,
   inventoryUnitLabel,
@@ -49,16 +52,14 @@ import {
 import {
   PbButton,
   PbFilterChips,
-  PbIconButton,
   PbPage,
   PbPageHeader,
-  PbListToolbar,
   PbSearchField,
-  PbSelectField,
-  PbStatTile,
-  PbStatusChip,
+  PbIcon,
+  ToastService,
 } from '../../shared/ui';
-import type { FilterChipOption, SelectOption, StatTileTone, StatusTone } from '../../shared/ui';
+import type { FilterChipOption, StatTileTone } from '../../shared/ui';
+import { StockRow } from './stock-row';
 import { filterCounts, shelfBrands, shelfFlags, type ShelfFlags } from './inventory-overview';
 import {
   InventoryItemDialog,
@@ -101,15 +102,6 @@ const FILTERS: readonly (FilterChipOption & { value: InventoryFilter; tone: Stat
   },
 ];
 
-const EXPIRY_TONE: Record<ExpiryState, StatusTone> = {
-  ok: 'neutral',
-  expiring: 'warning',
-  expired: 'error',
-};
-
-/** The rarer moves; use and receive have their own buttons on the row. */
-const MENU_MOVES: readonly InventoryMovementKind[] = ['discard', 'count'];
-
 /** A run of one category's items, under its heading. */
 interface Shelf {
   category: InventoryCategory | null;
@@ -121,26 +113,6 @@ interface Shelf {
   brand: string | null;
   /** What is listed: its items, or that brand's alone. */
   rows: InventoryItem[];
-}
-
-/** The shelves left open, for the rest of the visit: nothing about a patient. */
-const OPEN_KEY = 'pb.inventory.open';
-
-function readOpen(): Set<InventoryCategory> {
-  try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '[]');
-    return new Set(Array.isArray(stored) ? stored.filter(isCategory) : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function writeOpen(open: ReadonlySet<InventoryCategory>): void {
-  try {
-    sessionStorage.setItem(OPEN_KEY, JSON.stringify([...open]));
-  } catch {
-    // Private mode or a full store: the shelves simply close on the next visit.
-  }
 }
 
 function isFilter(value: unknown): value is InventoryFilter {
@@ -177,8 +149,7 @@ function readUrlFilters(params: ParamMap): {
   imports: [
     ReactiveFormsModule,
     MatIconModule,
-    MatMenuModule,
-    MatProgressBarModule,
+    MatTooltipModule,
     TranslatePipe,
     EmptyState,
     LoadError,
@@ -186,14 +157,11 @@ function readUrlFilters(params: ParamMap): {
     PersianNumberPipe,
     PbButton,
     PbFilterChips,
-    PbIconButton,
+    PbIcon,
     PbPage,
     PbPageHeader,
-    PbListToolbar,
     PbSearchField,
-    PbSelectField,
-    PbStatTile,
-    PbStatusChip,
+    StockRow,
   ],
   templateUrl: './inventory-list.html',
   styleUrl: './inventory-list.scss',
@@ -202,24 +170,14 @@ export class InventoryList {
   private readonly inventory = inject(InventoryService);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
   protected readonly auth = inject(AuthService);
 
   protected readonly filters = FILTERS;
-  protected readonly menuMoves = MENU_MOVES;
-  protected readonly moveIcons = INVENTORY_MOVEMENT_ICONS;
   protected readonly categoryIcons = INVENTORY_CATEGORY_ICONS;
   protected readonly categoryLabel = inventoryCategoryLabel;
-  protected readonly unitLabel = inventoryUnitLabel;
-  protected readonly moveLabel = inventoryMovementLabel;
-  protected readonly expiryLabel = expiryLabel;
-  protected readonly categoryOptions: SelectOption[] = INVENTORY_CATEGORIES.map((c) => ({
-    value: c,
-    label: inventoryCategoryLabel(c),
-    translate: true,
-  }));
   protected readonly archiveFilter: FilterChipOption[] = [
     { value: 'archived', label: 'inventory.archivedOnly', icon: 'inventory_2', translate: true },
   ];
@@ -229,6 +187,11 @@ export class InventoryList {
   protected readonly filter = signal<InventoryFilter | ''>(this.urlFilters.filter);
   protected readonly category = signal<InventoryCategory | ''>(this.urlFilters.category);
   protected readonly archivedOnly = signal(false);
+  /**
+   * False until the page has painted twice: the summary is open from the
+   * start, so it must not ease open on arrival and push the list down.
+   */
+  protected readonly settled = signal(false);
   protected readonly filterSelected = computed(() => {
     const value = this.filter();
     return value ? [value] : [];
@@ -237,7 +200,9 @@ export class InventoryList {
   protected readonly loading = signal(false);
   /** The most recent request failed; whatever rows are shown are stale. */
   protected readonly failed = signal(false);
-  protected readonly items = signal<InventoryItem[]>([]);
+  private readonly loadedItems = signal<InventoryItem[] | null>(null);
+  protected readonly items = computed(() => this.loadedItems() ?? []);
+  protected readonly headerCount = computed(() => this.loadedItems()?.length ?? null);
   protected readonly countLabel = computed(() => {
     const total = this.items().length;
     if (this.loading() || total === 0) return null;
@@ -289,15 +254,33 @@ export class InventoryList {
     return runs.map((run) => shelf(run.category, run.items));
   });
 
+  /** One category on screen (picked, or all a search left): its brand chips sit over the grid. */
+  protected readonly singleShelf = computed(() => {
+    const shelves = this.shelves();
+    return shelves.length === 1 && shelves[0].category ? shelves[0] : null;
+  });
+
   /**
-   * With nothing narrowed, the shelves are closed headings to open one at a
-   * time. A search, a filter, a category or the archive is a question about
-   * what is inside them, so their answers are shown open.
+   * The rail: every category that holds anything, with its count and the
+   * worst thing on it — red for stock run out or expired, amber for low or
+   * expiring. Counted from every active item, so it holds still while a
+   * filter or a search narrows the grid.
    */
-  protected readonly collapsible = computed(
-    () => !this.query() && !this.filter() && !this.category() && !this.archivedOnly(),
-  );
-  private readonly open = signal(readOpen());
+  protected readonly categoryStats = computed(() => {
+    const all = this.all() ?? [];
+    return INVENTORY_CATEGORIES.map((category) => {
+      const items = all.filter((i) => i.category === category);
+      const flags = shelfFlags(items);
+      const alert: 'out' | 'low' | null =
+        flags.out || flags.expired ? 'out' : flags.low || flags.expiring ? 'low' : null;
+      return { category, count: items.length, alert };
+    }).filter((c) => c.count > 0 || c.category === this.category());
+  });
+
+  protected readonly panelTitle = computed(() => {
+    const category = this.category();
+    return category ? inventoryCategoryLabel(category) : 'inventory.allItems';
+  });
 
   private readonly query = toSignal(
     this.search.valueChanges.pipe(
@@ -313,6 +296,9 @@ export class InventoryList {
   private readonly reloadTick = signal(0);
 
   constructor() {
+    afterNextRender(() =>
+      requestAnimationFrame(() => requestAnimationFrame(() => this.settled.set(true))),
+    );
     // The tiles' own request: all the active items, on arrival and after every change.
     toObservable(this.reloadTick)
       .pipe(
@@ -335,7 +321,7 @@ export class InventoryList {
         takeUntilDestroyed(),
       )
       .subscribe((items) => {
-        this.items.set(items);
+        this.loadedItems.set(items);
         this.loading.set(false);
       });
 
@@ -372,19 +358,6 @@ export class InventoryList {
     this.filter.update((current) => (current === value ? '' : value));
   }
 
-  protected isOpen(category: InventoryCategory): boolean {
-    return !this.collapsible() || this.open().has(category);
-  }
-
-  protected toggleShelf(category: InventoryCategory): void {
-    this.open.update((open) => {
-      const next = new Set(open);
-      if (!next.delete(category)) next.add(category);
-      writeOpen(next);
-      return next;
-    });
-  }
-
   /** Tapping the chosen brand again lists the whole shelf. */
   protected setBrand(shelf: Shelf, selected: string[]): void {
     const category = shelf.category;
@@ -398,20 +371,6 @@ export class InventoryList {
 
   protected toggleArchived(checked: boolean): void {
     this.archivedOnly.set(checked);
-  }
-
-  protected expiryTone(item: InventoryItem): StatusTone {
-    return EXPIRY_TONE[item.expiryState ?? 'ok'];
-  }
-
-  /** What one sells to a patient for, in rials: only on an item sold to patients. */
-  protected salePrice(item: InventoryItem): number | null {
-    return item.soldToPatients ? (item.salePrice ?? null) : null;
-  }
-
-  /** Red only for an item kept stocked — one with a reorder level; the rest just say so. */
-  protected outTone(item: InventoryItem): StatusTone {
-    return item.minQuantity !== null ? 'error' : 'neutral';
   }
 
   protected emptyHint(): string {
@@ -441,7 +400,7 @@ export class InventoryList {
         data,
         autoFocus: 'first-tabbable',
         // An implant's use picks its tooth on the chart, which needs the room.
-        width: kind === 'use' && item.category === 'implant' ? '720px' : '480px',
+        width: kind === 'use' && item.category === 'implant' ? '850px' : '480px',
         maxWidth: '92vw',
       })
       .afterClosed()
@@ -452,8 +411,8 @@ export class InventoryList {
         this.replace(saved);
         // The wrong button or a mistyped number is put right from here, while
         // nothing else has touched the item.
-        this.snackBar
-          .open(
+        this.toast
+          .success(
             this.i18n.instant('inventoryMove.recorded', {
               kind: this.i18n.instant(inventoryMovementLabel(kind)),
               // «Supe Line 4x12», not «Supe Line»: a line's sizes share its name.
@@ -461,8 +420,7 @@ export class InventoryList {
               count: formatPersianCount(saved.quantity),
               unit: this.i18n.instant(inventoryUnitLabel(saved.unit)),
             }),
-            this.i18n.instant('inventory.undo'),
-            { duration: 10000 },
+            { action: this.i18n.instant('inventory.undo'), duration: 10000 },
           )
           .onAction()
           .subscribe(() => this.undo(saved));
@@ -472,7 +430,7 @@ export class InventoryList {
   /** One item as the API now has it, on the list and in the tiles' count. */
   private replace(item: InventoryItem): void {
     const swap = (rows: InventoryItem[]) => rows.map((r) => (r.id === item.id ? item : r));
-    this.items.update(swap);
+    this.loadedItems.update((items) => (items ? swap(items) : null));
     this.all.update((rows) => (rows ? swap(rows) : rows));
   }
 
@@ -481,9 +439,8 @@ export class InventoryList {
     this.inventory.undo(item.id, item.version).subscribe({
       next: (restored) => {
         this.replace(restored);
-        this.snackBar.open(
+        this.toast.success(
           this.i18n.instant('inventory.undone', { count: formatPersianCount(restored.quantity) }),
-          this.i18n.instant('action.dismiss'),
         );
       },
       error: (error: unknown) => this.writeFailed(error),
@@ -557,11 +514,7 @@ export class InventoryList {
           return;
         }
         if (result === 'conflict') {
-          this.snackBar.open(
-            this.i18n.instant('error.inventoryItemModified'),
-            this.i18n.instant('action.dismiss'),
-            { duration: 6000 },
-          );
+          this.toast.warning(this.i18n.instant('error.inventoryItemModified'));
           this.retry();
           return;
         }
@@ -570,16 +523,14 @@ export class InventoryList {
   }
 
   private changed(message: string): void {
-    this.snackBar.open(this.i18n.instant(message), this.i18n.instant('action.dismiss'));
+    this.toast.success(this.i18n.instant(message));
     this.retry();
   }
 
   /** Someone else archived, restored or re-added it first: say so, show the list as it is. */
   private writeFailed(error: unknown): void {
     if (error instanceof HttpErrorResponse && [404, 409].includes(error.status)) {
-      this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-        duration: 6000,
-      });
+      this.toast.error(this.errors.translate(error));
     }
     this.retry();
   }

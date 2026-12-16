@@ -1,0 +1,118 @@
+@if (label()) {
+  <label class="tf__label" [for]="id">{{ label() }}</label>
+}
+<!--
+  The box is the autocomplete's origin, so the option panel opens under the
+  whole field at its width, not under the bare input.
+-->
+<div
+  class="tf__box"
+  matAutocompleteOrigin
+  #origin="matAutocompleteOrigin"
+  [class.tf__box--invalid]="showError()"
+  [class.tf__box--quiet]="control().disabled"
+>
+  @if (prefixIcon(); as icon) {
+    @if (lineIcon(); as line) {
+      <pb-icon class="tf__icon" [name]="line" />
+    } @else {
+      <mat-icon class="tf__icon tf__icon--glyph" aria-hidden="true">{{ icon }}</mat-icon>
+    }
+  }
+  <!--
+    Two branches rather than one input with a conditional binding:
+    MatAutocompleteTrigger matches on the literal presence of the
+    matAutocomplete attribute, so once attached it stays active for the
+    element's lifetime and throws on focus with no panel to open. Splitting
+    the two cases keeps a plain field free of the trigger.
+  -->
+  @if (hasAutocomplete()) {
+    <input
+      #suggestionInput
+      class="tf__control"
+      [id]="id"
+      [formControl]="control()"
+      [type]="visibleType()"
+      [placeholder]="placeholderText()"
+      [attr.maxlength]="maxlength()"
+      [attr.inputmode]="inputmode() || null"
+      [attr.autocomplete]="nativeAutocomplete()"
+      [attr.dir]="ltr() ? 'ltr' : null"
+      [attr.aria-invalid]="showError() || null"
+      [attr.aria-describedby]="message() || showInlineHint() ? messageId : null"
+      [class.tf__control--ltr]="ltr()"
+      [class.tf__control--latin]="latin()"
+      [matAutocomplete]="auto"
+      [matAutocompleteConnectedTo]="origin"
+      (focus)="suggestionQuery.set(null)"
+      (click)="suggestionQuery.set(null)"
+      (input)="filterSuggestions(suggestionInput)"
+    />
+    <mat-autocomplete
+      #auto="matAutocomplete"
+      [class]="customEntryLabel() ? 'pb-custom-entry-panel' : ''"
+      (optionSelected)="onOptionSelected($event, suggestionInput)"
+    >
+      @if (visibleCustomEntry(); as entryLabel) {
+        <mat-option [value]="control().value">
+          <span class="tf__custom-entry">
+            <pb-icon name="pencil" [size]="18" />
+            <span>{{ entryLabel }}</span>
+          </span>
+        </mat-option>
+      }
+      @for (option of visibleOptions(); track option.id ?? option.value) {
+        <mat-option [value]="option.value">
+          {{ option.label }}
+          @if (option.meta) {
+            <small class="tf__option-meta">({{ option.meta }})</small>
+          }
+        </mat-option>
+      }
+    </mat-autocomplete>
+  } @else {
+    <input
+      class="tf__control"
+      [id]="id"
+      [formControl]="control()"
+      [type]="visibleType()"
+      [placeholder]="placeholderText()"
+      [attr.maxlength]="maxlength()"
+      [attr.inputmode]="inputmode() || null"
+      [attr.autocomplete]="nativeAutocomplete()"
+      [attr.dir]="ltr() ? 'ltr' : null"
+      [attr.aria-invalid]="showError() || null"
+      [attr.aria-describedby]="message() || showInlineHint() ? messageId : null"
+      [class.tf__control--ltr]="ltr()"
+      [class.tf__control--latin]="latin()"
+      (input)="groupDigits($event)"
+    />
+  }
+
+  <ng-content select="[pbTextFieldEnd]" />
+
+  @if (type() === 'password') {
+    <button
+      class="tf__toggle"
+      type="button"
+      (click)="revealed.set(!revealed())"
+      [attr.aria-label]="(revealed() ? 'action.hidePassword' : 'action.showPassword') | translate"
+      [attr.aria-pressed]="revealed()"
+    >
+      <pb-icon class="tf__eye" [class.is-on]="!revealed()" name="eye" />
+      <pb-icon class="tf__eye" [class.is-on]="revealed()" name="eye-off" />
+    </button>
+  }
+</div>
+<!-- An error, or the hint once the box holds text: under the box, never
+     squeezed in beside what was typed. -->
+<div class="tf__message-slot" [class.is-open]="!!message() || showInlineHint()">
+  <p
+    class="tf__message"
+    [class.tf__message--error]="messageIsError()"
+    [id]="messageId"
+    [attr.aria-hidden]="message() || showInlineHint() ? null : 'true'"
+  >
+    {{ messageText() }}
+  </p>
+</div>

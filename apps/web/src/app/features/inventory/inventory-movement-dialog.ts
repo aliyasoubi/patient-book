@@ -28,6 +28,7 @@ import { inventoryUnitLabel, TRACEABLE_CATEGORIES } from '../../shared/labels';
 import { rialValid, rialValue } from '../../shared/rial';
 import { toLatinDigits } from '../../shared/validators';
 import { expiryEnd, isPast } from './stock-sheets';
+import { formatInventoryExpiry, InventoryExpiryField } from './inventory-expiry';
 
 import {
   PbBanner,
@@ -41,6 +42,7 @@ import {
 } from '../../shared/ui';
 import { showOnFields } from './inventory-errors';
 import { fold, MAX_SUGGESTIONS } from './inventory-item-dialog';
+import { markSubmitted } from '../../shared/ui/form-submitted';
 
 /** An expiry the API will read — said on the field, before it is sent. */
 const readableExpiry = (control: AbstractControl<string>): ValidationErrors | null =>
@@ -106,6 +108,7 @@ const COPY: Record<
   selector: 'pb-inventory-movement-dialog',
   standalone: true,
   imports: [
+    InventoryExpiryField,
     ReactiveFormsModule,
     MatDialogModule,
     MatIconModule,
@@ -192,13 +195,10 @@ const COPY: Record<
             [maxlength]="60"
             [ltr]="true"
           />
-          <pb-text-field
+          <pb-inventory-expiry-field
             [control]="form.controls.expiry"
             [label]="'inventoryMove.expiry' | translate"
-            [hint]="'inventoryForm.expiryHint' | translate"
             [errorMessages]="traceableErrors"
-            [maxlength]="20"
-            [ltr]="true"
           />
           <pb-text-field
             [control]="form.controls.supplier"
@@ -273,7 +273,7 @@ const COPY: Record<
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           [icon]="copy.icon"
           [disabled]="unpriced"
@@ -685,7 +685,9 @@ export class InventoryMovementDialog {
     return [
       lot.lotNumber ?? this.i18n.instant('inventoryMove.noLotNumber'),
       lot.expiry
-        ? this.i18n.instant('inventory.expiresOn', { date: formatPersianNumber(lot.expiry) })
+        ? this.i18n.instant('inventory.expiresOn', {
+            date: formatInventoryExpiry(lot.expiry, this.i18n) ?? formatPersianNumber(lot.expiry),
+          })
         : null,
       this.i18n.instant('inventoryMove.lotLeft', { count: formatPersianNumber(lot.quantity) }),
     ]
@@ -697,7 +699,7 @@ export class InventoryMovementDialog {
     if (this.saving() || this.unpriced) return;
     this.submitted.set(true);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      markSubmitted(this.form);
       return;
     }
     const raw = this.form.getRawValue();

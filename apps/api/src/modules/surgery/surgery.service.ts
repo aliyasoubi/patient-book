@@ -718,7 +718,7 @@ export class SurgeryService {
 
   async update(
     id: string,
-    { expectedVersion, ...dto }: UpdateSurgeryDto,
+    { expectedVersion, nextContactAt, ...dto }: UpdateSurgeryDto,
     userId: string | null,
     role?: string,
   ): Promise<unknown> {
@@ -733,7 +733,11 @@ export class SurgeryService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!item) throw AppException.notFound(ErrorCode.SurgeryItemNotFound);
-      const versioned = expectedVersion !== undefined || !isFollowUpChange(dto);
+      // A day to call again comes only with an Undo, so only on its version.
+      const versioned =
+        expectedVersion !== undefined ||
+        nextContactAt !== undefined ||
+        !isFollowUpChange(dto);
       if (versioned && item.version !== expectedVersion) {
         throw AppException.conflict(ErrorCode.SurgeryItemModified);
       }
@@ -743,6 +747,16 @@ export class SurgeryService {
         dto,
         manager.getRepository(ImplantCase),
       );
+      // The Undo of a booking or a decline: back to open, with the day to
+      // call again that the change cleared.
+      if (
+        nextContactAt !== undefined &&
+        item.followUpStatus === FollowUpStatus.Open
+      ) {
+        item.nextContactAt = nextContactAt
+          ? JalaliDate.parse(nextContactAt).date
+          : null;
+      }
       await queue.save(item);
       if (registered) await this.auditRegistered(registered, userId, manager);
       await this.audit.recordRequired(
@@ -751,7 +765,8 @@ export class SurgeryService {
           action: 'update',
           entity: 'surgery_queue',
           entityId: id,
-          changes: dto,
+          changes:
+            nextContactAt === undefined ? dto : { ...dto, nextContactAt },
         },
         manager,
       );

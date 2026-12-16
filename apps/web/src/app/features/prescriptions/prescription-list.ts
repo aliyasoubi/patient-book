@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { ToastService } from '../../shared/ui';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
@@ -12,13 +12,14 @@ import type { PrescriptionTemplate } from '../../core/models/common.model';
 import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
+import { PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
 import { PbButton, PbIconButton, PbPage, PbPageHeader } from '../../shared/ui';
 import {
   PrescriptionDialog,
   type PrescriptionDialogData,
   type PrescriptionDialogResult,
 } from './prescription-dialog';
-import { quantityLabel, sortTemplates } from './prescription-format';
+import { isCount, sortTemplates } from './prescription-format';
 
 /** How long a card just saved stays marked: long enough to find it again. */
 const SAVED_MARK_MS = 1600;
@@ -36,6 +37,7 @@ const SAVED_MARK_MS = 1600;
     TranslatePipe,
     EmptyState,
     LoadError,
+    PersianNumberPipe,
     PbButton,
     PbIconButton,
     PbPage,
@@ -47,7 +49,7 @@ const SAVED_MARK_MS = 1600;
 export class PrescriptionList {
   private readonly prescriptions = inject(PrescriptionsService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly auth = inject(AuthService);
@@ -60,7 +62,7 @@ export class PrescriptionList {
   protected readonly savedId = signal<string | null>(null);
   private savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly quantity = quantityLabel;
+  protected readonly isCount = isCount;
 
   constructor() {
     this.load();
@@ -97,7 +99,7 @@ export class PrescriptionList {
     this.dialog
       .open<PrescriptionDialog, PrescriptionDialogData, PrescriptionDialogResult>(
         PrescriptionDialog,
-        { data, autoFocus: 'first-tabbable', width: '820px', maxWidth: '94vw' },
+        { data, autoFocus: 'first-tabbable', width: '900px', maxWidth: '94vw' },
       )
       .afterClosed()
       .subscribe((result) => {
@@ -131,9 +133,7 @@ export class PrescriptionList {
             this.say('prescriptions.deleted');
           },
           error: (error: unknown) => {
-            this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-              duration: 6000,
-            });
+            this.toast.error(this.errors.translate(error));
             if (error instanceof HttpErrorResponse && error.status === 404) this.load();
           },
         });
@@ -147,18 +147,12 @@ export class PrescriptionList {
   }
 
   private say(message: string): void {
-    this.snackBar.open(this.i18n.instant(message), this.i18n.instant('action.dismiss'), {
-      duration: 4000,
-    });
+    this.toast.success(this.i18n.instant(message));
   }
 
   /** Someone else changed it first: say so, and show the list as it now is. */
   private conflict(): void {
-    this.snackBar.open(
-      this.i18n.instant('error.prescriptionTemplateModified'),
-      this.i18n.instant('action.dismiss'),
-      { duration: 6000 },
-    );
+    this.toast.error(this.i18n.instant('error.prescriptionTemplateModified'));
     this.load();
   }
 }

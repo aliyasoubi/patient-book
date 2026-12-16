@@ -2,12 +2,23 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   CdkDrag,
   CdkDragDrop,
+  CdkDragStart,
   CdkDropList,
   CdkDropListGroup,
-  transferArrayItem,
 } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,8 +26,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import type { PageEvent } from '@angular/material/paginator';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   catchError,
@@ -44,6 +53,8 @@ import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dial
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
 import {
+  PbSwitcher,
+  PbAutoHeight,
   PbButton,
   PbFilterChips,
   PbPage,
@@ -54,11 +65,17 @@ import {
   PbSegmentedButton,
   PbSelectField,
   PbSurface,
+  ToastService,
 } from '../../shared/ui';
-import type { FilterChipOption, SegmentOption, SelectOption } from '../../shared/ui';
-import { LabCaseCard } from './lab-case-card';
-import { LabBookDialog, LabBookDialogData } from './lab-book-dialog';
+import type {
+  SwitcherOption,
+  FilterChipOption,
+  SegmentOption,
+  SelectOption,
+} from '../../shared/ui';
+import { LabCaseCard, LabCaseCardSkeleton } from './lab-case-card';
 import { LabListDialog } from './lab-list-dialog';
+import { LabBookDialog, LabBookDialogData } from './lab-book-dialog';
 import { LabReceiveDialog, LabReceiveDialogData } from './lab-receive-dialog';
 import { LabSendDialog, LabSendDialogData } from './lab-send-dialog';
 import type { LabReceiveParts, LabSendInput } from '../../core/services/lab.service';
@@ -77,28 +94,28 @@ const COLUMNS: readonly Omit<Column, 'cases'>[] = [
     stage: 'at_lab',
     title: 'labs.atLab',
     hint: 'labs.atLabHint',
-    icon: 'science',
+    icon: 'dental-lab',
     empty: 'labs.atLabEmpty',
   },
   {
     stage: 'at_clinic',
     title: 'labs.atClinic',
     hint: 'labs.atClinicHint',
-    icon: 'home_health',
+    icon: 'building',
     empty: 'labs.atClinicEmpty',
   },
   {
     stage: 'booked',
     title: 'labs.booked',
     hint: 'labs.bookedHint',
-    icon: 'event_available',
+    icon: 'calendar-check',
     empty: 'labs.bookedEmpty',
   },
   {
     stage: 'delivered',
     title: 'labs.delivered',
     hint: 'labs.deliveredHint',
-    icon: 'task_alt',
+    icon: 'circle-check',
     empty: 'labs.deliveredEmpty',
   },
 ];
@@ -129,6 +146,14 @@ const MOVES: Record<LabStage, readonly LabStage[]> = {
   delivered: [],
 };
 
+/** Which list of the board holds each column's cases. */
+const BOARD_KEY = {
+  at_lab: 'atLab',
+  at_clinic: 'atClinic',
+  booked: 'booked',
+  delivered: 'delivered',
+} as const satisfies Record<LabStage, keyof LabBoardData>;
+
 const EMPTY_BOARD: LabBoardData = {
   atLab: [],
   atClinic: [],
@@ -149,13 +174,14 @@ const WIDE_BOARD = '(min-width: 1360px)';
   selector: 'pb-lab-board',
   standalone: true,
   imports: [
+    PbSwitcher,
+    PbAutoHeight,
     ReactiveFormsModule,
     CdkDropListGroup,
     CdkDropList,
     CdkDrag,
     MatIconModule,
     MatMenuModule,
-    MatProgressBarModule,
     TranslatePipe,
     EmptyState,
     LoadError,
@@ -170,12 +196,16 @@ const WIDE_BOARD = '(min-width: 1360px)';
     PbSelectField,
     PbSurface,
     LabCaseCard,
+    LabCaseCardSkeleton,
   ],
   templateUrl: './lab-board.html',
   styleUrl: './lab-board.scss',
 })
 export class LabBoard {
   private readonly labs = inject(LabService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly appRef = inject(ApplicationRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly listReturn = inject(ListReturn);
@@ -186,7 +216,7 @@ export class LabBoard {
    */
   private readonly params = this.route.snapshot.queryParamMap;
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
   protected readonly auth = inject(AuthService);
@@ -198,6 +228,13 @@ export class LabBoard {
       .observe(WIDE_BOARD)
       .pipe(map((r) => r.matches)),
     { initialValue: true },
+  );
+  /** A phone: the two views share the header row with the buttons, so they tighten. */
+  protected readonly phone = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 559.98px)')
+      .pipe(map((r) => r.matches)),
+    { initialValue: false },
   );
 
   // -- Filters --------------------------------------------------------------
@@ -236,8 +273,10 @@ export class LabBoard {
     { value: 'overdue', label: 'labs.filterOverdue', icon: 'schedule', translate: true },
     { value: 'toBook', label: 'labs.filterToBook', icon: 'edit_calendar', translate: true },
   ];
-  protected readonly archiveFilter: FilterChipOption[] = [
-    { value: 'archived', label: 'labs.archivedOnly', icon: 'inventory_2', translate: true },
+  /** The board of work in hand, or the archive: two views, switched at the top. */
+  protected readonly views: SwitcherOption[] = [
+    { value: 'board', label: 'labs.viewBoard', icon: 'layout-dashboard' },
+    { value: 'archive', label: 'labs.viewArchive', icon: 'box' },
   ];
 
   private readonly labList = signal<Lab[]>([]);
@@ -330,7 +369,7 @@ export class LabBoard {
               )
             : this.labs
                 .board({ q: q || undefined, labId: labId || undefined })
-                .pipe(map((board) => this.data.set(board)));
+                .pipe(map((board) => this.moveCards(() => this.data.set(board))));
           // Keep what is on screen under a banner: an empty board reads as "nothing at the lab".
           return request.pipe(
             catchError(() => {
@@ -384,15 +423,88 @@ export class LabBoard {
     });
   }
 
-  protected reload(): void {
-    this.reloadTick.update((n) => n + 1);
+  /**
+   * Cards travel to where the new board puts them rather than vanishing from
+   * one column and appearing in another (FLIP). Before the new board renders,
+   * every card's place is noted; after, each card starts drawn at its old
+   * place and slides to its new one. A card crossing to another column lifts
+   * on the way — up a little, a touch larger — and settles; cards in its old
+   * column close the gap behind it; a card new to the board grows in where
+   * it lands.
+   */
+  private moveCards(apply: () => void, dropped?: string): void {
+    const root = this.host.nativeElement;
+    const cards = () => [...root.querySelectorAll<HTMLElement>('[data-case-id]')];
+    const before = new Map<string, DOMRect>();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const el of cards()) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width) before.set(el.dataset['caseId']!, rect);
+      }
+    }
+    apply();
+    // A drop: render now, in the same frame the drag ends, so the card is
+    // already where its preview landed — no frame of it back in its old column.
+    if (dropped) this.appRef.tick();
+    if (!before.size) return;
+    const play = (): void => {
+      for (const el of cards()) {
+        const last = el.getBoundingClientRect();
+        if (!last.width) continue;
+        const id = el.dataset['caseId']!;
+        // The dropped card is already in place: its preview settled there.
+        if (id === dropped) continue;
+        const first = before.get(id);
+        if (!first) {
+          el.animate(
+            [
+              { opacity: 0, transform: 'scale(0.94)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            {
+              duration: 360,
+              delay: 220,
+              easing: 'cubic-bezier(0.2, 0, 0, 1)',
+              fill: 'backwards',
+            },
+          );
+          continue;
+        }
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+        const across = Math.abs(dx) > 40;
+        el.style.position = 'relative';
+        el.style.zIndex = across ? '5' : '';
+        const run = el.animate(
+          across
+            ? [
+                { transform: `translate(${dx}px, ${dy}px)`, offset: 0 },
+                {
+                  transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 14}px) scale(1.03) rotate(${dx > 0 ? -1.2 : 1.2}deg)`,
+                  offset: 0.5,
+                },
+                { transform: 'none', offset: 1 },
+              ]
+            : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+          { duration: across ? 560 : 340, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        );
+        run.onfinish = run.oncancel = () => {
+          el.style.position = '';
+          el.style.zIndex = '';
+        };
+      }
+    };
+    // After a drop the new board is already drawn (the tick above): start
+    // the cards moving in this same frame, so none is ever painted unmoved.
+    if (dropped) play();
+    else afterNextRender(play, { injector: this.injector });
   }
 
   private loadLabs(): void {
     this.labs.labs().subscribe({ next: (labs) => this.labList.set(labs), error: () => undefined });
   }
 
-  /** Afterwards the lab filter and the cards show the labs' new names. */
   protected manageLabs(): void {
     this.dialog
       .open(LabListDialog, { width: '480px', maxWidth: '92vw' })
@@ -401,6 +513,10 @@ export class LabBoard {
         this.loadLabs();
         this.reload();
       });
+  }
+
+  protected reload(): void {
+    this.reloadTick.update((n) => n + 1);
   }
 
   protected setLab(id: string): void {
@@ -465,13 +581,14 @@ export class LabBoard {
           onCancel?.();
           return;
         }
-        // A changed day is taken back to the day before, not cancelled.
-        const before = c.stage === 'booked' ? c.appointmentAt : null;
+        const previousDate = c.stage === 'booked' ? c.appointmentAt : null;
         this.run(
           c,
           this.labs.book(c.id, date),
           'labs.bookedDone',
-          before ? (moved) => this.labs.book(moved.id, before, moved.version) : undefined,
+          previousDate
+            ? (moved) => this.labs.book(moved.id, previousDate, moved.version)
+            : undefined,
         );
       });
   }
@@ -503,11 +620,9 @@ export class LabBoard {
     this.labs.setPartsReturned(c.id, true).subscribe({
       next: () => {
         this.busy.set(null);
-        const ref = this.snackBar.open(
-          this.i18n.instant('labs.partsReturnedDone'),
-          this.i18n.instant('labs.undo'),
-          { duration: 8000 },
-        );
+        const ref = this.toast.success(this.i18n.instant('labs.partsReturnedDone'), {
+          action: this.i18n.instant('labs.undo'),
+        });
         ref.onAction().subscribe(() =>
           this.labs.setPartsReturned(c.id, false).subscribe({
             next: () => this.reload(),
@@ -525,7 +640,7 @@ export class LabBoard {
     request.subscribe({
       next: () => {
         this.busy.set(null);
-        this.snackBar.open(this.i18n.instant('labs.undone'), this.i18n.instant('action.dismiss'));
+        this.toast.success(this.i18n.instant('labs.undone'));
         this.reload();
       },
       error: (error: unknown) => this.writeFailed(error),
@@ -549,10 +664,7 @@ export class LabBoard {
         if (!confirmed) return;
         this.labs.archive(c.id).subscribe({
           next: () => {
-            this.snackBar.open(
-              this.i18n.instant('labs.archived'),
-              this.i18n.instant('action.dismiss'),
-            );
+            this.toast.success(this.i18n.instant('labs.archived'));
             this.reload();
           },
           error: (error: unknown) => this.writeFailed(error),
@@ -563,7 +675,7 @@ export class LabBoard {
   protected restore(c: LabCase): void {
     this.labs.restore(c.id).subscribe({
       next: () => {
-        this.snackBar.open(this.i18n.instant('labs.restored'), this.i18n.instant('action.dismiss'));
+        this.toast.success(this.i18n.instant('labs.restored'));
         if (this.archived().length === 1 && this.page() > 1) this.page.update((p) => p - 1);
         else this.reload();
       },
@@ -573,6 +685,38 @@ export class LabBoard {
 
   // -- Dragging ---------------------------------------------------------------------
 
+  /** How many cards a column's skeleton shows on first load: about what it usually holds. */
+  protected skeletonCards(stage: LabStage): number[] {
+    const n = { at_lab: 3, at_clinic: 2, booked: 2, delivered: 1 }[stage];
+    return Array.from({ length: n }, (_, i) => i);
+  }
+
+  /** The case being dragged, and the column it is over: they light the board up. */
+  protected readonly dragging = signal<LabCase | null>(null);
+  protected readonly over = signal<LabStage | null>(null);
+
+  /** While dragging: whether this column takes the card ('target'), is its home, or is out of reach. */
+  protected dropState(stage: LabStage): 'target' | 'home' | 'blocked' | null {
+    const c = this.dragging();
+    if (!c) return null;
+    if (c.stage === stage) return 'home';
+    return MOVES[c.stage].includes(stage) ? 'target' : 'blocked';
+  }
+
+  /** The dragged card's height, to hold its place in the column it left. */
+  protected readonly dragHeight = signal(0);
+
+  protected dragStarted(c: LabCase, event: CdkDragStart): void {
+    this.dragHeight.set(event.source.element.nativeElement.getBoundingClientRect().height);
+    this.over.set(c.stage);
+    this.dragging.set(c);
+  }
+
+  protected dragEnded(): void {
+    this.dragging.set(null);
+    this.over.set(null);
+  }
+
   /** Only a drop that is a real move lights up a column. */
   protected readonly canEnter = (drag: CdkDrag<LabCase>, drop: CdkDropList<LabCase[]>): boolean =>
     MOVES[drag.data.stage].includes(drop.id as LabStage);
@@ -581,13 +725,22 @@ export class LabBoard {
     if (event.previousContainer === event.container) return;
     const c = event.item.data;
     const to = event.container.id as LabStage;
-    // Show the card where it was dropped while the command runs; the reload
-    // that follows puts it in its real place, or back where it came from.
-    transferArrayItem(
-      event.previousContainer.data,
-      event.container.data,
-      event.previousIndex,
-      event.currentIndex,
+    // The card stays where it was dropped while the command runs: the board
+    // is redrawn with it there at once, the cards around it easing aside.
+    // The reload that follows puts it in its real place, or back where it
+    // came from if the move is cancelled — travelling either way.
+    const key = BOARD_KEY;
+    const board = this.data();
+    const target = board[key[to]].filter((x) => x.id !== c.id);
+    target.splice(Math.min(event.currentIndex, target.length), 0, { ...c, stage: to });
+    this.moveCards(
+      () =>
+        this.data.set({
+          ...board,
+          [key[c.stage]]: board[key[c.stage]].filter((x) => x.id !== c.id),
+          [key[to]]: target,
+        }),
+      c.id,
     );
     if (c.stage === 'at_lab' && to === 'at_clinic') this.receive(c, () => this.reload());
     else if (c.stage === 'at_clinic' && to === 'at_lab') this.sendAgain(c, () => this.reload());
@@ -599,7 +752,6 @@ export class LabBoard {
   /**
    * Run a move, then offer to take it back: the wrong button is the commonest
    * mistake on a board, and an undo right there beats a confirmation before.
-   * `takeBack` is how, when the case's own undo is not the way.
    */
   private run(
     c: LabCase,
@@ -611,11 +763,9 @@ export class LabBoard {
     request.subscribe({
       next: (moved) => {
         this.busy.set(null);
-        const ref = this.snackBar.open(
-          this.i18n.instant(message, { name: c.recordedName }),
-          this.i18n.instant('labs.undo'),
-          { duration: 8000 },
-        );
+        const ref = this.toast.success(this.i18n.instant(message, { name: c.recordedName }), {
+          action: this.i18n.instant('labs.undo'),
+        });
         ref.onAction().subscribe(() => this.undo(moved, takeBack?.(moved)));
         this.reload();
       },
@@ -630,9 +780,7 @@ export class LabBoard {
   private writeFailed(error: unknown): void {
     this.busy.set(null);
     if (error instanceof HttpErrorResponse && [404, 409].includes(error.status)) {
-      this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-        duration: 6000,
-      });
+      this.toast.error(this.errors.translate(error));
     }
     this.reload();
   }

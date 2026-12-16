@@ -17,7 +17,6 @@ import { MatDatepickerIntl } from '@angular/material/datepicker';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { MatPaginatorIntl } from '@angular/material/paginator';
-import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar';
 import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -26,11 +25,12 @@ import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
-import { versionInterceptor } from './core/interceptors/version.interceptor';
 import { PersianDatepickerIntl, PersianPaginatorIntl } from './core/i18n/material-intl';
 import { JALALI_DATE_FORMATS, JalaliDateAdapter } from './core/jalali/jalali-date-adapter';
 import { AuthService } from './core/services/auth.service';
+import { versionInterceptor } from './core/interceptors/version.interceptor';
 import { reloadOnStaleChunk } from './core/version/stale-chunk';
+import { ThemeService } from './core/services/theme.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -39,8 +39,7 @@ export const appConfig: ApplicationConfig = {
 
     // No router scroll restoration: it moves the window, and the window never
     // scrolls here. The shell resets the page on navigation, and the patient
-    // list restores its own offset (see PageScroll). A page whose code went
-    // with the last deploy is loaded from scratch (see reloadOnStaleChunk).
+    // list restores its own offset (see PageScroll).
     provideRouter(
       routes,
       withComponentInputBinding(),
@@ -63,6 +62,9 @@ export const appConfig: ApplicationConfig = {
       }),
       fallbackLang: 'fa',
       lang: 'fa',
+    }),
+    provideAppInitializer(() => {
+      inject(ThemeService);
     }),
     provideAppInitializer(() => firstValueFrom(inject(TranslateService).use('fa'))),
     provideAppInitializer(() => firstValueFrom(inject(AuthService).restoreSession())),
@@ -87,10 +89,6 @@ export const appConfig: ApplicationConfig = {
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: { appearance: 'outline', subscriptSizing: 'dynamic' },
-    },
-    {
-      provide: MAT_SNACK_BAR_DEFAULT_OPTIONS,
-      useValue: { duration: 4000, horizontalPosition: 'center', verticalPosition: 'bottom' },
     },
     {
       provide: MAT_TOOLTIP_DEFAULT_OPTIONS,

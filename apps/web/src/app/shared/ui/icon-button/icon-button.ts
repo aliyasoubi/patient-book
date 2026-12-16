@@ -126,6 +126,20 @@ type RouterLinkValue = string | readonly unknown[] | UrlTree;
         font-size: var(--pb-icon-sm);
       }
     }
+
+    /* On a touch screen a compact button keeps its 32px look but takes a
+       44px tap: an invisible margin around it, so the layout does not move. */
+    @media (pointer: coarse) {
+      :host([data-size='compact']) .mat-mdc-icon-button {
+        overflow: visible;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: -6px;
+        }
+      }
+    }
   `,
 })
 export class PbIconButton {

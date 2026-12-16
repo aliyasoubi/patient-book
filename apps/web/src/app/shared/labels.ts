@@ -12,6 +12,7 @@ import type {
   LabWorkType,
   UserRole,
 } from '../core/models/common.model';
+import type { LineIconName } from './ui/icon/line-icons';
 
 /**
  * Translation keys for the enum values the API speaks.
@@ -181,16 +182,16 @@ export function surgeryKindLabel(kind: string): string {
   }
 }
 
-export function surgeryKindIcon(kind: string): string {
+export function surgeryKindIcon(kind: string): LineIconName {
   switch (kind) {
     case 'implant':
-      return 'deployed_code';
+      return 'tooth-implant';
     case 'bone_graft':
-      return 'healing';
+      return 'bone';
     case 'sinus_lift':
-      return 'air';
+      return 'wind';
     default:
-      return 'dentistry';
+      return 'dental';
   }
 }
 
@@ -294,6 +295,8 @@ export function fieldLabel(key: string): string {
       return 'field.fullName';
     case 'resolvedIssue':
       return 'field.resolvedIssue';
+    case 'fatherName':
+      return 'field.fatherName';
     case 'recordedName':
       return 'field.recordedName';
     default:
@@ -356,6 +359,33 @@ export const TREATMENT_COLORS: Record<string, { bg: string; fg: string }> = {
 
 export function treatmentColor(key: string): { bg: string; fg: string } {
   return TREATMENT_COLORS[key] ?? TREATMENT_COLORS['primary'];
+}
+
+/**
+ * The treatment catalogue's icons. Each treatment type stores a Material
+ * Symbols name, which the seed writes, and Material draws no dental work: a
+ * diamond stood for a crown, a paint roller for a filling. Each is drawn
+ * instead as its dental line icon; a name not listed here gets a tooth.
+ */
+const TREATMENT_ICONS: Readonly<Record<string, LineIconName>> = {
+  layers: 'tooth-veneer',
+  colorize: 'tooth-composite',
+  deployed_code: 'tooth-implant',
+  content_cut: 'tooth-extraction',
+  healing: 'tooth-root-canal',
+  straighten: 'tooth-braces',
+  format_paint: 'tooth-filling',
+  diamond: 'tooth-crown',
+  surgical: 'scalpel',
+  cleaning_services: 'tooth-scaling',
+  light_mode: 'tooth-sparkle',
+  expand: 'tooth-gum',
+  star_shine: 'tooth-shine',
+};
+
+/** The line icon for a treatment type's stored icon name. */
+export function treatmentIcon(name: string | null | undefined): LineIconName {
+  return (name && TREATMENT_ICONS[name]) || 'dental';
 }
 
 const CONTACT_OUTCOME_LABELS: Record<ContactOutcome, string> = {
@@ -504,19 +534,19 @@ export function inventoryCategoryLabel(category: InventoryCategory): string {
 }
 
 /** Each shelf's icon; the implant, abutment and ortho ones match their registers'. */
-export const INVENTORY_CATEGORY_ICONS: Record<InventoryCategory, string> = {
-  implant: 'deployed_code',
-  prosthetic: 'hardware',
-  regenerative: 'healing',
+export const INVENTORY_CATEGORY_ICONS: Record<InventoryCategory, LineIconName> = {
+  implant: 'tooth-implant',
+  prosthetic: 'tooth-crown',
+  regenerative: 'bone',
   anesthesia: 'syringe',
-  restorative: 'dentistry',
-  endo: 'stylus',
-  impression: 'layers',
-  surgery: 'surgical',
-  orthodontic: 'straighten',
-  consumable: 'masks',
-  hygiene: 'clean_hands',
-  other: 'inventory_2',
+  restorative: 'tooth-filling',
+  endo: 'tooth-root-canal',
+  impression: 'dental-arch',
+  surgery: 'scalpel',
+  orthodontic: 'tooth-braces',
+  consumable: 'mask',
+  hygiene: 'toothbrush',
+  other: 'box',
 };
 
 /**

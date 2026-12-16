@@ -7,8 +7,8 @@ import type { ToothWork } from './teeth';
 import { type ToothWorkKind, PbToothWorkPicker } from './tooth-work-picker';
 
 const KINDS: ToothWorkKind[] = [
-  { value: 'crown', label: 'روکش', mark: 'ر', tone: 'sky' },
-  { value: 'laminate', label: 'لمینیت', mark: 'ل', tone: 'teal' },
+  { value: 'crown', label: 'روکش', mark: 'ر', tone: 'sky', icon: 'tooth-crown' },
+  { value: 'laminate', label: 'لمینیت', mark: 'ل', tone: 'teal', icon: 'tooth-veneer' },
 ];
 
 @Component({
@@ -37,14 +37,8 @@ function setup(value: ToothWork[] = []) {
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const host = fixture.componentInstance;
-  /** The tooth button for an FDI number: quadrant 1 is drawn 7…1, quadrant 2 1…7. */
-  const tooth = (fdi: number): HTMLButtonElement => {
-    const buttons = [...el.querySelectorAll<HTMLButtonElement>('.chart__tooth')];
-    const order = [1, 2, 4, 3].flatMap((q) =>
-      [1, 2, 3, 4, 5, 6, 7].map((n) => q * 10 + (q === 1 || q === 4 ? 8 - n : n)),
-    );
-    return buttons[order.indexOf(fdi)];
-  };
+  const tooth = (fdi: number): HTMLButtonElement =>
+    el.querySelector<HTMLButtonElement>(`button[data-fdi="${fdi}"]`)!;
   const tap = (fdi: number) => {
     tooth(fdi).click();
     fixture.detectChanges();
@@ -62,6 +56,15 @@ function setup(value: ToothWork[] = []) {
 }
 
 describe('PbToothWorkPicker', () => {
+  it('marks the whole upper jaw, 1 to 7 a side, and takes it off again', () => {
+    const { host, shortcut, el } = setup();
+    expect(el.querySelector('button[data-fdi="18"]')).toBeNull();
+    shortcut(0);
+    expect(host.value()).toHaveLength(14);
+    shortcut(0);
+    expect(host.value()).toEqual([]);
+  });
+
   it('puts the chosen work on a tapped tooth, and a second tap takes it off', () => {
     const { host, tap, tooth } = setup();
     tap(16);

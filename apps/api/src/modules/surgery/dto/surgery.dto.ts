@@ -237,6 +237,17 @@ export class UpdateSurgeryDto extends PartialType(
   @Min(1)
   @IsOptional()
   expectedVersion?: number;
+
+  /**
+   * The day to call the patient again, as a Jalali date: sent by an Undo that
+   * reopens the follow-up, to put back the day that booking or declining it
+   * cleared. Kept only while the follow-up is `open`, and always checked
+   * against `expectedVersion`.
+   */
+  @ApiPropertyOptional({ example: '1405/09/28' })
+  @Validate(IsJalaliDateConstraint)
+  @IsOptional()
+  nextContactAt?: string | null;
 }
 
 /**

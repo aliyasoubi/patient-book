@@ -1,22 +1,22 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/services/auth.service';
-import { ThemeService, ThemeMode } from '../../core/services/theme.service';
-import { roleLabel } from '../../shared/labels';
-import { PbButton, PbPage, PbPageHeader, PbSegmentedButton, PbSurface } from '../../shared/ui';
-import type { SegmentOption } from '../../shared/ui';
+import { Accent, ThemeService, ThemeMode } from '../../core/services/theme.service';
 import { Users } from './users';
+import { roleLabel } from '../../shared/labels';
+import { PbButton, PbIcon, PbPage, PbPageHeader, PbSwitcher } from '../../shared/ui';
+import type { SwitcherOption } from '../../shared/ui';
 
 /**
- * Appearance, account and, for an administrator, the staff accounts. The labs are managed on the lab board. Backups and the
+ * Appearance, account and staff management. Backups and the
  * Excel export/reconcile tools are deliberately not here: they are operated from
  * the server's terminal (see the README), not from the clinic's screens.
  */
 @Component({
   selector: 'pb-settings',
   standalone: true,
-  imports: [PbSegmentedButton, PbButton, PbSurface, PbPageHeader, TranslatePipe, PbPage, Users],
+  imports: [PbButton, PbIcon, PbSwitcher, PbPageHeader, TranslatePipe, PbPage, Users],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -26,11 +26,18 @@ export class Settings {
 
   protected readonly roleLabel = roleLabel;
 
-  protected readonly themeOptions: SegmentOption[] = [
-    { value: 'system', label: 'settings.automatic', icon: 'brightness_auto', translate: true },
-    { value: 'light', label: 'settings.light', icon: 'light_mode', translate: true },
-    { value: 'dark', label: 'settings.dark', icon: 'dark_mode', translate: true },
+  protected readonly modes: readonly SwitcherOption[] = [
+    { value: 'system', label: 'settings.automatic', icon: 'device-desktop' },
+    { value: 'light', label: 'settings.light', icon: 'sun' },
+    { value: 'dark', label: 'settings.dark', icon: 'moon' },
   ];
+  protected readonly accents: readonly { value: Accent; label: string }[] = [
+    { value: 'orange', label: 'settings.accentOrange' },
+    { value: 'sage', label: 'settings.accentSage' },
+    { value: 'dusk', label: 'settings.accentDusk' },
+  ];
+  /** The letter on the person's tile. */
+  protected readonly initial = computed(() => (this.auth.user()?.fullName ?? '').trim().charAt(0));
 
   protected setTheme(mode: ThemeMode): void {
     this.theme.set(mode);

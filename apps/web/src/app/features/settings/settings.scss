@@ -1,17 +1,119 @@
-.account-row {
+@use '../../../styles/settings-page';
+
+@include settings-page.sections;
+
+.who-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--pb-space-3);
-  flex-wrap: wrap;
+  gap: var(--pb-space-4);
+}
 
-  strong {
-    display: block;
-    font: var(--mat-sys-title-medium);
+/* The page is what the split measures: a container cannot query itself. */
+pb-page {
+  container: settings / inline-size;
+}
+
+.set--split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-4);
+
+  @container settings (min-width: 900px) {
+    display: grid;
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ── The accent: three swatches under the display mode ───────────────── */
+
+.accents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-space-2);
+  margin-block-start: var(--pb-space-4);
+}
+
+.accents__label {
+  flex-basis: 100%;
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.accent {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--pb-space-2);
+  block-size: 44px;
+  padding-inline: var(--pb-space-2) var(--pb-space-3);
+  border: 1px solid var(--pb-neutral-200);
+  border-radius: 12px;
+  background: var(--pb-surface);
+  color: var(--pb-neutral-600);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--pb-duration-medium) var(--pb-ease-standard),
+    background-color var(--pb-duration-medium) var(--pb-ease-standard),
+    color var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
+
+  &:hover:not(.is-on) {
+    background: var(--pb-neutral-50);
+    color: var(--pb-graphite);
   }
 
-  &__meta {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
+  &:active {
+    scale: 0.97;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+
+  &.is-on {
+    border-color: var(--pb-brand);
+    background: color-mix(in srgb, var(--pb-brand) 8%, var(--pb-surface));
+    color: var(--pb-graphite);
+  }
+}
+
+/* The hue, and a tick that grows in when it is the one chosen. */
+.accent__swatch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--pb-brand);
+  color: #fff;
+
+  pb-icon {
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity var(--pb-duration-short) var(--pb-ease-standard),
+      scale var(--pb-duration-long) var(--pb-ease-spring);
+  }
+
+  .is-on & pb-icon {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accent,
+  .accent__swatch pb-icon {
+    transition: none;
   }
 }

@@ -24,6 +24,7 @@ import {
   labStage,
   latestTrip,
   openTrip,
+  partsOwedSql,
   timeliness,
   todayIso,
 } from './lab-stage';
@@ -79,7 +80,7 @@ const partsOwed = (c: LabCase): boolean =>
   (c.impressionCount ?? 0) + (c.analogCount ?? 0) > 0 && !c.partsReturnedAt;
 
 /** `partsOwed` as SQL; never null, so `NOT` of it is its exact complement. */
-const PARTS_OWED_SQL = `(coalesce(c."impressionCount", 0) + coalesce(c."analogCount", 0) > 0 AND c."partsReturnedAt" IS NULL)`;
+const PARTS_OWED_SQL = partsOwedSql('c');
 
 /**
  * Lab work, case by case. A case only ever moves through the four commands

@@ -1,0 +1,408 @@
+/*
+ * A row of the follow-up sheet. The column template comes from the page
+ * (`--fu-columns`), shared with the header above. The state shows in one
+ * place only — a dot and the "when" headline in its colour — so a page of
+ * late rows reads calm, not as a wall of red; the group header above
+ * already says which group it is.
+ */
+
+:host {
+  --_edge: var(--pb-neutral-300);
+  --_ink: var(--pb-graphite);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--fu-columns);
+  align-items: center;
+  gap: var(--pb-space-4);
+  min-block-size: 76px;
+  padding: var(--pb-space-3) var(--pb-space-5);
+  border-block-start: 1px solid var(--pb-neutral-100);
+  transition:
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    opacity var(--pb-duration-medium) var(--pb-ease-standard);
+}
+
+:host(:hover) {
+  background: color-mix(in srgb, var(--pb-neutral-100) 45%, transparent);
+}
+
+:host(.is-busy) {
+  opacity: 0.55;
+}
+
+:host([data-state='overdue']) {
+  --_edge: var(--pb-danger);
+  --_ink: var(--pb-danger-ink);
+}
+
+:host([data-state='due']) {
+  --_edge: var(--pb-warn);
+  --_ink: var(--pb-warn-ink);
+}
+
+:host([data-state='pending']) {
+  --_edge: var(--pb-brand);
+  --_ink: var(--pb-graphite);
+}
+
+:host([data-state='booked']) {
+  --_edge: var(--pb-success);
+  --_ink: var(--pb-success-ink);
+}
+
+/* Settled or called off: still listed, but it reads as done. */
+:host([data-state='declined']),
+:host([data-state='off']) {
+  --_edge: var(--pb-neutral-300);
+  --_ink: var(--pb-neutral-500);
+
+  .who__name,
+  .work__kind {
+    color: var(--pb-neutral-500);
+  }
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+/* ── When ── */
+.when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  color: var(--_ink);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.3;
+
+  /* The state's dot. */
+  &::before {
+    content: '';
+    flex: 0 0 auto;
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--_edge);
+  }
+
+  &--quiet {
+    color: var(--pb-neutral-500);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.when__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 16px;
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+
+  pb-icon {
+    color: var(--pb-neutral-400);
+  }
+}
+
+/* ── Who ── */
+.cell--who {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--pb-space-3);
+}
+
+.avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 13px;
+  background: var(--pb-neutral-100);
+  color: var(--pb-neutral-600);
+  font-size: 1rem;
+  font-weight: 800;
+  transition: scale var(--pb-duration-medium) var(--pb-ease-spring);
+
+  :host(:hover) & {
+    scale: 1.06;
+  }
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+.who__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--pb-graphite);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.who__warn {
+  display: inline-grid;
+  color: var(--pb-danger);
+}
+
+.who__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--pb-space-3);
+  font-size: 0.8125rem;
+}
+
+.who__file {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--pb-neutral-100);
+  color: var(--pb-neutral-600);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard);
+
+  &:hover {
+    background: color-mix(in srgb, var(--pb-brand) 10%, var(--pb-surface));
+    color: var(--pb-brand-strong);
+  }
+}
+
+.who__unlinked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pb-warn-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  .mat-icon {
+    inline-size: 14px;
+    block-size: 14px;
+    font-size: 14px;
+  }
+}
+
+/* ── Work ── */
+.work__kind {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--pb-graphite);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  pb-icon {
+    color: var(--pb-neutral-500);
+  }
+}
+
+.work__teeth {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.work__tooth {
+  min-inline-size: 26px;
+  padding: 1px 5px;
+  border: 1px solid var(--pb-neutral-200);
+  border-radius: 6px;
+  color: var(--pb-graphite);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.work__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--pb-space-2);
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+
+  > * + *::before {
+    content: '·';
+    margin-inline-end: var(--pb-space-2);
+    color: var(--pb-neutral-300);
+  }
+}
+
+.work__brand {
+  color: var(--pb-neutral-600);
+  font-weight: 600;
+  cursor: default;
+}
+
+/* ── Contact ── */
+.contact__outcome {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--pb-neutral-100);
+  color: var(--pb-neutral-600);
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  &[data-outcome='booked'] {
+    background: color-mix(in srgb, var(--pb-success) 10%, var(--pb-surface));
+    color: var(--pb-success-ink);
+  }
+
+  &[data-outcome='declined'] {
+    background: color-mix(in srgb, var(--pb-danger) 8%, var(--pb-surface));
+    color: var(--pb-danger-ink);
+  }
+
+  &[data-outcome='call_later'] {
+    background: color-mix(in srgb, var(--pb-warn) 10%, var(--pb-surface));
+    color: var(--pb-warn-ink);
+  }
+}
+
+.contact__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+}
+
+.contact__note {
+  display: inline-grid;
+  color: var(--pb-neutral-500);
+  cursor: help;
+}
+
+.contact__none {
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+}
+
+.contact__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+
+  &.is-due {
+    color: var(--pb-warn-ink);
+    font-weight: 700;
+  }
+}
+
+/* ── Actions ── */
+.cell--actions {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pb-space-1);
+}
+
+.call {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 36px;
+  padding-inline: var(--pb-space-3);
+  border: 1px solid var(--pb-neutral-200);
+  border-radius: 11px;
+  background: var(--pb-surface);
+  color: var(--pb-graphite);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    box-shadow var(--pb-duration-medium) var(--pb-ease-standard),
+    scale var(--pb-duration-short) var(--pb-ease-standard);
+
+  pb-icon {
+    color: var(--pb-brand);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--pb-neutral-300);
+    box-shadow: var(--pb-shadow-sm);
+  }
+
+  &:active:not(:disabled) {
+    scale: 0.96;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* ── Narrow: a small card, "when" and the actions on top ── */
+@container fu (max-width: 820px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'when actions'
+      'who who'
+      'work contact';
+    row-gap: var(--pb-space-3);
+    padding-inline: var(--pb-space-4);
+  }
+
+  .cell--when {
+    grid-area: when;
+  }
+
+  .cell--who {
+    grid-area: who;
+  }
+
+  .cell--work {
+    grid-area: work;
+  }
+
+  .cell--contact {
+    grid-area: contact;
+  }
+
+  .cell--actions {
+    grid-area: actions;
+  }
+}
+
+@container fu (max-width: 520px) {
+  :host {
+    grid-template-areas:
+      'when actions'
+      'who who'
+      'work work'
+      'contact contact';
+  }
+}

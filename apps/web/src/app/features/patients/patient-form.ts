@@ -1,11 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
@@ -19,6 +17,7 @@ import {
   fieldLabel,
   genderLabel,
   treatmentColor,
+  treatmentIcon,
 } from '../../shared/labels';
 import {
   digitString,
@@ -41,18 +40,19 @@ import type { EducationLevel, Gender } from '../../core/models/common.model';
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import type { ApiErrorBody } from '../../core/i18n/api-error-code';
 import {
+  PbFormSkeleton,
   PbBanner,
   PbButton,
   PbDateField,
-  PbFieldGrid,
-  PbFormActions,
+  PbIcon,
   PbPage,
   PbPageHeader,
+  PbFormPreview,
   PbSelectField,
   PbStatusChip,
-  PbSurface,
   PbTextField,
   PbTextareaField,
+  ToastService,
 } from '../../shared/ui';
 import type { SelectOption, TextFieldOption } from '../../shared/ui';
 import { adoptUntouched } from '../../shared/form-sync';
@@ -62,6 +62,9 @@ import {
   mergeTreatments,
 } from './patient-form.utils';
 import { AuthService } from '../../core/services/auth.service';
+import { PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
+import { PhonePipe } from '../../shared/pipes/phone.pipe';
+import { firstInvalidFocuser, markSubmitted } from '../../shared/ui/form-submitted';
 
 /** Literal keys, so the i18n check can see every one is translated. */
 const DUPLICATE_REASON_KEYS: Readonly<Record<DuplicateReason, string>> = {
@@ -74,8 +77,9 @@ const DUPLICATE_REASON_KEYS: Readonly<Record<DuplicateReason, string>> = {
   selector: 'pb-patient-form',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
+    PbFormSkeleton,
     ReactiveFormsModule,
-    MatProgressBarModule,
     PbBanner,
     PbStatusChip,
     PbTextField,
@@ -83,24 +87,26 @@ const DUPLICATE_REASON_KEYS: Readonly<Record<DuplicateReason, string>> = {
     PbSelectField,
     PbDateField,
     PbButton,
-    PbSurface,
+    PbIcon,
     PbPageHeader,
-    MatIconModule,
+    PbFormPreview,
     TranslatePipe,
     PbPage,
-    PbFieldGrid,
-    PbFormActions,
+    PersianNumberPipe,
+    PhonePipe,
   ],
   templateUrl: './patient-form.html',
   styleUrl: './patient-form.scss',
 })
 export class PatientForm implements HasUnsavedChanges {
+  protected readonly treatmentIcon = treatmentIcon;
   private readonly fb = inject(FormBuilder);
+  private readonly focusFirstInvalid = firstInvalidFocuser();
   private readonly auth = inject(AuthService);
   protected readonly canEditClinicalNotes = this.auth.can('editClinicalNotes');
   private readonly service = inject(PatientsService);
   private readonly router = inject(Router);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
@@ -171,6 +177,60 @@ export class PatientForm implements HasUnsavedChanges {
     notes: [''],
   });
 
+  /** The whole form as it stands, for the preview beside it. */
+  protected readonly v = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), {
+    initialValue: this.form.getRawValue(),
+  });
+
+  protected readonly previewName = computed(() =>
+    [this.v().firstName, this.v().lastName]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(' '),
+  );
+
+  protected readonly previewInitial = computed(() => (this.previewName() || '').charAt(0));
+
+  /** Whole years since the birth date, once there is one. */
+  protected readonly previewAge = computed(() => {
+    const birth = this.v().birthDate;
+    if (!birth) return null;
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    const beforeBirthday =
+      now.getMonth() < birth.getMonth() ||
+      (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate());
+    if (beforeBirthday) age--;
+    return age >= 0 && age < 130 ? age : null;
+  });
+
+  protected readonly selectedTreatmentNames = computed(() => {
+    const chosen = this.selectedTreatments();
+    return this.treatmentTypes()
+      .filter((type) => chosen.has(type.code))
+      .map((type) => type.nameFa);
+  });
+
+  /** How much of the file is filled in, of the fields a front desk is asked for. */
+  protected readonly completeness = computed(() => {
+    const v = this.v();
+    const filled = [
+      v.fileNo,
+      v.firstName,
+      v.lastName,
+      v.fatherName,
+      v.nationalId,
+      v.gender !== 'unknown',
+      v.birthDate,
+      v.mobile,
+      v.homeAddress,
+      v.occupation,
+      v.education !== 'unknown',
+      v.referralSourceName,
+    ].filter(Boolean).length;
+    return Math.round((filled / 12) * 100);
+  });
+
   private readonly referralTyped = toSignal(this.form.controls.referralSourceName.valueChanges, {
     initialValue: '',
   });
@@ -205,7 +265,10 @@ export class PatientForm implements HasUnsavedChanges {
 
   private nameMatches(typed: string, all: NameSuggestion[]): TextFieldOption[] {
     const needle = typed.trim().toLowerCase();
-    const matches = needle ? all.filter((s) => s.name.toLowerCase().includes(needle)) : all;
+    // Nothing typed, nothing offered: a list opened on an empty field covers
+    // the field's own "required" line when a refused save focuses it.
+    if (!needle) return [];
+    const matches = all.filter((s) => s.name.toLowerCase().includes(needle));
     return matches.slice(0, 8).map((s) => ({ value: s.name, label: s.name }));
   }
 
@@ -370,6 +433,12 @@ export class PatientForm implements HasUnsavedChanges {
     return parsed && this.dateAdapter.isValid(parsed) ? parsed : null;
   }
 
+  /** A gender chip. */
+  protected setGender(value: string): void {
+    this.form.controls.gender.setValue(value as Gender);
+    this.form.controls.gender.markAsDirty();
+  }
+
   protected toggleTreatment(code: string): void {
     this.selectedTreatments.update((set) => {
       const next = new Set(set);
@@ -397,15 +466,8 @@ export class PatientForm implements HasUnsavedChanges {
     // previous record and whatever has been patched in so far.
     if (this.loading()) return;
     if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
-      // Works regardless of whether a field binds via `formControlName` or the
-      // design-system atoms' `[formControl]` — both apply the same NgControl
-      // status classes to the control's own host element.
-      const firstInvalid = document.querySelector<HTMLElement>(
-        '.form input.ng-invalid, .form textarea.ng-invalid, .form mat-select.ng-invalid',
-      );
-      firstInvalid?.focus();
-      firstInvalid?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      markSubmitted(this.form);
+      this.focusFirstInvalid();
       return;
     }
 
@@ -468,14 +530,11 @@ export class PatientForm implements HasUnsavedChanges {
         : this.service.create(payload);
 
     request.subscribe({
-      // `saving` stays on until the form has gone: a second tap on Save while
-      // the record page loads would send it again, and fail as a clash.
       next: (patient) => {
-        this.snackBar.open(
+        this.toast.success(
           this.isEdit()
             ? this.i18n.instant('patientForm.saved')
             : this.i18n.instant('patientForm.created'),
-          this.i18n.instant('action.dismiss'),
         );
         this.saved = true;
         void this.router.navigate(['/patients', patient.id]);
@@ -524,13 +583,11 @@ export class PatientForm implements HasUnsavedChanges {
         const message = changed.length
           ? this.i18n.instant('patientForm.conflict', { fields })
           : this.i18n.instant('patientForm.conflictNoFields');
-        this.snackBar.open(message, this.i18n.instant('action.dismiss'), { duration: 15000 });
+        this.toast.warning(message, { duration: 15000 });
       },
       // Most likely archived or deleted meanwhile — a 404 the interceptor leaves to us.
       error: (error: unknown) =>
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'), {
-          duration: 15000,
-        }),
+        this.toast.error(this.errors.translate(error), { duration: 15000 }),
     });
   }
 
@@ -552,7 +609,7 @@ export class PatientForm implements HasUnsavedChanges {
         const failure = failures[0];
         if (!control || !failure) continue;
         control.setErrors({ server: this.errors.field(path, failure.code, failure.params) });
-        control.markAsTouched();
+        markSubmitted(control);
       }
     }
 
@@ -568,9 +625,9 @@ export class PatientForm implements HasUnsavedChanges {
 
     if (target) {
       this.form.controls[target].setErrors({ server: message });
-      this.form.controls[target].markAsTouched();
+      markSubmitted(this.form.controls[target]);
     }
-    this.snackBar.open(message, this.i18n.instant('action.dismiss'), { duration: 6000 });
+    this.toast.error(message);
   }
 
   protected cancel(): void {

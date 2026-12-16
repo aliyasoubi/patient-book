@@ -9,6 +9,7 @@ import { ActiveSession, AuthSession, AuthUser, UserRole } from '../models/common
 export interface TotpSetup {
   secret: string;
   qrDataUrl: string;
+  qrModules?: number;
 }
 import { environment } from '../../../environments/environment';
 

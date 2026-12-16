@@ -10,7 +10,6 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   catchError,
@@ -33,6 +32,7 @@ import type {
 } from '../../core/models/common.model';
 import { RegistryService } from '../../core/services/registry.service';
 import { LoadError } from '../../shared/components/load-error';
+import { JalaliPipe } from '../../shared/pipes/jalali.pipe';
 import {
   INVENTORY_CATEGORIES,
   INVENTORY_CATEGORY_ICONS,
@@ -52,6 +52,8 @@ import {
   PbSurface,
 } from '../../shared/ui';
 import type { FilterChipOption, SelectOption } from '../../shared/ui';
+import { PbIcon } from '../../shared/ui/icon/icon';
+import type { LineIconName } from '../../shared/ui/icon/line-icons';
 
 type Period = 6 | 12;
 
@@ -78,7 +80,7 @@ interface ItemRow {
 interface CategoryGroup {
   category: InventoryCategory;
   label: string;
-  icon: string;
+  icon: LineIconName;
   rows: ItemRow[];
 }
 
@@ -96,9 +98,10 @@ interface CategoryGroup {
   standalone: true,
   imports: [
     MatIconModule,
-    MatProgressBarModule,
+    PbIcon,
     TranslatePipe,
     PersianNumberPipe,
+    JalaliPipe,
     LoadError,
     PbFilterChips,
     PbListToolbar,
@@ -173,7 +176,7 @@ export class MaterialConsumptionReport {
   protected readonly trackedNote = computed(() => {
     const report = this.report();
     if (!report?.trackedFrom || report.months.every((m) => m.tracked)) return null;
-    return report.trackedFrom;
+    return { jalali: report.trackedFrom, precision: 'day' as const };
   });
 
   constructor() {

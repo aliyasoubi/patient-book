@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import type { ActiveSession } from '../../core/models/common.model';
+import { ConfirmDialog, type ConfirmData } from '../../shared/components/confirm-dialog';
 import { jalaliStamp } from '../../shared/pipes/jalali.pipe';
-import { PbBanner, PbButton, PbStatusChip, PbSurface } from '../../shared/ui';
+import { PbBanner, PbButton, PbStatusChip, PbSurface, ToastService } from '../../shared/ui';
 import { describeDevice, displayIp } from './device';
 
 /**
@@ -23,9 +24,11 @@ import { describeDevice, displayIp } from './device';
 })
 export class ActiveSessions {
   private readonly auth = inject(AuthService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly errors = inject(ApiErrorTranslator);
+  private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslateService);
+  private confirming = false;
 
   /** Mirrors the API: an administrator is shown every account's sessions. */
   protected readonly everyone = this.auth.can('manageUsers');
@@ -41,8 +44,8 @@ export class ActiveSessions {
         ...s,
         device: describeDevice(s.userAgent),
         ip: displayIp(s.ip),
-        signedIn: jalaliStamp(s.createdAt),
-        lastSeen: jalaliStamp(s.lastSeenAt),
+        signedIn: jalaliStamp(s.createdAt, this.i18n),
+        lastSeen: jalaliStamp(s.lastSeenAt, this.i18n),
       })),
   );
 
@@ -60,16 +63,38 @@ export class ActiveSessions {
   }
 
   protected end(session: ActiveSession): void {
-    if (this.ending()) return;
-    this.ending.set(session.id);
-    this.auth.endSession(session.id).subscribe({
+    if (session.current || this.confirming || this.ending()) return;
+    const data: ConfirmData = {
+      title: this.i18n.instant('sessions.confirmEndTitle'),
+      message: this.i18n.instant('sessions.confirmEndMessage', {
+        user: session.user.fullName,
+        device:
+          describeDevice(session.userAgent).label ?? this.i18n.instant('sessions.unknownDevice'),
+        at: jalaliStamp(session.createdAt, this.i18n),
+      }),
+      confirmLabel: this.i18n.instant('sessions.end'),
+      tone: 'warn',
+    };
+    this.confirming = true;
+    this.dialog
+      .open(ConfirmDialog, { data, width: '420px', maxWidth: '92vw' })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        this.confirming = false;
+        if (confirmed) this.endSession(session.id);
+      });
+  }
+
+  private endSession(id: string): void {
+    this.ending.set(id);
+    this.auth.endSession(id).subscribe({
       next: () => {
         this.ending.set(null);
-        this.sessions.update((list) => list?.filter((s) => s.id !== session.id) ?? null);
+        this.sessions.update((list) => list?.filter((s) => s.id !== id) ?? null);
       },
       error: (error: unknown) => {
         this.ending.set(null);
-        this.snackBar.open(this.errors.translate(error), this.i18n.instant('action.dismiss'));
+        this.toast.error(this.errors.translate(error));
       },
     });
   }

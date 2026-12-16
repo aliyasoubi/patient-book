@@ -123,7 +123,7 @@ export type InsuranceLetterPrintDialogResult = PatientInsuranceLetter | undefine
           {{ 'action.cancel' | translate }}
         </pb-button>
         <pb-button
-          variant="text"
+          variant="flat"
           type="submit"
           icon="print"
           [disabled]="!chosen()"
