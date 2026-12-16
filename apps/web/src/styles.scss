@@ -557,6 +557,11 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
   }
 }
 
+/* Open from the start: shown as it is, not eased open as the page arrives. */
+.pb-reveal.is-instant {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pb-reveal {
     transition-duration: 0ms;

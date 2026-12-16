@@ -1,7 +1,7 @@
 @if (label()) {
   <label class="pb-input__label" [for]="id">{{ label() }}</label>
 }
-<div class="pb-input__box" [class.pb-input__box--invalid]="showError()">
+<div class="pb-input__box" [class.pb-input__box--invalid]="showError() || invalid()">
   @if (prefixIcon(); as icon) {
     <pb-icon class="pb-input__icon" [name]="icon" />
   }
@@ -18,7 +18,7 @@
     [attr.spellcheck]="ltr() ? 'false' : null"
     [readOnly]="readOnly()"
     [attr.dir]="ltr() ? 'ltr' : null"
-    [attr.aria-invalid]="showError() || null"
+    [attr.aria-invalid]="showError() || invalid() || null"
     [attr.aria-describedby]="message() || showInlineHint() ? messageId : null"
     [class.pb-input__control--ltr]="ltr()"
   />

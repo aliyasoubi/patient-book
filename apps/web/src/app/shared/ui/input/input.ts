@@ -61,6 +61,12 @@ export class PbInput {
    * first submit attempt, so nothing is flagged while the user is still typing.
    */
   readonly showErrors = input<boolean | null>(null);
+  /**
+   * Marks the field wrong when the form shows the reason elsewhere (a
+   * rejected current password, explained in the rules list): a red box and
+   * `aria-invalid`, no message line of its own.
+   */
+  readonly invalid = input(false);
   /** Whether the show-password button takes a Tab stop. */
   readonly toggleInTabOrder = input(true);
   /** Validator key → message, overriding the built-in default for that key. */

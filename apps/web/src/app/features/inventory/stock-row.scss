@@ -379,3 +379,17 @@
   font-size: var(--pb-type-xs, 0.75rem);
   font-variant-numeric: tabular-nums;
 }
+
+/* A finger-sized tap on touch screens, the same look: the hit area reaches
+   past the button's own 34×30 box. */
+@media (pointer: coarse) {
+  .stepper__btn {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px -4px;
+    }
+  }
+}

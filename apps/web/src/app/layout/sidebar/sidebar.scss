@@ -438,3 +438,33 @@ $gutter: var(--pb-space-3);
     animation-duration: 1ms;
   }
 }
+
+/*
+ * A touch tablet has no hover, so the rail's tooltips never show: there the
+ * names sit under the icons, small, as on a navigation rail.
+ */
+@media (pointer: coarse) {
+  :host(.is-collapsed) {
+    .sidebar__link {
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      block-size: auto;
+      min-block-size: 52px;
+      padding: 6px 2px;
+    }
+
+    .sidebar__label {
+      opacity: 1;
+      translate: none;
+      white-space: normal;
+      text-align: center;
+      font-size: 0.6875rem;
+      line-height: 1.25;
+    }
+
+    .sidebar__link[data-tip]::after {
+      display: none;
+    }
+  }
+}

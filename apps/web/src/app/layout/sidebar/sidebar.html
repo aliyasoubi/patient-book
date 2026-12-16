@@ -11,7 +11,7 @@
         class="sidebar__tool"
         (click)="spotlight.open()"
         [attr.aria-label]="'globalSearch.aria' | translate"
-        [attr.data-tip]="'globalSearch.openTooltip' | translate"
+        [attr.data-tip]="spotlight.tooltipKey | translate"
       >
         <pb-icon name="search" [size]="20" />
       </button>
@@ -70,7 +70,11 @@
       (click)="userMenuOpen.set(!userMenuOpen())"
       [attr.aria-expanded]="userMenuOpen()"
       aria-haspopup="menu"
-      [attr.aria-label]="'app.userAccount' | translate"
+      [attr.aria-label]="
+        auth.user()?.fullName
+          ? ('app.userAccountOf' | translate: { name: auth.user()?.fullName })
+          : ('app.userAccount' | translate)
+      "
     >
       <pb-avatar size="small" tone="primary" [name]="auth.user()?.fullName ?? ''" />
       <span class="shell__identity sidebar__fade">

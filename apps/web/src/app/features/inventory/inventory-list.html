@@ -31,6 +31,7 @@
   <div
     class="pb-reveal summary-reveal"
     [class.is-open]="!archivedOnly()"
+    [class.is-instant]="!settled()"
     [attr.inert]="archivedOnly() ? '' : null"
   >
     <div>

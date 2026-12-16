@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap } from '@angular/router';
@@ -179,6 +187,11 @@ export class InventoryList {
   protected readonly filter = signal<InventoryFilter | ''>(this.urlFilters.filter);
   protected readonly category = signal<InventoryCategory | ''>(this.urlFilters.category);
   protected readonly archivedOnly = signal(false);
+  /**
+   * False until the page has painted twice: the summary is open from the
+   * start, so it must not ease open on arrival and push the list down.
+   */
+  protected readonly settled = signal(false);
   protected readonly filterSelected = computed(() => {
     const value = this.filter();
     return value ? [value] : [];
@@ -283,6 +296,9 @@ export class InventoryList {
   private readonly reloadTick = signal(0);
 
   constructor() {
+    afterNextRender(() =>
+      requestAnimationFrame(() => requestAnimationFrame(() => this.settled.set(true))),
+    );
     // The tiles' own request: all the active items, on arrival and after every change.
     toObservable(this.reloadTick)
       .pipe(

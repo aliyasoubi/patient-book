@@ -28,7 +28,7 @@
         <button type="button" class="topbar__search" (click)="spotlight.open()">
           <pb-icon name="search" [size]="18" />
           <span class="topbar__placeholder">{{ 'globalSearch.placeholder' | translate }}</span>
-          <kbd class="topbar__kbd">{{ 'keys.ctrlSpace' | translate }}</kbd>
+          <kbd class="topbar__kbd">{{ spotlight.shortcutKey | translate }}</kbd>
         </button>
       </header>
     }

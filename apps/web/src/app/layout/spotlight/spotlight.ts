@@ -228,10 +228,12 @@ export class Spotlight {
     });
   }
 
-  /** Ctrl+Space from anywhere toggles it. */
+  /** Ctrl+Space, or Ctrl/⌘+K (a Mac keeps Ctrl+Space for its keyboard language), from anywhere toggles it. */
   @HostListener('document:keydown', ['$event'])
   protected onGlobalKey(event: KeyboardEvent): void {
-    if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === 'Space') {
+    const ctrlSpace = event.ctrlKey && !event.metaKey && event.code === 'Space';
+    const modK = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.code === 'KeyK';
+    if (!event.altKey && (ctrlSpace || modK)) {
       event.preventDefault();
       // Not over the first-sign-in gate: nothing opens until the password is changed.
       if (this.auth.user()?.mustChangePassword) return;

@@ -46,6 +46,7 @@
           <pb-input
             [control]="password.form.controls.currentPassword"
             [label]="'account.currentPassword' | translate"
+            [invalid]="password.currentInvalid()"
             type="password"
             prefixIcon="lock"
             [ltr]="true"

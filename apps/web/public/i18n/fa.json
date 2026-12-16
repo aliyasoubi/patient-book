@@ -6,6 +6,7 @@
     "mainSections": "بخش‌های اصلی",
     "skipToContent": "پرش به محتوای صفحه",
     "userAccount": "حساب کاربری",
+    "userAccountOf": "{{name}}، حساب کاربری",
     "logout": "خروج",
     "more": "بیشتر",
     "openMenu": "باز کردن منو",
@@ -1062,6 +1063,7 @@
     "placeholder": "جستجوی نام، شماره پرونده، موبایل یا کد ملی…",
     "aria": "جستجوی بیمار",
     "openTooltip": "جستجوی بیمار (Ctrl+Space)",
+    "openTooltipMac": "جستجوی بیمار (⌘K)",
     "empty": "بیماری با این مشخصات پیدا نشد",
     "failed": "جستجو انجام نشد؛ برای جستجو در فهرست بیماران Enter را بزنید.",
     "recent": "بیماران اخیر",
@@ -1073,6 +1075,7 @@
   },
   "keys": {
     "ctrlSpace": "Ctrl Space",
+    "cmdK": "⌘ K",
     "esc": "Esc"
   },
   "calendar": {

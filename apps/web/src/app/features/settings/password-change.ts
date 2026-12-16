@@ -34,6 +34,10 @@ export class PasswordChange {
   private readonly tried = signal(false);
   private readonly verification = signal<RuleState>('idle');
   readonly saving = computed(() => this.verification() === 'checking');
+  /** The current password was rejected, or left empty on a submit. */
+  readonly currentInvalid = computed(
+    () => this.verification() === 'error' || (this.tried() && !this.values().currentPassword),
+  );
 
   /**
    * Each rule is met, not yet met, or already broken. "Not yet" is quiet until
