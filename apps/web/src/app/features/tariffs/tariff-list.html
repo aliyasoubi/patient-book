@@ -1,5 +1,5 @@
 <pb-page class="tariffs" width="wide">
-  <pb-page-header [title]="'tariffs.title' | translate" [subtitle]="'tariffs.subtitle' | translate">
+  <pb-page-header [title]="'tariffs.title' | translate">
     @if (canEdit()) {
       <pb-button icon="add" (click)="addService()" [collapseBelow]="560">
         {{ 'tariffs.newService' | translate }}
