@@ -1,0 +1,181 @@
+<h2 mat-dialog-title>
+  {{ (editing ? 'appointments.editTitle' : 'appointments.newTitle') | translate }}
+</h2>
+
+<mat-dialog-content class="booking" [attr.aria-busy]="loadingOriginal()">
+  <!-- ── Who ──────────────────────────────────────────────────────── -->
+  @if (whoLocked()) {
+    <div class="who">
+      <span class="who__avatar" aria-hidden="true">{{ initial() }}</span>
+      <span class="who__text">
+        <strong>{{
+          linkedPatient()?.fullName || form.controls.name.value || ('patient.unnamed' | translate)
+        }}</strong>
+        @if (linkedPatient(); as p) {
+          <small>
+            {{ 'labs.patientFile' | translate: { fileNo: p.fileNo } }}
+            @if (p.mobile) {
+              · <bdi dir="ltr">{{ p.mobile | phone }}</bdi>
+            }
+          </small>
+        }
+      </span>
+    </div>
+  } @else {
+    <div class="who-field">
+      <pb-text-field
+        [control]="form.controls.name"
+        [label]="'appointments.who' | translate"
+        [hint]="linkedPatient() ? null : ('appointments.whoHint' | translate)"
+        prefixIcon="person_search"
+        [maxlength]="160"
+        [options]="patientOptions()"
+        [errorMessages]="{ required: 'appointments.whoRequired' | translate }"
+        (optionSelected)="onPatientSelected($event)"
+      />
+      <div class="pb-reveal" [class.is-open]="!!linkedPatient()">
+        <div>
+          @if (linkedPatient(); as linked) {
+            <div class="linked">
+              <span class="linked__icon"><pb-icon name="folder" [size]="16" /></span>
+              <span class="linked__text">
+                <strong>{{ linked.fullName || ('patient.unnamed' | translate) }}</strong>
+                <small>{{ 'labs.patientFile' | translate: { fileNo: linked.fileNo } }}</small>
+              </span>
+              <pb-icon-button
+                icon="close"
+                size="compact"
+                (click)="unlink()"
+                [ariaLabel]="'labForm.unlink' | translate"
+              />
+            </div>
+          }
+        </div>
+      </div>
+      <div class="pb-reveal" [class.is-open]="!linkedPatient()">
+        <div>
+          <pb-text-field
+            [control]="form.controls.mobile"
+            [label]="'appointments.mobile' | translate"
+            type="tel"
+            inputmode="tel"
+            prefixIcon="call"
+            [ltr]="true"
+            [maxlength]="14"
+          />
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ── What for ─────────────────────────────────────────────────── -->
+  @if (fixedPurpose(); as fixed) {
+    <div class="purpose" [attr.data-kind]="fixed.kind">
+      <pb-icon [name]="fixed.icon" [size]="18" />
+      <span>{{ fixed.label }}</span>
+    </div>
+  } @else if (purposeOptions().length) {
+    <div class="field-block">
+      <span class="label">{{ 'appointments.purpose' | translate }}</span>
+      <pb-filter-chips
+        [options]="purposeOptions()"
+        [selected]="[purpose()]"
+        (selectedChange)="setPurpose($event[0])"
+        [ariaLabel]="'appointments.purpose' | translate"
+      />
+    </div>
+  }
+
+  <!-- ── When ─────────────────────────────────────────────────────── -->
+  <div class="when">
+    <pb-date-field [control]="form.controls.day" [label]="'appointments.day' | translate" />
+    <div class="field-block">
+      <span class="label" id="appt-length">{{ 'appointments.length' | translate }}</span>
+      <pb-segmented-button
+        [options]="durations()"
+        [value]="'' + minutes()"
+        (valueChange)="setMinutes($event)"
+        [ariaLabel]="'appointments.length' | translate"
+        [stretch]="true"
+      />
+    </div>
+  </div>
+
+  <div class="field-block">
+    <div class="time-head">
+      <span class="label" id="appt-time">{{ 'appointments.time' | translate }}</span>
+      @if (summary()) {
+        <strong class="time-head__picked">{{ summary() }}</strong>
+      }
+    </div>
+    <div
+      #slotList
+      class="slots"
+      role="group"
+      aria-labelledby="appt-time"
+      [class.is-missing]="timeMissing()"
+      [class.is-loading]="loadingDay()"
+    >
+      @for (row of hours(); track row.hour) {
+        <div class="hour">
+          <span class="hour__label" aria-hidden="true">{{ row.hour }}</span>
+          @for (slot of row.slots; track slot.minutes) {
+            <button
+              type="button"
+              class="slot"
+              [class.is-busy]="slot.busy"
+              [class.is-past]="slot.past"
+              [class.is-picked]="time() === slot.minutes"
+              [attr.aria-pressed]="time() === slot.minutes"
+              [attr.aria-label]="slotLabel(slot)"
+              (click)="pick(slot.minutes)"
+            >
+              {{ faNum(slot.time) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @if (timeMissing()) {
+      <span class="error" role="alert">{{ 'appointments.timeRequired' | translate }}</span>
+    } @else if (clashing().length) {
+      <span class="clash" role="status">
+        <pb-icon name="alert-triangle" [size]="16" />
+        {{ 'appointments.clash' | translate: { names: clashText() } }}
+      </span>
+    }
+  </div>
+
+  <pb-text-field
+    [control]="form.controls.reason"
+    [label]="'appointments.reason' | translate"
+    [maxlength]="200"
+    [options]="reasonOptions"
+    [filterOptionsAsTyped]="true"
+  />
+
+  @if (error(); as message) {
+    <pb-banner tone="error" size="compact" icon="alert-circle" role="alert">{{ message }}</pb-banner>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <pb-button variant="text" tone="neutral" type="button" (click)="ref.close()">
+    {{ 'action.cancel' | translate }}
+  </pb-button>
+  @if (data.allowNoDay && !editing) {
+    <pb-button variant="stroked" type="button" (click)="noDay()">
+      {{ 'appointments.noDay' | translate }}
+    </pb-button>
+  }
+  <pb-button
+    variant="flat"
+    type="button"
+    icon="event_available"
+    [loading]="saving()"
+    [disabled]="loadingOriginal()"
+    (click)="submit()"
+  >
+    {{ (editing ? 'appointments.saveChange' : 'appointments.confirm') | translate }}
+  </pb-button>
+</mat-dialog-actions>

@@ -1,0 +1,124 @@
+/**
+ * The arithmetic of the appointment book's page: hours as minutes, how
+ * visits that overlap share a column, and which starting times are free.
+ * Kept apart from the components so it is tested on its own.
+ */
+
+/** The hours the grid and the time picker offer, unless a booking lies outside them. */
+export const DAY_START = 8 * 60;
+export const DAY_END = 22 * 60;
+/** The book is kept in quarter hours. */
+export const SLOT_MINUTES = 15;
+/** The lengths a visit is most often given, one tap each. */
+export const DURATIONS = [15, 30, 45, 60, 90] as const;
+export const DEFAULT_DURATION = 30;
+
+/** Minutes after midnight for `HH:mm`; `NaN` for anything else. */
+export function clockToMinutes(clock: string): number {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
+  return match ? Number(match[1]) * 60 + Number(match[2]) : Number.NaN;
+}
+
+/** `HH:mm` for minutes after midnight. */
+export function minutesToClock(minutes: number): string {
+  const h = Math.floor(minutes / 60) % 24;
+  return `${String(h).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** The hours the grid shows: the clinic's day, stretched to take in any booking outside it. */
+export function gridHours(
+  items: readonly { start: number; end: number }[],
+): { start: number; end: number } {
+  let start = DAY_START;
+  let end = DAY_END;
+  for (const item of items) {
+    start = Math.min(start, Math.floor(item.start / 60) * 60);
+    end = Math.max(end, Math.ceil(item.end / 60) * 60);
+  }
+  return { start, end: Math.min(end, 24 * 60) };
+}
+
+export interface Placed<T> {
+  item: T;
+  /** The column the visit sits in among the ones it overlaps, from 0. */
+  lane: number;
+  /** How many columns its overlapping group needs. */
+  lanes: number;
+}
+
+/**
+ * Side by side where visits overlap, full width where they do not. Visits
+ * that touch one another, directly or through a third, form a group; each
+ * takes the first column free at its start, and every visit in the group is
+ * as narrow as the group's busiest moment needs.
+ */
+export function layoutLanes<T extends { start: number; end: number }>(
+  items: readonly T[],
+): Placed<T>[] {
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
+  const placed: Placed<T>[] = [];
+  let group: Placed<T>[] = [];
+  let laneEnds: number[] = [];
+  let groupEnd = -1;
+
+  const close = (): void => {
+    for (const p of group) p.lanes = laneEnds.length;
+    group = [];
+    laneEnds = [];
+  };
+
+  for (const item of sorted) {
+    if (item.start >= groupEnd) close();
+    let lane = laneEnds.findIndex((end) => end <= item.start);
+    if (lane === -1) lane = laneEnds.push(item.end) - 1;
+    else laneEnds[lane] = item.end;
+    const p: Placed<T> = { item, lane, lanes: 1 };
+    group.push(p);
+    placed.push(p);
+    groupEnd = Math.max(groupEnd, item.end);
+  }
+  close();
+  return placed;
+}
+
+export interface Slot {
+  minutes: number;
+  time: string;
+  /** Some booking already runs over part of a visit started here. */
+  busy: boolean;
+  /** Already over, on today's page. */
+  past: boolean;
+}
+
+/**
+ * Every quarter hour of the clinic's day as a starting time for a visit of
+ * `length` minutes: busy where it would run into another booking — still
+ * offered, since staff may double-book on purpose — and past once gone by
+ * today.
+ */
+export function slotsFor(
+  booked: readonly { start: number; end: number }[],
+  length: number,
+  nowMinutes: number | null,
+): Slot[] {
+  const slots: Slot[] = [];
+  for (let m = DAY_START; m + SLOT_MINUTES <= DAY_END; m += SLOT_MINUTES) {
+    const end = m + length;
+    slots.push({
+      minutes: m,
+      time: minutesToClock(m),
+      busy: booked.some((b) => b.start < end && m < b.end),
+      past: nowMinutes !== null && m < nowMinutes,
+    });
+  }
+  return slots;
+}
+
+/** The bookings a visit from `start` for `length` minutes would run into. */
+export function clashes<T extends { start: number; end: number }>(
+  booked: readonly T[],
+  start: number,
+  length: number,
+): T[] {
+  return booked.filter((b) => b.start < start + length && start < b.end);
+}

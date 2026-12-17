@@ -1,0 +1,560 @@
+/* ── The bar: where in the book, and the week strip ─────────────── */
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+  padding: var(--pb-space-3);
+  border: 1px solid var(--pb-card-border);
+  border-radius: 20px;
+  background: var(--pb-card);
+  box-shadow: var(--pb-card-shadow);
+}
+
+.nav__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-1);
+  min-inline-size: 0;
+}
+
+.nav__title {
+  overflow: hidden;
+  min-inline-size: 0;
+  margin: 0;
+  padding-inline: var(--pb-space-1);
+  color: var(--pb-graphite);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @media (max-width: 560px) {
+    font-size: 1rem;
+  }
+}
+
+.nav__spacer {
+  flex: 1 1 auto;
+}
+
+.pick {
+  padding: var(--pb-space-2);
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.strip__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--pb-space-2) 0 6px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--pb-well);
+  color: var(--pb-graphite);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-short) var(--pb-ease-spring),
+    box-shadow var(--pb-duration-short) var(--pb-ease-standard);
+
+  &:hover {
+    background: color-mix(in srgb, var(--pb-brand) 8%, var(--pb-well));
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+
+  &.is-today .strip__number {
+    color: var(--pb-brand-strong);
+  }
+
+  &.is-selected {
+    background: var(--pb-brand);
+    color: var(--mat-sys-on-primary);
+    box-shadow: 0 8px 18px -10px var(--pb-brand);
+
+    .strip__number,
+    .strip__weekday {
+      color: inherit;
+    }
+
+    .strip__count:not(.is-empty) {
+      background: color-mix(in srgb, var(--mat-sys-on-primary) 22%, transparent);
+      color: inherit;
+    }
+  }
+}
+
+.strip__weekday {
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.strip__number {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.strip__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.125rem;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pb-brand) 14%, transparent);
+  color: var(--pb-brand-strong);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-feature-settings: var(--pb-font-numeric);
+
+  &.is-empty {
+    background: transparent;
+  }
+}
+
+/* ── Bookings with no hour yet ──────────────────────────────────── */
+
+.day-only {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-space-2) var(--pb-space-3);
+  padding: var(--pb-space-3);
+  border: 1px dashed color-mix(in srgb, var(--pb-warn) 45%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--pb-warn) 5%, var(--pb-card));
+  animation: pb-enter var(--pb-duration-medium) var(--pb-ease-emphasized) backwards;
+}
+
+.day-only__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pb-space-1);
+  color: var(--pb-warn-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.day-only__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-space-2);
+}
+
+.day-only__item {
+  --_tone: var(--pb-cat-sky-fg);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  padding: 6px var(--pb-space-3);
+  border: 1px solid color-mix(in srgb, var(--_tone) 25%, transparent);
+  border-radius: 12px;
+  background: var(--pb-card);
+  color: var(--_tone);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
+
+  &[data-kind='followUp'] {
+    --_tone: var(--pb-cat-violet-fg);
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--_tone) 8%, var(--pb-card));
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  strong {
+    color: var(--pb-graphite);
+  }
+}
+
+.day-only__action {
+  color: var(--pb-brand-strong);
+  font-weight: 700;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  margin: 0;
+  padding-inline: var(--pb-space-2);
+  color: var(--pb-neutral-500);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fade-in {
+  animation: pb-fade-in var(--pb-duration-medium) var(--pb-ease-standard) both;
+}
+
+/* ── The book: hours down the side, a column a day ──────────────── */
+
+.agenda {
+  --gutter: 3.5rem;
+  --hour: calc(var(--ppm) * 60px);
+
+  position: relative;
+  border: 1px solid var(--pb-card-border);
+  border-radius: 20px;
+  background: var(--pb-card);
+  box-shadow: var(--pb-card-shadow);
+
+  @media (max-width: 560px) {
+    --gutter: 2.75rem;
+  }
+}
+
+.heads {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  border-block-end: 1px solid var(--pb-neutral-100);
+  border-start-start-radius: 20px;
+  border-start-end-radius: 20px;
+  background: var(--pb-card);
+}
+
+.heads__gutter {
+  flex: 0 0 var(--gutter);
+}
+
+.head {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: var(--pb-space-3) var(--pb-space-1);
+  border: 0;
+  border-inline-start: 1px solid var(--pb-neutral-100);
+  background: transparent;
+  color: var(--pb-graphite);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--pb-duration-short) var(--pb-ease-standard);
+
+  &:hover {
+    background: var(--pb-well);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: -2px;
+  }
+
+  &.is-today .head__number {
+    background: var(--pb-brand);
+    color: var(--mat-sys-on-primary);
+  }
+}
+
+.head__weekday {
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.head__number {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 800;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.head__count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pb-brand) 14%, transparent);
+  color: var(--pb-brand-strong);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.grid {
+  position: relative;
+  display: flex;
+  margin-block: var(--pb-space-3);
+  margin-inline-end: var(--pb-space-2);
+  box-sizing: content-box;
+}
+
+.hours {
+  position: relative;
+  flex: 0 0 var(--gutter);
+}
+
+.hours__mark {
+  position: absolute;
+  inset-inline: 0;
+  translate: 0 -50%;
+  color: var(--pb-neutral-500);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.col {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-inline-start: 1px solid var(--pb-neutral-200);
+  /* An hour line, and a fainter half-hour line between. */
+  background-image:
+    linear-gradient(to bottom, var(--pb-neutral-200) 1px, transparent 1px),
+    linear-gradient(
+      to bottom,
+      transparent calc(var(--hour) / 2),
+      var(--pb-neutral-100) calc(var(--hour) / 2),
+      var(--pb-neutral-100) calc(var(--hour) / 2 + 1px),
+      transparent calc(var(--hour) / 2 + 1px)
+    );
+  background-size: 100% var(--hour);
+  transition: opacity var(--pb-duration-short) var(--pb-ease-standard);
+
+  .agenda[data-view='week'] &.is-today {
+    background-color: color-mix(in srgb, var(--pb-brand) 3%, transparent);
+  }
+}
+
+.agenda.is-loading .col {
+  opacity: 0.55;
+}
+
+/* The column's free hours, under the visits: a click books the one under it. */
+.col__book {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: copy;
+}
+
+/* What a click here books: the quarter hour under the pointer. */
+.ghost {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: calc(var(--ppm) * 15px);
+  padding-inline: 6px;
+  border: 1.5px dashed color-mix(in srgb, var(--pb-brand) 60%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pb-brand) 7%, transparent);
+  color: var(--pb-brand-strong);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-feature-settings: var(--pb-font-numeric);
+  pointer-events: none;
+  transition: top 90ms var(--pb-ease-standard);
+}
+
+.now {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  block-size: 2px;
+  background: var(--pb-danger);
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    inset-inline-start: -5px;
+    inset-block-start: -4px;
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 999px;
+    background: var(--pb-danger);
+    content: '';
+  }
+}
+
+/* ── A visit ─────────────────────────────────────────────────────── */
+
+.appt {
+  --_tone: var(--pb-brand-strong);
+  --_bg: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-card));
+
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: calc(var(--lane) / var(--lanes) * 100% + 3px);
+  /* The hour and the name on one line, what it is for under them. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'time name'
+    'meta meta';
+  align-content: start;
+  column-gap: 6px;
+  row-gap: 1px;
+  inline-size: calc(100% / var(--lanes) - 6px);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--_tone) 18%, transparent);
+  border-inline-start: 3px solid var(--_tone);
+  border-radius: 10px;
+  background: var(--_bg);
+  color: var(--pb-graphite);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    box-shadow var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-short) var(--pb-ease-spring);
+
+  &:hover {
+    z-index: 2;
+    box-shadow: 0 10px 22px -14px var(--_tone);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    z-index: 2;
+    outline: 2px solid var(--_tone);
+    outline-offset: 2px;
+  }
+
+  &[data-kind='labCase'] {
+    --_tone: var(--pb-cat-sky-fg);
+    --_bg: var(--pb-cat-sky-bg);
+  }
+
+  &[data-kind='followUp'] {
+    --_tone: var(--pb-cat-violet-fg);
+    --_bg: var(--pb-cat-violet-bg);
+  }
+
+  &[data-status='arrived'] {
+    --_tone: var(--pb-success-ink);
+    --_bg: var(--pb-success-container);
+  }
+
+  &[data-status='missed'] {
+    --_tone: var(--pb-neutral-400);
+    --_bg: var(--pb-well);
+
+    border-style: dashed;
+    opacity: 0.75;
+
+    .appt__name {
+      text-decoration: line-through;
+    }
+  }
+
+  /* Its hour is over and nobody has said whether they came. */
+  &.is-unmarked {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pb-warn) 55%, transparent);
+
+    .appt__time pb-icon {
+      color: var(--pb-warn-ink);
+    }
+  }
+
+  &.is-short {
+    align-content: center;
+    padding-block: 0;
+
+    .appt__meta {
+      display: none;
+    }
+  }
+}
+
+.appt__time {
+  grid-area: time;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  color: var(--_tone);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.appt__name {
+  grid-area: name;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appt__meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  color: var(--pb-neutral-600);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  pb-icon {
+    flex: 0 0 auto;
+    color: var(--_tone);
+  }
+}
+
+.appt--in {
+  animation: appt-in var(--pb-duration-medium) var(--pb-ease-emphasized) backwards;
+}
+
+@keyframes appt-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appt--in,
+  .fade-in,
+  .day-only {
+    animation: none;
+  }
+}

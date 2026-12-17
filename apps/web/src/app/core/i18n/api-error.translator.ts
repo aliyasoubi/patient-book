@@ -157,6 +157,14 @@ export class ApiErrorTranslator {
         return this.t('error.insuranceLetterTemplateModified');
       case 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN':
         return this.t('error.insuranceLetterTemplateTitleTaken', params);
+      case 'ERR_APPOINTMENT_NOT_FOUND':
+        return this.t('error.appointmentNotFound');
+      case 'ERR_APPOINTMENT_MODIFIED':
+        return this.t('error.appointmentModified');
+      case 'ERR_APPOINTMENT_PAST_MIDNIGHT':
+        return this.t('error.appointmentPastMidnight');
+      case 'ERR_APPOINTMENT_LINK_UNAVAILABLE':
+        return this.t('error.appointmentLinkUnavailable');
       case 'ERR_NOT_FOUND':
         return this.t('error.notFound');
 

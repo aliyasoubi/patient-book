@@ -178,14 +178,30 @@ import type { LineIconName, StatusTone } from '../../shared/ui';
                     }}
                   }
                   @case ('due_today') {
-                    {{ 'labs.appointmentToday' | translate }}
+                    @if (c.appointment; as held) {
+                      {{ 'labs.appointmentTodayAt' | translate: { time: (held.time | faNum) } }}
+                    } @else {
+                      {{ 'labs.appointmentToday' | translate }}
+                    }
                   }
                   @default {
-                    {{
-                      'labs.appointmentOn'
-                        | translate
-                          : { date: (c.appointmentAt | faDate), count: (c.appointmentDays | faNum) }
-                    }}
+                    @if (c.appointment; as held) {
+                      {{
+                        'labs.appointmentOnAt'
+                          | translate
+                            : {
+                                date: (c.appointmentAt | faDate),
+                                time: (held.time | faNum),
+                                count: (c.appointmentDays | faNum),
+                              }
+                      }}
+                    } @else {
+                      {{
+                        'labs.appointmentOn'
+                          | translate
+                            : { date: (c.appointmentAt | faDate), count: (c.appointmentDays | faNum) }
+                      }}
+                    }
                   }
                 }
               }

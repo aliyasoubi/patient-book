@@ -9,6 +9,13 @@ import { LabTrip } from './lab-trip.entity';
 import { Lab } from './lab.entity';
 import { Patient } from '../patients/patient.entity';
 import {
+  dropHeldAppointments,
+  HeldAppointment,
+  heldAppointments,
+  moveHeldAppointment,
+  restoreHeldAppointment,
+} from '../appointments/appointment-links';
+import {
   BookLabCaseDto,
   CreateLabCaseDto,
   LabBoardQueryDto,
@@ -175,12 +182,19 @@ export class LabCasesService {
           storedDate(b.partsDueAt!).getTime(),
       );
 
+    // The hour each booked case is expected at, from the appointment book.
+    const held = await heldAppointments(
+      this.cases.manager,
+      'labCaseId',
+      booked.map((c) => c.id),
+    );
+    const out = (c: LabCase) => this.toResponse(c, now, held.get(c.id));
     return {
-      atLab: atLab.map((c) => this.toResponse(c, now)),
-      atClinic: atClinic.map((c) => this.toResponse(c, now)),
-      booked: booked.map((c) => this.toResponse(c, now)),
-      delivered: [...owing, ...recent].map((c) => this.toResponse(c, now)),
-      partsChase: chase.map((c) => this.toResponse(c, now)),
+      atLab: atLab.map(out),
+      atClinic: atClinic.map(out),
+      booked: booked.map(out),
+      delivered: [...owing, ...recent].map(out),
+      partsChase: chase.map(out),
     };
   }
 
@@ -196,8 +210,13 @@ export class LabCasesService {
     qb.orderBy('c.createdAt', 'DESC').addOrderBy('c.id', 'ASC');
     const [items, total] = await qb.getManyAndCount();
     const now = new Date();
+    const held = await heldAppointments(
+      this.cases.manager,
+      'labCaseId',
+      items.map((c) => c.id),
+    );
     return PageResult.of(
-      items.map((c) => this.toResponse(c, now)),
+      items.map((c) => this.toResponse(c, now, held.get(c.id))),
       total,
       dto,
     );
@@ -213,7 +232,8 @@ export class LabCasesService {
       .where('c.id = :id', { id })
       .getOne();
     if (!c) throw AppException.notFound(ErrorCode.LabCaseNotFound);
-    return this.toResponse(c, new Date());
+    const held = await heldAppointments(manager, 'labCaseId', [id]);
+    return this.toResponse(c, new Date(), held.get(id));
   }
 
   async create(dto: CreateLabCaseDto, userId: string | null): Promise<unknown> {
@@ -372,11 +392,18 @@ export class LabCasesService {
       ['at_clinic', 'booked'],
       async (c, manager) => {
         const sentAt = dayOrToday(dto.sentAt);
-        // Back to the lab, the booking no longer holds: it is made again on the way back.
+        // Back to the lab, the booking no longer holds: it is made again on
+        // the way back, and the appointment that held it is called off.
+        let appointmentsCancelled: string[] = [];
         if (c.appointmentAt) {
           await manager
             .getRepository(LabCase)
             .update(c.id, { appointmentAt: null });
+          appointmentsCancelled = await dropHeldAppointments(
+            manager,
+            { labCaseId: c.id },
+            'cancel',
+          );
         }
         const trips = manager.getRepository(LabTrip);
         const trip = await trips.save(
@@ -402,6 +429,7 @@ export class LabCasesService {
           ...(c.appointmentAt
             ? { bookingCancelled: jalali(c.appointmentAt) }
             : {}),
+          ...(appointmentsCancelled.length ? { appointmentsCancelled } : {}),
         };
       },
     );
@@ -432,9 +460,11 @@ export class LabCasesService {
         }
         const appointmentAt = JalaliDate.parse(dto.date).date;
         await manager.getRepository(LabCase).update(c.id, { appointmentAt });
+        const moved = await moveHeldAppointment(manager, c.id, appointmentAt);
         return {
           event: 'book',
           date: jalali(appointmentAt),
+          ...(moved ? { appointmentMoved: moved } : {}),
           ...(c.appointmentAt ? { changedFrom: jalali(c.appointmentAt) } : {}),
         };
       },
@@ -495,10 +525,18 @@ export class LabCasesService {
           await manager
             .getRepository(LabCase)
             .update(c.id, { appointmentAt: null });
+          // The patient may have been told the hour: the appointment is
+          // called off, not erased, and stays in their history.
+          const appointmentsCancelled = await dropHeldAppointments(
+            manager,
+            { labCaseId: c.id },
+            'cancel',
+          );
           return {
             event: 'undo',
             undone: 'book',
             date: jalali(c.appointmentAt),
+            ...(appointmentsCancelled.length ? { appointmentsCancelled } : {}),
           };
         }
         const trips = manager.getRepository(LabTrip);
@@ -532,6 +570,9 @@ export class LabCasesService {
         await trips.delete(latest.id);
         // Sent back from a booking: the patient is booked for that day again.
         const rebooked = latest.cancelledAppointmentAt;
+        const appointmentRebooked = rebooked
+          ? await restoreHeldAppointment(manager, { labCaseId: c.id }, rebooked)
+          : null;
         if (rebooked) {
           await manager
             .getRepository(LabCase)
@@ -544,6 +585,7 @@ export class LabCasesService {
           kind: latest.kind,
           date: jalali(latest.sentAt),
           ...(rebooked ? { rebooked: jalali(rebooked) } : {}),
+          ...(appointmentRebooked ? { appointmentRebooked } : {}),
         };
       },
     );
@@ -773,7 +815,11 @@ export class LabCasesService {
     }
   }
 
-  private toResponse(c: LabCase, now: Date): Record<string, unknown> {
+  private toResponse(
+    c: LabCase,
+    now: Date,
+    held?: HeldAppointment,
+  ): Record<string, unknown> {
     const trips = [...(c.trips ?? [])].sort((a, b) => a.sequence - b.sequence);
     const stage = labStage({
       deliveredAt: c.deliveredAt,
@@ -831,6 +877,9 @@ export class LabCasesService {
       analogCount: c.analogCount,
       partsReturnedAt: jalali(c.partsReturnedAt),
       appointmentAt: jalali(c.appointmentAt),
+      // The booking in the appointment book that holds the fitting, with its
+      // hour; none for a day booked before the book was kept here.
+      appointment: stage === 'booked' ? (held ?? null) : null,
       appointmentTimeliness: booking?.state ?? null,
       appointmentDays:
         stage === 'booked' && c.appointmentAt

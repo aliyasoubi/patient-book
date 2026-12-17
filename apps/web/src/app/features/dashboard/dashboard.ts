@@ -136,6 +136,14 @@ export class Dashboard {
     if (!s) return [];
     return [
       {
+        key: 'appointments',
+        label: 'tile.appointmentsToday',
+        value: s.appointmentsToday,
+        icon: 'calendar-time',
+        link: '/appointments',
+        tone: 'neutral',
+      },
+      {
         key: 'review',
         label: 'tile.needsReview',
         value: s.needsReview,

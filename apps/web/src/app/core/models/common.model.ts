@@ -139,6 +139,8 @@ export interface SurgeryQueueItem {
   /** Jalali day the patient was booked for; only while `booked`, and optional even then. */
   followUpAppointmentAt: string | null;
   followUpState: FollowUpState;
+  /** The appointment-book booking that holds the follow-up, with its hour; only while booked. */
+  appointment: HeldAppointment | null;
   /** The day the last call said to call again; apart from the follow-up's own date. */
   nextContactAt: { jalali: string; iso: string } | null;
   /** The latest call about the follow-up, for the card. */
@@ -258,6 +260,8 @@ export interface LabCase {
   /** Impression copings or analogs went with the case and have not come back. */
   /** The day the patient is booked for the fitting, once the front desk has given one. */
   appointmentAt: string | null;
+  /** Only while booked: the appointment-book booking for the fitting, with its hour. */
+  appointment: HeldAppointment | null;
   /** Only while booked: the day still ahead, today, or already past. */
   appointmentTimeliness: LabTimeliness | null;
   /** Only while booked: days until the booking, negative once it has passed. */
@@ -463,6 +467,8 @@ export interface DashboardSummary {
   followUpsOverdue: number;
   /** Patients to call today: the follow-up list's «تماس امروز». */
   callsToday: number;
+  /** Today's page of the appointment book, bookings called off left out. */
+  appointmentsToday: number;
   labsOverdue: number;
   /** Lab work that is back with no booking for the patient yet. */
   labsToBook: number;
@@ -543,4 +549,18 @@ export interface AuditEntry {
   entityId: string | null;
   changes: Record<string, { from?: unknown; to?: unknown } | unknown> | null;
   createdAt: string;
+}
+
+/**
+ * The appointment-book booking that holds a lab fitting or a follow-up: what
+ * their cards show as the hour, and what «change» moves.
+ */
+export interface HeldAppointment {
+  id: string;
+  version: number;
+  /** Jalali `yyyy/MM/dd`. */
+  day: string;
+  /** `HH:mm` on the clinic's clock. */
+  time: string;
+  minutes: number;
 }

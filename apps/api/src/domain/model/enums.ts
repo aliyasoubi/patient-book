@@ -252,3 +252,17 @@ export enum InventoryMovementKind {
    */
   Count = 'count',
 }
+
+/**
+ * Where an appointment stands. It is `booked` until the day; then the front
+ * desk marks the patient `arrived`, or `missed` when they did not come.
+ * `cancelled` is a booking called off beforehand. Only a `booked` one holds
+ * a lab fitting or a follow-up: the other three hand it back to be booked
+ * again, or have already been kept.
+ */
+export enum AppointmentStatus {
+  Booked = 'booked',
+  Arrived = 'arrived',
+  Missed = 'missed',
+  Cancelled = 'cancelled',
+}

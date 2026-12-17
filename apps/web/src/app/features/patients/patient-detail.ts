@@ -61,6 +61,8 @@ import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
 import { placedImplantLine } from '../../shared/placed-implant';
 import { LoadError } from '../../shared/components/load-error';
+import { AppointmentBooking } from '../appointments/appointment-booking';
+import { PatientAppointments } from '../appointments/patient-appointments';
 import {
   PbAutoHeight,
   PbBanner,
@@ -87,6 +89,7 @@ import type { StatusTone } from '../../shared/ui';
   standalone: true,
   imports: [
     FaDatePipe,
+    PatientAppointments,
     PatientGlance,
     PatientGlanceSkeleton,
     PatientHistory,
@@ -174,6 +177,8 @@ export class PatientDetail {
    * list has come back, not while it loads or after it failed.
    */
   protected readonly labState = signal<'loading' | 'loaded' | 'failed'>('loading');
+  /** Bookings still ahead, for the appointments tab's badge. */
+  protected readonly upcomingAppointments = signal(0);
   protected readonly labStageLabel = labStageLabel;
 
   protected labWorkTypes(c: LabCase): string {
@@ -213,11 +218,15 @@ export class PatientDetail {
     if (f.status === 'cancelled') return this.i18n.instant('surgery.cancelled');
     switch (f.followUpState) {
       case 'booked':
-        return f.followUpAppointmentAt
-          ? this.i18n.instant('surgery.bookedOn', {
+        if (!f.followUpAppointmentAt) return this.i18n.instant('surgery.bookedNoDate');
+        return f.appointment
+          ? this.i18n.instant('surgery.bookedOnAt', {
               date: formatJalaliLong(f.followUpAppointmentAt, this.i18n),
+              time: formatPersianNumber(f.appointment.time),
             })
-          : this.i18n.instant('surgery.bookedNoDate');
+          : this.i18n.instant('surgery.bookedOn', {
+              date: formatJalaliLong(f.followUpAppointmentAt, this.i18n),
+            });
       case 'declined':
         return this.i18n.instant('surgery.declinedLabel');
       default:
@@ -295,6 +304,14 @@ export class PatientDetail {
   private readonly letters$ = new Subject<string>();
 
   constructor() {
+    // A fitting or follow-up booked from this page changes its row in the other tabs.
+    inject(AppointmentBooking)
+      .changed.pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.loadFollowUps();
+        this.loadLabCases();
+      });
+
     this.load$
       .pipe(
         switchMap((id) =>

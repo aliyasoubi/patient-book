@@ -15,6 +15,7 @@ const summary = (over: Partial<DashboardSummary> = {}): DashboardSummary => ({
   followUpsThisWeek: 0,
   followUpsOverdue: 0,
   callsToday: 0,
+  appointmentsToday: 0,
   labsOverdue: 0,
   labsToBook: 0,
   inventoryReorder: 0,
@@ -90,6 +91,7 @@ describe('Dashboard', () => {
       'tile.callsToday',
       'tile.followUpsOverdue',
       'tile.labsOverdue',
+      'tile.appointmentsToday',
       'tile.needsReview',
       'tile.labsToBook',
       'tile.followUpsThisWeek',
@@ -106,6 +108,7 @@ describe('Dashboard', () => {
     const href = (label: string) => counts().find((c) => c.label === label)?.href;
     expect(href('tile.callsToday')).toBe('/surgery?followUp=callsToday');
     expect(href('tile.labsToBook')).toBe('/labs?toBook=true');
+    expect(href('tile.appointmentsToday')).toBe('/appointments');
     expect(href('tile.recall')).toBe('/patients?inactiveMonths=12');
   });
 

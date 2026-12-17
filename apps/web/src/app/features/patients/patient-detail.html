@@ -254,6 +254,23 @@
             </div>
           </mat-tab>
 
+          <!-- The patient's page of the appointment book: ahead, then gone by. -->
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <span>{{ 'patientDetail.appointmentsTab' | translate }}</span>
+              @if (upcomingAppointments()) {
+                <span class="tab__badge">{{ upcomingAppointments() | faNum }}</span>
+              }
+            </ng-template>
+            <div class="tab">
+              <pb-patient-appointments
+                [patient]="p"
+                [archived]="p.isArchived"
+                (upcomingCount)="upcomingAppointments.set($event)"
+              />
+            </div>
+          </mat-tab>
+
           <mat-tab [label]="'patientDetail.specializedTab' | translate">
             <div class="tab">
               <pb-surface [title]="'patientDetail.implantBook' | translate">

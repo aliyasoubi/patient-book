@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  DAY_END,
+  DAY_START,
+  clashes,
+  clockToMinutes,
+  gridHours,
+  layoutLanes,
+  minutesToClock,
+  slotsFor,
+} from './schedule-layout';
+
+const visit = (id: string, from: string, to: string) => ({
+  id,
+  start: clockToMinutes(from),
+  end: clockToMinutes(to),
+});
+
+describe('the book’s clock', () => {
+  it('reads and writes HH:mm', () => {
+    expect(clockToMinutes('09:30')).toBe(570);
+    expect(minutesToClock(570)).toBe('09:30');
+    expect(Number.isNaN(clockToMinutes('ده'))).toBe(true);
+  });
+});
+
+describe('layoutLanes', () => {
+  it('gives a visit that overlaps nothing the whole width', () => {
+    const [a, b] = layoutLanes([visit('a', '09:00', '09:30'), visit('b', '09:30', '10:00')]);
+    expect([a.lane, a.lanes, b.lane, b.lanes]).toEqual([0, 1, 0, 1]);
+  });
+
+  it('puts overlapping visits side by side, as narrow as the busiest moment needs', () => {
+    const placed = layoutLanes([
+      visit('a', '09:00', '10:00'),
+      visit('b', '09:15', '09:45'),
+      visit('c', '09:45', '10:30'),
+    ]);
+    const by = Object.fromEntries(placed.map((p) => [p.item.id, p]));
+    expect(by['a'].lane).toBe(0);
+    expect(by['b'].lane).toBe(1);
+    // b is over by 09:45, so c takes its column.
+    expect(by['c'].lane).toBe(1);
+    expect(placed.every((p) => p.lanes === 2)).toBe(true);
+  });
+
+  it('starts a new group once the last one is over', () => {
+    const placed = layoutLanes([
+      visit('a', '09:00', '09:30'),
+      visit('b', '09:00', '09:30'),
+      visit('c', '11:00', '11:30'),
+    ]);
+    expect(placed.find((p) => p.item.id === 'c')).toMatchObject({ lane: 0, lanes: 1 });
+  });
+});
+
+describe('gridHours', () => {
+  it('is the clinic’s day, stretched to a booking outside it', () => {
+    expect(gridHours([])).toEqual({ start: DAY_START, end: DAY_END });
+    expect(gridHours([visit('a', '07:30', '08:00'), visit('b', '22:00', '22:20')])).toEqual({
+      start: 7 * 60,
+      end: 23 * 60,
+    });
+  });
+});
+
+describe('slotsFor', () => {
+  it('marks a start busy when the visit would run into a booking, and past before now', () => {
+    const slots = slotsFor([visit('a', '10:00', '10:30')], 30, clockToMinutes('09:00'));
+    const at = (t: string) => slots.find((s) => s.time === t)!;
+    expect(at('08:45').past).toBe(true);
+    expect(at('09:30').busy).toBe(false);
+    expect(at('09:45').busy).toBe(true);
+    expect(at('10:15').busy).toBe(true);
+    expect(at('10:30').busy).toBe(false);
+  });
+
+  it('names the bookings a visit would clash with', () => {
+    const booked = [visit('a', '10:00', '10:30'), visit('b', '11:00', '11:30')];
+    expect(clashes(booked, clockToMinutes('10:15'), 60).map((b) => b.id)).toEqual(['a', 'b']);
+  });
+});

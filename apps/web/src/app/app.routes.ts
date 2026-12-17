@@ -81,6 +81,11 @@ export const routes: Routes = [
         title: translatedTitle('route.ortho'),
       },
       {
+        path: 'appointments',
+        loadComponent: () => import('./features/appointments/schedule').then((m) => m.Schedule),
+        title: translatedTitle('route.appointments'),
+      },
+      {
         path: 'surgery',
         loadComponent: () => import('./features/surgery/surgery-list').then((m) => m.SurgeryList),
         title: translatedTitle('route.surgery'),

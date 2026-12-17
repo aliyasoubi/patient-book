@@ -151,6 +151,18 @@ export enum ErrorCode {
   /** Another insurance letter draft already has this title. `params.title`. */
   InsuranceLetterTemplateTitleTaken = 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN',
 
+  // -- Appointments -----------------------------------------------------
+  AppointmentNotFound = 'ERR_APPOINTMENT_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for an appointment. */
+  AppointmentModified = 'ERR_APPOINTMENT_MODIFIED',
+  /** The appointment would run past midnight. */
+  AppointmentPastMidnight = 'ERR_APPOINTMENT_PAST_MIDNIGHT',
+  /**
+   * The lab case is not back at the clinic, or the follow-up is closed or
+   * already has an appointment: there is nothing for this booking to hold.
+   */
+  AppointmentLinkUnavailable = 'ERR_APPOINTMENT_LINK_UNAVAILABLE',
+
   // -- Value objects ----------------------------------------------------
   NationalIdLength = 'ERR_NATIONAL_ID_LENGTH',
   NationalIdChecksum = 'ERR_NATIONAL_ID_CHECKSUM',

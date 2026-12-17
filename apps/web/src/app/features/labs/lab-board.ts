@@ -30,6 +30,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   catchError,
   debounceTime,
+  defaultIfEmpty,
   distinctUntilChanged,
   EMPTY,
   map,
@@ -75,7 +76,7 @@ import type {
 } from '../../shared/ui';
 import { LabCaseCard, LabCaseCardSkeleton } from './lab-case-card';
 import { LabListDialog } from './lab-list-dialog';
-import { LabBookDialog, LabBookDialogData } from './lab-book-dialog';
+import { AppointmentBooking } from '../appointments/appointment-booking';
 import { LabReceiveDialog, LabReceiveDialogData } from './lab-receive-dialog';
 import { LabSendDialog, LabSendDialogData } from './lab-send-dialog';
 import type { LabReceiveParts, LabSendInput } from '../../core/services/lab.service';
@@ -216,6 +217,7 @@ export class LabBoard {
    */
   private readonly params = this.route.snapshot.queryParamMap;
   private readonly dialog = inject(MatDialog);
+  private readonly booking = inject(AppointmentBooking);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
@@ -382,6 +384,9 @@ export class LabBoard {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.loading.set(false));
+
+    // A fitting booked, moved or called off in the appointment book moves its card.
+    this.booking.changed.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
 
     effect(() => {
       this.reloadTick();
@@ -567,29 +572,26 @@ export class LabBoard {
       });
   }
 
-  /** The patient is given a day for the fitting — or the day is changed. */
+  /**
+   * The patient is given a day and an hour for the fitting, in the
+   * appointment book — or the booking is moved. The book moves the card; its
+   * toast carries the Undo, and the board reloads when the book changes.
+   */
   protected book(c: LabCase, onCancel?: () => void): void {
-    this.dialog
-      .open<LabBookDialog, LabBookDialogData, string | undefined>(LabBookDialog, {
-        data: { labCase: c },
-        width: '420px',
-        maxWidth: '92vw',
-      })
-      .afterClosed()
-      .subscribe((date) => {
-        if (!date) {
-          onCancel?.();
-          return;
-        }
-        const previousDate = c.stage === 'booked' ? c.appointmentAt : null;
-        this.run(
-          c,
-          this.labs.book(c.id, date),
-          'labs.bookedDone',
-          previousDate
-            ? (moved) => this.labs.book(moved.id, previousDate, moved.version)
-            : undefined,
-        );
+    this.booking
+      .book(
+        c.appointment
+          ? { appointmentId: c.appointment.id }
+          : {
+              labCase: { id: c.id, labName: c.lab?.name, workTypes: c.workTypes },
+              patient: c.patient,
+              recordedName: c.recordedName,
+              day: c.appointmentAt ?? undefined,
+            },
+      )
+      .pipe(defaultIfEmpty(null))
+      .subscribe((result) => {
+        if (!result) onCancel?.();
       });
   }
 
