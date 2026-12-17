@@ -33,10 +33,6 @@ const PERMISSIONS = {
    * roles, since those prices are the stock's.
    */
   editTariffs: ['admin', 'dentist', 'receptionist'],
-  /** What goes on a ready-made prescription: the dentist's, like the clinical notes. */
-  editPrescriptions: ['admin', 'dentist'],
-  /** Printing one for a patient: front-desk work too. */
-  printPrescriptions: ['admin', 'dentist', 'receptionist'],
   /** The wording of an insurance letter draft: it certifies in the dentist's name. */
   editInsuranceLetters: ['admin', 'dentist'],
   /** Issuing one when a patient asks: front-desk work. */

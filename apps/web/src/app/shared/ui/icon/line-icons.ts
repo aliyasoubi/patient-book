@@ -413,7 +413,6 @@ export const LINE_ICONS = {
     'M15.47 16.75l1.3 .75',
     'M20.23 19.5l1.3 .75',
   ],
-  prescription: ['M6 19v-15h4.5a4.5 4.5 0 1 1 0 9h-4.5', 'M19 21l-9 -9', 'M13 21l6 -6'],
   // an insurance letter
   'file-shield': [
     'M14 3v4a1 1 0 0 0 1 1h4',

@@ -15,7 +15,7 @@ import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dial
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
 import { PbButton, PbIconButton, PbPage, PbPageHeader, PbStatusChip } from '../../shared/ui';
-import { sortTemplates } from '../prescriptions/prescription-format';
+import { sortTemplates } from './sort-templates';
 import { tariffCategories } from '../tariffs/tariff-sections';
 import {
   InsuranceLetterDialog,
