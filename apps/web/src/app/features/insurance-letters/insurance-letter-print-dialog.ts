@@ -26,7 +26,7 @@ import {
   type TextFieldOption,
 } from '../../shared/ui';
 import { foldKey } from '../tariffs/tariff-sections';
-import { sortTemplates } from '../prescriptions/prescription-format';
+import { sortTemplates } from './sort-templates';
 import {
   InsuranceLetterLines,
   type LetterLineForm,

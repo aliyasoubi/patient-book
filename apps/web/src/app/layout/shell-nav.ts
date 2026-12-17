@@ -54,13 +54,6 @@ export const SHELL_NAV: readonly NavItem[] = [
   },
   { path: '/tariffs', label: 'nav.tariffs', icon: 'price-list', group: 'practice', primary: false },
   {
-    path: '/prescriptions',
-    label: 'nav.prescriptions',
-    icon: 'prescription',
-    group: 'files',
-    primary: false,
-  },
-  {
     path: '/insurance-letters',
     label: 'nav.insuranceLetters',
     icon: 'file-shield',

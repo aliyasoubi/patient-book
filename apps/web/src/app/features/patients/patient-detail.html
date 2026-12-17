@@ -93,16 +93,6 @@
             </pb-button>
           }
 
-          @if (auth.can('printPrescriptions') && !p.isArchived) {
-            <pb-button
-              variant="stroked"
-              icon="medication"
-              [collapseBelow]="360"
-              (click)="prescribe()"
-            >
-              {{ 'patientDetail.prescribe' | translate }}
-            </pb-button>
-          }
           @if (auth.can('printInsuranceLetters') && !p.isArchived) {
             <pb-button
               variant="stroked"
@@ -506,56 +496,39 @@
           </pb-surface>
         }
 
-        @if (printed().length || printedFailedMessage()) {
-          <pb-surface [title]="'patientDetail.prescriptions' | translate" icon="print">
-            @if (printedFailedMessage(); as message) {
-              <pb-load-error [message]="message | translate" (retry)="retryPrinted()" />
+        @if (letters().length || lettersFailed()) {
+          <pb-surface [title]="'patientDetail.letters' | translate" icon="print">
+            @if (lettersFailed()) {
+              <pb-load-error
+                [message]="'patientDetail.lettersFailed' | translate"
+                (retry)="loadLetters()"
+              />
             }
             <ul class="registry">
-              @for (row of printed(); track row.kind + row.item.id) {
-                @if (row.kind === 'rx') {
-                  <li>
-                    <mat-icon aria-hidden="true">medication</mat-icon>
-                    <span class="registry__lab">
-                      <span dir="auto">{{ row.item.title }}</span>
-                      <small>{{ documentDate(row.item.issuedAt) }}</small>
-                    </span>
-                    @if (auth.can('printPrescriptions')) {
-                      <pb-icon-button
-                        icon="print"
-                        [ariaLabel]="
-                          'patientDetail.reprintAria' | translate: { name: row.item.title }
-                        "
-                        [tooltip]="'patientDetail.reprint' | translate"
-                        (click)="printPrescription(row.item)"
-                      />
-                    }
-                  </li>
-                } @else {
-                  <li>
-                    <mat-icon aria-hidden="true">receipt_long</mat-icon>
-                    <span class="registry__lab">
-                      <span dir="auto">{{ row.item.title }}</span>
-                      <small>
-                        {{ 'patientDetail.letterMeta' | translate: { number: row.item.number } }}
-                        · {{ documentDate(row.item.issuedAt) }}
-                        @if (row.item.insurer) {
-                          · {{ row.item.insurer }}
-                        }
-                      </small>
-                    </span>
-                    @if (auth.can('printInsuranceLetters')) {
-                      <pb-icon-button
-                        icon="print"
-                        [ariaLabel]="
-                          'patientDetail.reprintLetterAria' | translate: { number: row.item.number }
-                        "
-                        [tooltip]="'patientDetail.reprint' | translate"
-                        (click)="printLetter(row.item)"
-                      />
-                    }
-                  </li>
-                }
+              @for (letter of letters(); track letter.id) {
+                <li>
+                  <mat-icon aria-hidden="true">receipt_long</mat-icon>
+                  <span class="registry__lab">
+                    <span dir="auto">{{ letter.title }}</span>
+                    <small>
+                      {{ 'patientDetail.letterMeta' | translate: { number: letter.number } }}
+                      · {{ documentDate(letter.issuedAt) }}
+                      @if (letter.insurer) {
+                        · {{ letter.insurer }}
+                      }
+                    </small>
+                  </span>
+                  @if (auth.can('printInsuranceLetters')) {
+                    <pb-icon-button
+                      icon="print"
+                      [ariaLabel]="
+                        'patientDetail.reprintLetterAria' | translate: { number: letter.number }
+                      "
+                      [tooltip]="'patientDetail.reprint' | translate"
+                      (click)="printLetter(letter)"
+                    />
+                  }
+                </li>
               }
             </ul>
           </pb-surface>
