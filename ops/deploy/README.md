@@ -169,11 +169,19 @@ names. Running it again changes nothing.
 
 ## Releases
 
-A release is a git tag, `vMAJOR.MINOR.PATCH`, on a commit of `main`. Publish
-it on GitHub: **Releases → Draft a new release**, type the new tag, target
-`main`, and **Generate release notes**, which lists every pull request merged
-since the last one. The tag is the version; nothing in the repository is
-bumped for it.
+A release is a git tag, `vMAJOR.MINOR.PATCH`, on a commit of `main`. Make one
+on GitHub: **Actions → Release → Run workflow**, and choose which number goes
+up. The workflow checks that CI passed on `main`, works out the next version,
+tags it and publishes a GitHub Release listing every pull request merged since
+the last one. The tag is the version; nothing in the repository is bumped for
+it, and nothing ships until you [deploy it](#shipping-a-change).
+
+Pushing the tag from a computer does the same, through the same checks. One
+that is not on `main`, or skips a number, gets no Release:
+
+```bash
+git tag -a v1.5.0 -m "v1.5.0" origin/main && git push origin v1.5.0
+```
 
 | Goes up | When the release…                                       | Rolling back past it      |
 | ------- | ------------------------------------------------------- | ------------------------- |
