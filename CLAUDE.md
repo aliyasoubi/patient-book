@@ -88,8 +88,9 @@ A release is a tag `vMAJOR.MINOR.PATCH` on `main`, published as a GitHub
 Release. The tag is the version; nothing in the repo is bumped for it, and
 the `package.json` versions mean nothing. MAJOR when migrations drop, rename
 or rewrite stored data, MINOR for something new staff can do, PATCH for
-fixes only. The Deploy workflow on GitHub ships one by name; on the server
-it is `./ops/deploy/ship.sh v1.4.0` (`ops/deploy/README.md`, "Releases").
+fixes only. The Release workflow on GitHub makes one (pushing the tag does
+too) and the Deploy workflow ships one by name; on the server that is
+`./ops/deploy/ship.sh v1.4.0` (`ops/deploy/README.md`, "Releases").
 
 ## Conventions that bite
 

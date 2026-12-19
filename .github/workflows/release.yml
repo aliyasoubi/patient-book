@@ -1,0 +1,97 @@
+name: Release
+
+# Makes a release of what is on main: the next version number, its tag, and a
+# GitHub Release listing the pull requests merged since the last one. It ships
+# nothing; that stays a separate, deliberate press of Deploy (deploy.yml).
+#
+# A tag pushed by hand (`git push origin v1.5.0`) goes through the same checks
+# and gets its GitHub Release too.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "patch: only fixes. minor: something new staff can do. major: a migration drops, renames or rewrites stored data"
+        required: true
+        type: choice
+        options: [patch, minor, major]
+  push:
+    tags: ["v*"]
+
+# Two at once would both work out the same next number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  checks: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # All of it: the last release and what came after are read from history.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          fail() {
+            echo "::error::$*"
+            exit 1
+          }
+
+          sha="$(git rev-parse HEAD)"
+          pushed=""
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            pushed="$GITHUB_REF_NAME"
+          fi
+
+          git merge-base --is-ancestor "$sha" origin/main ||
+            fail "${sha:0:7} is not on main; only merged work is released"
+
+          last="$(git tag --list |
+            grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' |
+            grep -vxF "$pushed" | sort -V | tail -n 1)"
+          [[ -n "$last" ]] || fail "found no release to count from"
+          [[ "$(git rev-list --count "$last..$sha")" -gt 0 ]] ||
+            fail "nothing has been merged since $last"
+
+          IFS=. read -r major minor patch <<<"${last#v}"
+          next_major="v$((major + 1)).0.0"
+          next_minor="v$major.$((minor + 1)).0"
+          next_patch="v$major.$minor.$((patch + 1))"
+
+          if [[ -n "$pushed" ]]; then
+            version="$pushed"
+          else
+            next="next_$BUMP"
+            version="${!next}"
+          fi
+          case "$version" in
+            "$next_major" | "$next_minor" | "$next_patch") ;;
+            *) fail "after $last comes $next_patch, $next_minor or $next_major, not '$version'" ;;
+          esac
+
+          # The same check Deploy makes, so a release can always be shipped.
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=ci" \
+            --jq '[.check_runs[] | select(.conclusion == "success")] | length')"
+          [[ "$passed" -gt 0 ]] ||
+            fail "CI has not passed on ${sha:0:7}; run this again once it has"
+
+          # Publishing on GitHub's own page makes the tag as well, and that
+          # push lands here with the release already out.
+          if [[ -n "$pushed" ]] && gh release view "$pushed" >/dev/null 2>&1; then
+            echo "$pushed is already published"
+            exit 0
+          fi
+
+          url="$(gh release create "$version" --target "$sha" --title "$version" \
+            --generate-notes --notes-start-tag "$last")"
+          echo "Published [$version]($url). To ship it: Actions → Deploy → Run workflow, \`$version\`." \
+            >>"$GITHUB_STEP_SUMMARY"

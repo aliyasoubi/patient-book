@@ -25,7 +25,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The images are built on the VPS, which takes about 10 minutes.
+    timeout-minutes: 30
     steps:
       # Refused here, before the server is touched: a name that is not a
       # release, a tag that does not exist, or a commit CI did not pass. The
@@ -74,7 +75,10 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           VERSION: ${{ inputs.version }}
         run: |
+          # Keepalives: a build can go quiet long enough for the connection to
+          # be dropped, which would stop the deploy partway.
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
             "$DEPLOY_USER@$DEPLOY_HOST" "$VERSION"
 
       - name: Clean up deploy key
