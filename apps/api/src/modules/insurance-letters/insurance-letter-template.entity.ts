@@ -8,6 +8,8 @@ import {
   VersionColumn,
 } from 'typeorm';
 
+import type { InsuranceLetterKind } from './insurance-letter-line';
+
 /**
  * A draft of the letter a patient takes to their supplementary insurer:
  * its heading, the paragraph that introduces the patient and the work, and
@@ -19,6 +21,10 @@ import {
 export class InsuranceLetterTemplate {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
+
+  /** An invoice for work done, or an estimate for work an insurer approves first. */
+  @Column({ type: 'varchar', length: 10, default: 'invoice' })
+  kind!: InsuranceLetterKind;
 
   /** Printed as the letter's heading: «صورتحساب خدمات درمانی». */
   @Column({ type: 'varchar', length: 80 })
@@ -36,6 +42,13 @@ export class InsuranceLetterTemplate {
   /** Tariff headings (`Tariff.category`) the services are picked from. */
   @Column({ type: 'jsonb' })
   categories!: string[];
+
+  /**
+   * The services this treatment usually has, listed on a new letter from the
+   * start. By title: one the price list also has brings its price with it.
+   */
+  @Column({ type: 'jsonb', default: [] })
+  services!: string[];
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

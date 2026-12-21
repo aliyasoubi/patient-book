@@ -1,7 +1,13 @@
 import { FormArray } from '@angular/forms';
 import { describe, expect, it } from 'vitest';
 
-import { letterLineForm, letterLinesValue, letterTotal } from './insurance-letter-lines';
+import type { Tariff } from '../../core/models/common.model';
+import {
+  draftLines,
+  letterLineForm,
+  letterLinesValue,
+  letterTotal,
+} from './insurance-letter-lines';
 
 describe('letterLinesValue', () => {
   it('sends the services trimmed, a blank tooth as null, amounts in rials', () => {
@@ -32,5 +38,28 @@ describe('letterTotal', () => {
   // The total under the form follows the typing; a half-typed amount is not yet one.
   it('counts nothing for an amount not yet a number', () => {
     expect(letterTotal([{ amount: '' }, { amount: '12x' }, { amount: '1,000' }])).toBe(1_000);
+  });
+});
+
+describe('draftLines', () => {
+  const tariff = (title: string, price: number | null, maxPrice: number | null = null): Tariff =>
+    ({ id: title, category: 'عمومی', title, price, maxPrice }) as Tariff;
+
+  it("lists the draft's services, each with the price it has on the list", () => {
+    const rows = draftLines(
+      ['روکش', 'اندو تخصصی', 'فیکسچر ایمپلنت'],
+      [tariff('روكش', 250_000_000), tariff('اندو تخصصی', 140_000_000, 160_000_000)],
+    );
+    expect(rows.map((row) => row.getRawValue())).toEqual([
+      // Found though the list spells it with an Arabic ك.
+      { service: 'روکش', tooth: '', amount: '250,000,000' },
+      // A range waits for what was charged; so does a service on no list.
+      { service: 'اندو تخصصی', tooth: '', amount: '' },
+      { service: 'فیکسچر ایمپلنت', tooth: '', amount: '' },
+    ]);
+  });
+
+  it('starts with an empty row for a draft that lists none', () => {
+    expect(draftLines([], []).map((row) => row.controls.service.value)).toEqual(['']);
   });
 });

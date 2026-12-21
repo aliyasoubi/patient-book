@@ -3,8 +3,13 @@
     [title]="'insuranceLetters.title' | translate"
     [subtitle]="'insuranceLetters.subtitle' | translate"
   >
+    @if (canWrite()) {
+      <pb-button icon="receipt_long" [link]="['/insurance-letters', 'new']">
+        {{ 'insuranceLetters.newLetter' | translate }}
+      </pb-button>
+    }
     @if (canEdit()) {
-      <pb-button icon="add" (click)="add()" [collapseBelow]="560">
+      <pb-button variant="stroked" icon="add" (click)="add()" [collapseBelow]="560">
         {{ 'insuranceLetters.newTemplate' | translate }}
       </pb-button>
     }
@@ -47,6 +52,11 @@
                 />
               }
             </header>
+            @if (template.kind === 'estimate') {
+              <pb-status-chip class="card__kind" tone="neutral">{{
+                'insuranceLetters.kindEstimate' | translate
+              }}</pb-status-chip>
+            }
             <p class="card__body">{{ template.body }}</p>
             <div class="card__services">
               <span class="card__services-label">{{
@@ -56,6 +66,17 @@
                 <pb-status-chip tone="primary">{{ category }}</pb-status-chip>
               }
             </div>
+            @if (canWrite()) {
+              <pb-button
+                class="card__write"
+                variant="text"
+                icon="print"
+                [link]="['/insurance-letters', 'new']"
+                [queryParams]="{ draft: template.id }"
+              >
+                {{ 'insuranceLetters.write' | translate }}
+              </pb-button>
+            }
           </article>
         }
       </div>

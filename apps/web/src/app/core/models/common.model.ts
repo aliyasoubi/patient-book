@@ -357,15 +357,38 @@ export interface InsuranceLetterLine {
   amount: number;
 }
 
+/**
+ * `invoice`: work done and paid. `estimate`: the patient introduced before
+ * treatment, for an insurer that approves the cost first.
+ */
+export type InsuranceLetterKind = 'invoice' | 'estimate';
+
 /** A draft of the letter a patient takes to their supplementary insurer. */
 export interface InsuranceLetterTemplate {
   id: string;
+  kind: InsuranceLetterKind;
   /** Printed as the letter's heading. */
   title: string;
   /** The paragraph above the services. */
   body: string;
   /** Tariff headings the services are picked from: never «زیبایی», which insurers refuse. */
   categories: string[];
+  /** Listed on a new letter from the start; one on the price list brings its price. */
+  services: string[];
+  /** Sent back on an edit. */
+  version: number;
+}
+
+/** What stands at the head and foot of the clinic's letters. Blank until filled in. */
+export interface ClinicLetterhead {
+  name: string;
+  title: string;
+  licenseNo: string;
+  phone: string;
+  address: string;
+  /** Room pre-printed paper keeps for its own header and footer, in millimetres. */
+  topMm: number;
+  bottomMm: number;
   /** Sent back on an edit. */
   version: number;
 }
@@ -375,6 +398,10 @@ export interface PatientInsuranceLetter {
   id: string;
   /** Printed on it, for an insurer calling about it. */
   number: number;
+  patientId: string;
+  /** The patient as printed; a later correction in the file does not reach it. */
+  patientName: string;
+  nationalId: string | null;
   title: string;
   insurer: string | null;
   /** Jalali `yyyy/MM/dd`, the day the work was done and paid. */

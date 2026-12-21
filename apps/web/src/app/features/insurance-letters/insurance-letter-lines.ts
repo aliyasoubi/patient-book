@@ -17,18 +17,42 @@ export type LetterLineForm = FormGroup<{
   amount: FormControl<string>;
 }>;
 
-export function letterLineForm(): LetterLineForm {
+export function letterLineForm(line?: Partial<InsuranceLetterLine>): LetterLineForm {
   return new FormGroup({
-    service: new FormControl('', {
+    service: new FormControl(line?.service ?? '', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(160)],
     }),
-    tooth: new FormControl('', { nonNullable: true, validators: Validators.maxLength(20) }),
-    amount: new FormControl('', {
+    tooth: new FormControl(line?.tooth ?? '', {
+      nonNullable: true,
+      validators: Validators.maxLength(20),
+    }),
+    amount: new FormControl(rialInput(line?.amount), {
       nonNullable: true,
       validators: [Validators.required, rialValid],
     }),
   });
+}
+
+/**
+ * A row for each service a draft lists, with its price where the price list
+ * has one for it; a range, or a service on no list, waits for the amount
+ * charged. One empty row when it lists none.
+ */
+export function draftLines(
+  services: readonly string[],
+  tariffs: readonly Tariff[],
+): LetterLineForm[] {
+  if (services.length === 0) return [letterLineForm()];
+  return services.map((service) => {
+    const tariff = tariffs.find((t) => foldKey(t.title) === foldKey(service));
+    return letterLineForm({ service, amount: tariff ? fixedPrice(tariff) : undefined });
+  });
+}
+
+/** What a service costs when it has one price, and nothing when it is a range. */
+function fixedPrice(tariff: Tariff): number | undefined {
+  return tariff.price !== null && tariff.maxPrice === null ? tariff.price : undefined;
 }
 
 /** The lines as the API takes them: trimmed, blanks as null, amounts in rials. */
@@ -41,10 +65,10 @@ export function letterLinesValue(lines: FormArray<LetterLineForm>): InsuranceLet
 }
 
 /** What the lines come to, in rials; a line not yet a number counts nothing. */
-export function letterTotal(lines: readonly { amount: string | number }[]): number {
+export function letterTotal(lines: readonly { amount: string | number | null }[]): number {
   return lines.reduce(
-    (sum, line) =>
-      sum + (typeof line.amount === 'number' ? line.amount : (rialValue(line.amount) ?? 0)),
+    (sum, { amount }) =>
+      sum + (typeof amount === 'string' ? (rialValue(amount) ?? 0) : (amount ?? 0)),
     0,
   );
 }
@@ -103,14 +127,14 @@ function priceMeta(tariff: Tariff): string | undefined {
             [disabled]="lines().length === 1"
             [ariaLabel]="'insuranceLetterLines.remove' | translate: { n: i + 1 }"
             [tooltip]="'insuranceLetterLines.removeShort' | translate"
-            (click)="lines().removeAt(i)"
+            (click)="remove(i)"
           />
         </li>
       }
     </ol>
     <div class="foot">
       @if (lines().length < MAX_LETTER_LINES) {
-        <pb-button variant="text" icon="add" (click)="lines().push(letterLineForm())">
+        <pb-button variant="text" icon="add" (click)="add()">
           {{ 'insuranceLetterLines.add' | translate }}
         </pb-button>
       }
@@ -124,6 +148,7 @@ function priceMeta(tariff: Tariff): string | undefined {
       display: flex;
       flex-direction: column;
       gap: var(--pb-space-2);
+      container-type: inline-size;
     }
 
     .lines {
@@ -135,8 +160,9 @@ function priceMeta(tariff: Tariff): string | undefined {
       gap: var(--pb-space-2);
     }
 
-    /* Service, tooth and amount on one row; on a phone the service takes its
-       own row and the other two share the next. */
+    /* Service, tooth and amount on one row; where the form is narrow, on a
+       phone or beside the preview, the service takes its own row and the
+       other two share the next. */
     .line {
       display: grid;
       grid-template-columns: 20px minmax(0, 1fr) 96px 168px auto;
@@ -144,7 +170,8 @@ function priceMeta(tariff: Tariff): string | undefined {
       align-items: start;
       gap: 0 var(--pb-space-2);
 
-      @media (max-width: 640px) {
+      @container (max-width: 600px) {
+        row-gap: var(--pb-space-2);
         grid-template-columns: 20px 96px minmax(0, 1fr) auto;
         grid-template-areas:
           'no service service remove'
@@ -199,7 +226,6 @@ export class InsuranceLetterLines {
   readonly tariffs = input.required<readonly Tariff[]>();
 
   protected readonly MAX_LETTER_LINES = MAX_LETTER_LINES;
-  protected readonly letterLineForm = letterLineForm;
 
   /** The draft's services that match what is typed; all of them before anything is. */
   protected optionsFor(line: LetterLineForm): TextFieldOption[] {
@@ -211,9 +237,18 @@ export class InsuranceLetterLines {
 
   protected picked(line: LetterLineForm, option: TextFieldOption): void {
     const tariff = this.tariffs().find((t) => t.id === option.id);
-    if (tariff?.price != null && tariff.maxPrice === null) {
-      line.controls.amount.setValue(rialInput(tariff.price));
-    }
+    const price = tariff && fixedPrice(tariff);
+    if (price !== undefined) line.controls.amount.setValue(rialInput(price));
+  }
+
+  protected add(): void {
+    this.lines().push(letterLineForm());
+    this.lines().markAsDirty();
+  }
+
+  protected remove(index: number): void {
+    this.lines().removeAt(index);
+    this.lines().markAsDirty();
   }
 
   protected total(): string {

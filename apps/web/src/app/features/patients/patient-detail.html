@@ -98,7 +98,8 @@
               variant="stroked"
               icon="receipt_long"
               [collapseBelow]="360"
-              (click)="issueLetter()"
+              [link]="['/insurance-letters', 'new']"
+              [queryParams]="{ patient: p.id }"
             >
               {{ 'patientDetail.insuranceLetter' | translate }}
             </pb-button>
@@ -521,11 +522,11 @@
                   @if (auth.can('printInsuranceLetters')) {
                     <pb-icon-button
                       icon="print"
+                      [link]="['/insurance-letters', 'issued', letter.id]"
                       [ariaLabel]="
                         'patientDetail.reprintLetterAria' | translate: { number: letter.number }
                       "
                       [tooltip]="'patientDetail.reprint' | translate"
-                      (click)="printLetter(letter)"
                     />
                   }
                 </li>
