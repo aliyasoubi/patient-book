@@ -20,13 +20,6 @@ import { InventoryService } from '../../core/services/inventory.service';
 import { RegistryKind, RegistryService } from '../../core/services/registry.service';
 import { LabService } from '../../core/services/lab.service';
 import { InsuranceLettersService } from '../../core/services/insurance-letters.service';
-import { PrintService } from '../../shared/print';
-import { InsuranceLetterSheet } from '../insurance-letters/insurance-letter-sheet';
-import {
-  InsuranceLetterPrintDialog,
-  type InsuranceLetterPrintDialogData,
-  type InsuranceLetterPrintDialogResult,
-} from '../insurance-letters/insurance-letter-print-dialog';
 import {
   formatJalaliLong,
   JalaliPipe,
@@ -120,7 +113,6 @@ export class PatientDetail {
   private readonly labService = inject(LabService);
   private readonly inventory = inject(InventoryService);
   private readonly lettersService = inject(InsuranceLettersService);
-  private readonly printer = inject(PrintService);
   private readonly listContext = inject(PatientListContext);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
@@ -485,41 +477,6 @@ export class PatientDetail {
       if (!this.stillShowing(patient.id)) return;
       this.patient.set(patient);
       this.toast.success(this.i18n.instant('patient.issueResolved'));
-    });
-  }
-
-  /** Issue an insurance letter from a draft, record it in the file, and print it. */
-  protected issueLetter(): void {
-    const p = this.patient();
-    if (!p) return;
-    const insurers = [...new Set(this.letters().flatMap((l) => (l.insurer ? [l.insurer] : [])))];
-    this.dialog
-      .open<
-        InsuranceLetterPrintDialog,
-        InsuranceLetterPrintDialogData,
-        InsuranceLetterPrintDialogResult
-      >(InsuranceLetterPrintDialog, {
-        data: { patientId: p.id, insurers },
-        autoFocus: 'first-tabbable',
-        width: '820px',
-        maxWidth: '94vw',
-      })
-      .afterClosed()
-      .subscribe((issued) => {
-        if (!issued || !this.stillShowing(p.id)) return;
-        this.letters.update((rows) => [issued, ...rows]);
-        this.printLetter(issued);
-      });
-  }
-
-  /** The same letter again: its number, its day, its words. */
-  protected printLetter(letter: PatientInsuranceLetter): void {
-    const p = this.patient();
-    if (!p) return;
-    void this.printer.print(InsuranceLetterSheet, {
-      patientName: p.fullName,
-      nationalId: p.nationalId,
-      letter,
     });
   }
 

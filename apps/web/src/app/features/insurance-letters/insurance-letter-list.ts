@@ -10,13 +10,12 @@ import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import { AuthService } from '../../core/services/auth.service';
 import { InsuranceLettersService } from '../../core/services/insurance-letters.service';
 import { TariffsService } from '../../core/services/tariffs.service';
-import type { InsuranceLetterTemplate } from '../../core/models/common.model';
+import type { InsuranceLetterTemplate, Tariff } from '../../core/models/common.model';
 import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
 import { PbButton, PbIconButton, PbPage, PbPageHeader, PbStatusChip } from '../../shared/ui';
 import { sortTemplates } from './sort-templates';
-import { tariffCategories } from '../tariffs/tariff-sections';
 import {
   InsuranceLetterDialog,
   type InsuranceLetterDialogData,
@@ -30,7 +29,7 @@ const SAVED_MARK_MS = 1600;
  * The clinic's drafts of the letter a patient takes to their supplementary
  * insurer, each as it reads: its heading, its paragraph, and the tariff
  * headings its services come from. The dentist keeps them here; the front
- * desk issues letters from them in the patient's file.
+ * desk writes a patient's letter from one, here or from the patient's file.
  */
 @Component({
   selector: 'pb-insurance-letter-list',
@@ -62,8 +61,8 @@ export class InsuranceLetterList {
   protected readonly failed = signal(false);
   private readonly templates = signal<InsuranceLetterTemplate[]>([]);
   protected readonly sorted = computed(() => sortTemplates(this.templates()));
-  /** The price list's headings, for a draft to pick its services from. */
-  private readonly categories = signal<string[]>([]);
+  /** The price list, for a draft to pick its headings and services from. */
+  private readonly priceList = signal<Tariff[]>([]);
   /** The card just saved, marked for a moment so the eye finds it. */
   protected readonly savedId = signal<string | null>(null);
   private savedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -76,13 +75,17 @@ export class InsuranceLetterList {
     return this.auth.can('editInsuranceLetters');
   }
 
+  protected canWrite(): boolean {
+    return this.auth.can('printInsuranceLetters');
+  }
+
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
     forkJoin({ templates: this.letters.templates(), tariffs: this.tariffs.list() }).subscribe({
       next: ({ templates, tariffs }) => {
         this.templates.set(templates);
-        this.categories.set(tariffCategories(tariffs));
+        this.priceList.set(tariffs);
         this.loading.set(false);
       },
       error: () => {
@@ -93,11 +96,11 @@ export class InsuranceLetterList {
   }
 
   protected add(): void {
-    this.open({ categories: this.categories() });
+    this.open({ tariffs: this.priceList() });
   }
 
   protected edit(template: InsuranceLetterTemplate): void {
-    this.open({ template, categories: this.categories() });
+    this.open({ template, tariffs: this.priceList() });
   }
 
   private open(data: InsuranceLetterDialogData): void {

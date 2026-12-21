@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -16,14 +17,23 @@ import {
 } from 'class-validator';
 
 import { normalizeForDisplay, toLatinDigits } from '../../../domain';
-import { IsJalaliDateConstraint } from '../../patients/dto/patient.dto';
-import { MAX_INSURANCE_LETTER_LINES } from '../insurance-letter-line';
+import {
+  IsJalaliDateConstraint,
+  IsNationalIdConstraint,
+} from '../../patients/dto/patient.dto';
+import {
+  INSURANCE_LETTER_KINDS,
+  MAX_INSURANCE_LETTER_LINES,
+  type InsuranceLetterKind,
+} from '../insurance-letter-line';
 
 /** Folded for display; anything not text is left for `IsString` to refuse. */
 const text = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? normalizeForDisplay(value) : value;
 const clean = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? normalizeForDisplay(value) || null : value;
+const digits = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? toLatinDigits(normalizeForDisplay(value)) : value;
 /** Tooth numbers and dates are stored in ASCII digits, as every identifier is. */
 const digitsOrNull = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string'
@@ -43,7 +53,7 @@ const paragraph = ({ value }: { value: unknown }): unknown =>
         .replace(/\s+/g, ' ')
         .trim()
     : value;
-const headings = ({ value }: { value: unknown }): unknown =>
+const titles = ({ value }: { value: unknown }): unknown =>
   Array.isArray(value)
     ? (value as unknown[]).map((v) =>
         typeof v === 'string' ? normalizeForDisplay(v) : v,
@@ -52,6 +62,9 @@ const headings = ({ value }: { value: unknown }): unknown =>
 
 /** Ten digits of rials is already far past any service the clinic prices. */
 const MAX_AMOUNT = 9_999_999_999;
+
+/** Past this a letter on A5 has no room left between header and footer. */
+const MAX_MARGIN_MM = 80;
 
 /** What an insurance letter draft is made of. */
 export class InsuranceLetterTemplateDto {
@@ -71,7 +84,7 @@ export class InsuranceLetterTemplateDto {
 
   /** Tariff headings the services are picked from. */
   @ApiProperty({ type: [String], example: ['عمومی', 'جراحی'] })
-  @Transform(headings)
+  @Transform(titles)
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(20)
@@ -79,6 +92,23 @@ export class InsuranceLetterTemplateDto {
   @IsNotEmpty({ each: true })
   @MaxLength(60, { each: true })
   categories!: string[];
+
+  /** Left out: an invoice on a new draft, unchanged on one being edited. */
+  @ApiPropertyOptional({ enum: INSURANCE_LETTER_KINDS })
+  @IsIn(INSURANCE_LETTER_KINDS)
+  @IsOptional()
+  kind?: InsuranceLetterKind;
+
+  /** Services listed on a new letter from the start; left out, as `kind`. */
+  @ApiPropertyOptional({ type: [String], example: ['اندو تخصصی', 'روکش'] })
+  @Transform(titles)
+  @IsArray()
+  @ArrayMaxSize(MAX_INSURANCE_LETTER_LINES)
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  @MaxLength(160, { each: true })
+  @IsOptional()
+  services?: string[];
 }
 
 export class UpdateInsuranceLetterTemplateDto extends InsuranceLetterTemplateDto {
@@ -127,6 +157,16 @@ export class IssueInsuranceLetterDto {
   @IsOptional()
   insurer?: string | null;
 
+  /**
+   * Asked for at the desk when the patient's file has none, and printed on
+   * this letter only. The file's own always wins.
+   */
+  @ApiPropertyOptional({ example: '0078980501', nullable: true })
+  @Transform(digitsOrNull)
+  @Validate(IsNationalIdConstraint)
+  @IsOptional()
+  nationalId?: string | null;
+
   /** The day the work was done and paid; Jalali. */
   @ApiPropertyOptional({ example: '1405/09/20', nullable: true })
   @Transform(digitsOrNull)
@@ -149,4 +189,57 @@ export class IssueInsuranceLetterDto {
   @ValidateNested({ each: true })
   @Type(() => InsuranceLetterLineDto)
   lines!: InsuranceLetterLineDto[];
+}
+
+/** The clinic's letterhead, saved whole. */
+export class UpdateLetterheadDto {
+  @ApiProperty({ example: 'دکتر …' })
+  @Transform(text)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  name!: string;
+
+  @ApiProperty({ example: 'جراح و دندانپزشک' })
+  @Transform(text)
+  @IsString()
+  @MaxLength(120)
+  title!: string;
+
+  @ApiProperty({ example: '12345' })
+  @Transform(digits)
+  @IsString()
+  @MaxLength(20)
+  licenseNo!: string;
+
+  @ApiProperty({ example: '021-12345678' })
+  @Transform(digits)
+  @IsString()
+  @MaxLength(80)
+  phone!: string;
+
+  @ApiProperty()
+  @Transform(text)
+  @IsString()
+  @MaxLength(200)
+  address!: string;
+
+  /** Room for pre-printed paper's own header, in millimetres. */
+  @ApiProperty({ example: 48 })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MARGIN_MM)
+  topMm!: number;
+
+  @ApiProperty({ example: 26 })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MARGIN_MM)
+  bottomMm!: number;
+
+  /** The letterhead's `version` as the form loaded it. */
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  expectedVersion!: number;
 }

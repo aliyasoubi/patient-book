@@ -10,5 +10,12 @@ export interface InsuranceLetterLine {
   amount: number;
 }
 
+/**
+ * What a letter is for: `invoice`, work done and paid; `estimate`, the
+ * patient introduced before treatment, for the insurer to approve its cost.
+ */
+export const INSURANCE_LETTER_KINDS = ['invoice', 'estimate'] as const;
+export type InsuranceLetterKind = (typeof INSURANCE_LETTER_KINDS)[number];
+
 /** More than this is more than one visit's work: it is two letters. */
 export const MAX_INSURANCE_LETTER_LINES = 12;

@@ -37,7 +37,9 @@
     "inventoryOrder": "لیست سفارش — Dentixo",
     "stats": "آمار — Dentixo",
     "tariffs": "تعرفه‌ها — Dentixo",
-    "insuranceLetters": "نامه‌های بیمه — Dentixo"
+    "insuranceLetters": "نامه‌های بیمه — Dentixo",
+    "insuranceLetterNew": "نامه بیمه جدید — Dentixo",
+    "insuranceLetterIssued": "نامه بیمه — Dentixo"
   },
   "common": {
     "back": "بازگشت",
@@ -1305,7 +1307,9 @@
     "tariffRangeInvalid": "سقف قیمت باید از قیمت بیشتر باشد.",
     "insuranceLetterTemplateNotFound": "این پیش‌نویس دیگر وجود ندارد.",
     "insuranceLetterTemplateModified": "این پیش‌نویس هم‌زمان توسط کاربر دیگری تغییر کرده است؛ فهرست به‌روز شد.",
-    "insuranceLetterTemplateTitleTaken": "پیش‌نویسی با نام «{{title}}» هست."
+    "insuranceLetterTemplateTitleTaken": "پیش‌نویسی با نام «{{title}}» هست.",
+    "insuranceLetterNotFound": "این نامه پیدا نشد.",
+    "letterheadModified": "سربرگ هم‌زمان توسط کاربر دیگری تغییر کرده است؛ نسخه تازه بارگذاری شد."
   },
   "paginator": {
     "itemsPerPage": "تعداد در هر صفحه:",
@@ -1509,7 +1513,7 @@
   },
   "insuranceLetters": {
     "title": "نامه‌های بیمه",
-    "subtitle": "پیش‌نویس نامه و صورتحساب بیمه تکمیلی که از پرونده بیمار چاپ می‌شود.",
+    "subtitle": "پیش‌نویس هر درمان، با متن و خدماتش؛ بیمار را انتخاب کنید و نامه را چاپ یا PDF کنید.",
     "newTemplate": "پیش‌نویس جدید",
     "editOne": "ویرایش {{name}}",
     "loadFailed": "پیش‌نویس‌ها بارگذاری نشد.",
@@ -1522,7 +1526,11 @@
     "deleteTitle": "حذف پیش‌نویس",
     "deleteMessage": "پیش‌نویس «{{name}}» حذف می‌شود. نامه‌هایی که برای بیماران چاپ شده در پرونده‌شان می‌ماند.",
     "deleteConfirm": "حذف کن",
-    "deleted": "پیش‌نویس حذف شد."
+    "deleted": "پیش‌نویس حذف شد.",
+    "newLetter": "نامه جدید",
+    "write": "نوشتن نامه",
+    "kindInvoice": "صورتحساب، پس از درمان",
+    "kindEstimate": "معرفی و برآورد، پیش از درمان"
   },
   "insuranceLetterForm": {
     "createTitle": "پیش‌نویس جدید",
@@ -1535,7 +1543,11 @@
     "categoriesHint": "فقط خدماتی که بیمه تکمیلی می‌پذیرد؛ زیبایی را بیمه نمی‌پذیرد.",
     "categoriesRequired": "دست‌کم یک سرفصل تعرفه را انتخاب کنید.",
     "save": "ذخیره",
-    "delete": "حذف پیش‌نویس"
+    "delete": "حذف پیش‌نویس",
+    "kind": "نوع نامه",
+    "services": "خدمات همیشگی این نامه",
+    "servicesHint": "هنگام نوشتن نامه از اول در جدول می‌آید؛ قیمت از تعرفه پر می‌شود.",
+    "servicesTooMany": "حداکثر ۱۲ خدمت در یک نامه جا می‌شود."
   },
   "insuranceLetterLines": {
     "aria": "خدمات نامه",
@@ -1547,17 +1559,63 @@
     "removeShort": "حذف",
     "total": "جمع: {{total}} ریال"
   },
-  "insuranceLetterPrint": {
-    "title": "نامه بیمه",
-    "chooseAria": "پیش‌نویس‌های نامه بیمه",
-    "choose": "پیش‌نویس را انتخاب کنید.",
-    "none": "هنوز پیش‌نویسی ثبت نشده است؛ دندانپزشک آن‌ها را در صفحه «نامه‌های بیمه» ثبت می‌کند.",
-    "loadFailed": "پیش‌نویس‌ها بارگذاری نشد.",
+  "insuranceLetterCompose": {
+    "title": "نامه بیمه جدید",
+    "stepPatient": "بیمار و بیمه",
+    "patient": "نام بیمار",
+    "patientHint": "نام یا شماره پرونده",
+    "patientRequired": "بیمار را از فهرست انتخاب کنید.",
+    "nationalIdMissing": "در پرونده نیست؛ فقط روی این نامه چاپ می‌شود.",
     "insurer": "بیمه",
-    "insurerHint": "مثل «بیمه دی»؛ اگر نمی‌دانید خالی بماند.",
-    "serviceDate": "تاریخ انجام خدمات",
+    "insurerHint": "اختیاری؛ مثل «بیمه دی»",
+    "stepDraft": "نامه برای کدام درمان؟",
+    "none": "هنوز پیش‌نویسی ثبت نشده است؛ دندانپزشک آن‌ها را در صفحه «نامه‌های بیمه» ثبت می‌کند.",
+    "draftRequired": "یکی از پیش‌نویس‌ها را انتخاب کنید.",
+    "stepServices": "خدمات و هزینه",
     "serviceDateHint": "همان روز پرداخت با کارت‌خوان.",
-    "print": "چاپ"
+    "titleLater": "عنوان نامه",
+    "bodyLater": "متن نامه پس از انتخاب درمان این‌جا می‌آید.",
+    "loadFailed": "پیش‌نویس‌ها بارگذاری نشد.",
+    "print": "ثبت و چاپ",
+    "pdf": "ثبت و PDF"
+  },
+  "insuranceLetterIssued": {
+    "title": "نامه شماره {{number}}",
+    "loading": "نامه بیمه",
+    "loadFailed": "نامه بارگذاری نشد.",
+    "print": "چاپ",
+    "pdf": "PDF",
+    "again": "اصلاح در نامه جدید"
+  },
+  "insuranceLetterPreview": {
+    "aria": "پیش‌نمایش نامه",
+    "paperAria": "اندازه کاغذ",
+    "a5": "A5",
+    "a4": "A4",
+    "drawn": "چاپ سربرگ",
+    "editLetterhead": "ویرایش سربرگ",
+    "letterheadBlank": "سربرگ مطب هنوز نوشته نشده است.",
+    "letterheadBlankStaff": "سربرگ مطب هنوز نوشته نشده است؛ دندانپزشک آن را پر می‌کند.",
+    "fillLetterhead": "نوشتن سربرگ",
+    "letterheadFailed": "سربرگ بارگذاری نشد.",
+    "overflows": "نامه در یک صفحه جا نمی‌شود. A4 را انتخاب کنید یا خدمات را در دو نامه بنویسید.",
+    "pdfFailed": "فایل PDF ساخته نشد. نامه ثبت شده است؛ دوباره تلاش کنید یا آن را چاپ کنید."
+  },
+  "letterheadForm": {
+    "title": "سربرگ مطب",
+    "name": "نام دندانپزشک",
+    "nameHint": "همان‌طور که روی مهر است",
+    "licenseNo": "شماره نظام پزشکی",
+    "jobTitle": "عنوان",
+    "jobTitleHint": "مثل «جراح و دندانپزشک»",
+    "address": "نشانی",
+    "phone": "تلفن",
+    "paper": "کاغذ سربرگ‌دار",
+    "paperHint": "وقتی سربرگ از قبل روی کاغذ چاپ شده، این فاصله‌ها خالی می‌ماند. اگر نوشته روی سربرگ یا پایین کاغذ افتاد، همین دو عدد را تغییر دهید.",
+    "top": "فاصله از بالا (میلی‌متر)",
+    "bottom": "فاصله از پایین (میلی‌متر)",
+    "save": "ذخیره سربرگ",
+    "saved": "سربرگ ذخیره شد."
   },
   "insuranceLetterSheet": {
     "number": "شماره",
@@ -1572,7 +1630,12 @@
     "tooth": "دندان",
     "amount": "مبلغ (ریال)",
     "total": "جمع کل",
-    "signature": "مهر و امضای دندانپزشک"
+    "signature": "مهر و امضای دندانپزشک",
+    "numberLater": "پس از ثبت",
+    "licenseNo": "شماره نظام پزشکی",
+    "phone": "تلفن",
+    "headGuide": "جای سربرگ چاپ‌شده کاغذ",
+    "footGuide": "جای پایین سربرگ"
   },
   "tariffs": {
     "title": "تعرفه‌ها",

@@ -157,6 +157,10 @@ export class ApiErrorTranslator {
         return this.t('error.insuranceLetterTemplateModified');
       case 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN':
         return this.t('error.insuranceLetterTemplateTitleTaken', params);
+      case 'ERR_INSURANCE_LETTER_NOT_FOUND':
+        return this.t('error.insuranceLetterNotFound');
+      case 'ERR_LETTERHEAD_MODIFIED':
+        return this.t('error.letterheadModified');
       case 'ERR_NOT_FOUND':
         return this.t('error.notFound');
 

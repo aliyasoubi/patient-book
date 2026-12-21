@@ -150,6 +150,9 @@ export enum ErrorCode {
   InsuranceLetterTemplateModified = 'ERR_INSURANCE_LETTER_TEMPLATE_MODIFIED',
   /** Another insurance letter draft already has this title. `params.title`. */
   InsuranceLetterTemplateTitleTaken = 'ERR_INSURANCE_LETTER_TEMPLATE_TITLE_TAKEN',
+  InsuranceLetterNotFound = 'ERR_INSURANCE_LETTER_NOT_FOUND',
+  /** As {@link ErrorCode.PatientModified}, for the clinic's letterhead. */
+  LetterheadModified = 'ERR_LETTERHEAD_MODIFIED',
 
   // -- Value objects ----------------------------------------------------
   NationalIdLength = 'ERR_NATIONAL_ID_LENGTH',

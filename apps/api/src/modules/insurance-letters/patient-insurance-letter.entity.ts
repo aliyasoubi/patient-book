@@ -30,6 +30,17 @@ export class PatientInsuranceLetter {
   @Column({ type: 'uuid' })
   patientId!: string;
 
+  /**
+   * The patient as printed: a name or national id corrected in the file
+   * later does not change a letter an insurer already holds. Null only on a
+   * letter issued by a release from before these were kept.
+   */
+  @Column({ type: 'varchar', length: 210, nullable: true })
+  patientName!: string | null;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  nationalId!: string | null;
+
   /** The draft's heading when it was issued. */
   @Column({ type: 'varchar', length: 80 })
   title!: string;

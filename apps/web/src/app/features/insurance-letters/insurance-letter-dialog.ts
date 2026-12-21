@@ -9,22 +9,35 @@ import {
   InsuranceLettersService,
   type InsuranceLetterTemplateInput,
 } from '../../core/services/insurance-letters.service';
-import type { InsuranceLetterTemplate } from '../../core/models/common.model';
+import type {
+  InsuranceLetterKind,
+  InsuranceLetterTemplate,
+  Tariff,
+} from '../../core/models/common.model';
 import {
   PbBanner,
   PbButton,
   PbFilterChips,
+  PbSegmentedButton,
   PbTextField,
   PbTextareaField,
   type FilterChipOption,
+  type SegmentOption,
 } from '../../shared/ui';
 import { showOnFields } from '../inventory/inventory-errors';
+import { tariffCategories } from '../tariffs/tariff-sections';
+import { MAX_LETTER_LINES } from './insurance-letter-lines';
 
 export interface InsuranceLetterDialogData {
   /** The draft being changed; absent when adding one. */
   template?: InsuranceLetterTemplate;
-  /** The tariff headings to pick the services from, as the price list has them. */
-  categories: readonly string[];
+  /** The price list, for the headings and services to pick from. */
+  tariffs: readonly Tariff[];
+}
+
+/** Each title once, as a chip. */
+function chips(titles: readonly string[]): FilterChipOption[] {
+  return [...new Set(titles)].map((title) => ({ value: title, label: title }));
 }
 
 /** The saved draft, someone else's edit in between, or a request to remove it. */
@@ -33,7 +46,8 @@ export type InsuranceLetterDialogResult =
 
 /**
  * Add an insurance letter draft, or change one: the heading it prints
- * under, its paragraph, and which tariff headings its services come from.
+ * under, its paragraph, which tariff headings its services come from, and
+ * the services listed on a new letter from the start.
  * Saves itself, so a refused save lands on its field.
  */
 @Component({
@@ -46,6 +60,7 @@ export type InsuranceLetterDialogResult =
     PbBanner,
     PbButton,
     PbFilterChips,
+    PbSegmentedButton,
     PbTextField,
     PbTextareaField,
   ],
@@ -61,6 +76,12 @@ export type InsuranceLetterDialogResult =
         @if (formError(); as message) {
           <pb-banner tone="error" size="compact" icon="error" role="alert">{{ message }}</pb-banner>
         }
+        <pb-segmented-button
+          [options]="kinds"
+          [value]="kind()"
+          (valueChange)="setKind($event)"
+          [ariaLabel]="'insuranceLetterForm.kind' | translate"
+        />
         <pb-text-field
           [control]="form.controls.title"
           [label]="'insuranceLetterForm.title' | translate"
@@ -92,6 +113,26 @@ export type InsuranceLetterDialogResult =
             }}
           </p>
         </section>
+        @if (serviceOptions().length) {
+          <section class="categories">
+            <h3 class="categories__label">{{ 'insuranceLetterForm.services' | translate }}</h3>
+            <pb-filter-chips
+              multiple
+              [options]="serviceOptions()"
+              [selected]="services()"
+              (selectedChange)="services.set($event)"
+              [ariaLabel]="'insuranceLetterForm.services' | translate"
+            />
+            <p class="categories__hint" [class.categories__hint--error]="tooMany()">
+              {{
+                (tooMany()
+                  ? 'insuranceLetterForm.servicesTooMany'
+                  : 'insuranceLetterForm.servicesHint'
+                ) | translate
+              }}
+            </p>
+          </section>
+        }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         @if (template) {
@@ -184,24 +225,45 @@ export class InsuranceLetterDialog {
 
   /** The price list's headings, and any the draft names that the list no longer has. */
   protected readonly options = computed<FilterChipOption[]>(() =>
-    [...new Set([...this.data.categories, ...(this.template?.categories ?? [])])].map((c) => ({
-      value: c,
-      label: c,
-    })),
+    chips([...tariffCategories(this.data.tariffs), ...(this.template?.categories ?? [])]),
   );
+
+  protected readonly kinds: readonly SegmentOption[] = [
+    { value: 'invoice', label: 'insuranceLetters.kindInvoice' },
+    { value: 'estimate', label: 'insuranceLetters.kindEstimate' },
+  ];
+  protected readonly kind = signal<InsuranceLetterKind>(this.template?.kind ?? 'invoice');
+
+  protected readonly services = signal<string[]>([...(this.template?.services ?? [])]);
+  /** The chosen headings' services, and those the draft lists that are on no list. */
+  protected readonly serviceOptions = computed<FilterChipOption[]>(() => {
+    const headings = new Set(this.selected());
+    return chips([
+      ...this.data.tariffs.filter((t) => headings.has(t.category)).map((t) => t.title),
+      ...(this.template?.services ?? []),
+      ...this.services(),
+    ]);
+  });
+  protected readonly tooMany = computed(() => this.services().length > MAX_LETTER_LINES);
+
+  protected setKind(kind: string): void {
+    this.kind.set(kind as InsuranceLetterKind);
+  }
 
   protected submit(): void {
     if (this.saving()) return;
     this.tried.set(true);
-    if (this.form.invalid || this.selected().length === 0) {
+    if (this.form.invalid || this.selected().length === 0 || this.tooMany()) {
       this.form.markAllAsTouched();
       return;
     }
     const raw = this.form.getRawValue();
     const body: InsuranceLetterTemplateInput = {
+      kind: this.kind(),
       title: raw.title.trim(),
       body: raw.body.trim(),
       categories: this.selected(),
+      services: this.services(),
     };
     this.saving.set(true);
     this.formError.set(null);
