@@ -43,6 +43,8 @@ export interface DashboardSummary {
   followUpsOverdue: number;
   /** Patients to call today: the follow-up list's «تماس امروز». */
   callsToday: number;
+  /** Today's page of the appointment book: every booking not called off. */
+  appointmentsToday: number;
   /** Lab work past the day the lab said it would be back — whose lab to call. */
   labsOverdue: number;
   /** Lab work that is back with no booking for the patient yet — the front desk's list. */
@@ -130,6 +132,9 @@ export class StatsService {
             AND s."followUpDate" <= $3)                                                AS "followUpsOverdue",
         (SELECT count(*) FROM surgery_queue s
           WHERE s."deletedAt" IS NULL AND ${callsTodaySql('s', '$6', '$7')})          AS "callsToday",
+        -- What the schedule's day view, which the tile opens, shows for today.
+        (SELECT count(*) FROM appointments a
+          WHERE a.day = $4 AND a.status <> 'cancelled')                                 AS "appointmentsToday",
         -- What the board's late filter, which the tile opens, lists: work
         -- late at the lab and parts late from it.
         (SELECT count(*) FROM lab_cases c
@@ -164,6 +169,7 @@ export class StatsService {
       followUpsThisWeek: n('followUpsThisWeek'),
       followUpsOverdue: n('followUpsOverdue'),
       callsToday: n('callsToday'),
+      appointmentsToday: n('appointmentsToday'),
       labsOverdue: n('labsOverdue'),
       labsToBook: n('labsToBook'),
       inventoryReorder: n('inventoryReorder'),

@@ -151,11 +151,7 @@ const HISTORY_SHOWN = 5;
           />
         </div>
       } @else if (outcome() === 'booked') {
-        <pb-date-field
-          [control]="form.controls.appointmentAt"
-          [label]="'followUpContact.appointment' | translate"
-          [hint]="'surgeryBook.hint' | translate"
-        />
+        <p class="call__hint">{{ 'followUpContact.bookedHint' | translate }}</p>
       } @else if (outcome() === 'declined') {
         <p class="call__hint">{{ 'followUpContact.declinedHint' | translate }}</p>
       }
@@ -326,11 +322,6 @@ export class FollowUpContactDialog {
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nextContactAt: [null as Date | null],
-    appointmentAt: [
-      this.item.followUpAppointmentAt
-        ? this.dateAdapter.parse(this.item.followUpAppointmentAt, 'yyyy/MM/dd')
-        : (null as Date | null),
-    ],
     note: ['', Validators.maxLength(300)],
   });
 
@@ -375,7 +366,7 @@ export class FollowUpContactDialog {
       markSubmitted(this.form);
       return;
     }
-    const { nextContactAt, appointmentAt, note } = this.form.getRawValue();
+    const { nextContactAt, note } = this.form.getRawValue();
     const day = (date: Date | null): string | null =>
       date ? this.dateAdapter.toIso8601(date) : null;
     const opensAgain = outcome === 'no_answer' || outcome === 'call_later';
@@ -383,7 +374,9 @@ export class FollowUpContactDialog {
       outcome,
       note: note.trim() || null,
       nextContactAt: opensAgain ? day(nextContactAt) : null,
-      appointmentAt: outcome === 'booked' ? day(appointmentAt) : null,
+      // The day and hour are given next, in the appointment book; until then
+      // a booked row keeps the day it has.
+      appointmentAt: outcome === 'booked' ? this.item.followUpAppointmentAt : null,
     });
   }
 

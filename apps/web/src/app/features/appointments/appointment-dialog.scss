@@ -1,0 +1,302 @@
+.booking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+}
+
+.label {
+  margin-inline-start: var(--pb-space-1);
+  color: var(--mat-sys-on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  min-inline-size: 0;
+}
+
+.field-block--row {
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: var(--pb-space-3);
+}
+
+/* ── Who ─────────────────────────────────────────────────────────── */
+
+/* A column with the form's gap: the reveals below the name close it up. */
+.who-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-3);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-3);
+  padding: var(--pb-space-3);
+  border-radius: 14px;
+  background: var(--pb-neutral-50);
+}
+
+.who__avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
+  color: var(--pb-brand-strong);
+  font-weight: 800;
+}
+
+.who__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+
+  strong {
+    overflow: hidden;
+    color: var(--pb-graphite);
+    font-size: 1rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--pb-neutral-500);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-feature-settings: var(--pb-font-numeric);
+  }
+}
+
+.linked {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-3);
+  margin-block-start: var(--pb-space-2);
+  padding: var(--pb-space-2) var(--pb-space-2) var(--pb-space-2) var(--pb-space-3);
+  border: 1px solid color-mix(in srgb, var(--pb-success) 25%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pb-success) 6%, var(--pb-surface));
+}
+
+.linked__icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  background: var(--pb-surface);
+  color: var(--pb-success-ink);
+}
+
+.linked__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+
+  strong {
+    color: var(--pb-graphite);
+    font-size: 0.875rem;
+  }
+
+  small {
+    color: var(--pb-success-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+/* ── What for ────────────────────────────────────────────────────── */
+
+.purpose {
+  --_tone: var(--pb-brand-strong);
+
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2);
+  padding: var(--pb-space-2) var(--pb-space-3);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--_tone) 8%, var(--pb-surface));
+  color: var(--_tone);
+  font-size: 0.875rem;
+  font-weight: 700;
+
+  &[data-kind='labCase'] {
+    --_tone: var(--pb-cat-sky-fg);
+  }
+
+  &[data-kind='followUp'] {
+    --_tone: var(--pb-cat-violet-fg);
+  }
+}
+
+/* ── When ────────────────────────────────────────────────────────── */
+
+.when {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pb-space-3);
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.time-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pb-space-2);
+}
+
+.time-head__picked {
+  color: var(--pb-brand-strong);
+  font-size: 0.875rem;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+/* The day's quarter hours: a row an hour, the hour at its start. */
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-block-size: 14.5rem;
+  overflow-y: auto;
+  padding: var(--pb-space-2);
+  border: 1px solid var(--pb-neutral-100);
+  border-radius: 14px;
+  background: var(--pb-well);
+  overscroll-behavior: contain;
+  transition:
+    border-color var(--pb-duration-short) var(--pb-ease-standard),
+    opacity var(--pb-duration-short) var(--pb-ease-standard);
+
+  &.is-missing {
+    border-color: var(--pb-danger);
+  }
+
+  &.is-loading {
+    opacity: 0.6;
+  }
+}
+
+.hour {
+  display: grid;
+  grid-template-columns: 2rem repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+}
+
+.hour__label {
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  font-feature-settings: var(--pb-font-numeric);
+}
+
+.slot {
+  position: relative;
+  min-block-size: 36px;
+  padding: 0;
+  border: 1px solid var(--pb-neutral-100);
+  border-radius: 10px;
+  background: var(--pb-surface);
+  color: var(--pb-graphite);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-feature-settings: var(--pb-font-numeric);
+  cursor: pointer;
+  transition:
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    border-color var(--pb-duration-short) var(--pb-ease-standard),
+    color var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-short) var(--pb-ease-spring);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--pb-brand) 45%, transparent);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+
+  /* Taken: still offered — a short visit may be squeezed in — but marked. */
+  &.is-busy {
+    border-style: dashed;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--pb-surface) 0 6px,
+      color-mix(in srgb, var(--pb-warn) 10%, var(--pb-surface)) 6px 12px
+    );
+    color: var(--pb-warn-ink);
+  }
+
+  /* A unit is free, but the dentist picked is with someone else. */
+  &.is-dentist-busy {
+    border-color: var(--pb-neutral-300);
+    border-style: dashed;
+    background: transparent;
+    color: var(--pb-neutral-500);
+  }
+
+  &.is-past {
+    color: var(--pb-neutral-400);
+  }
+
+  &.is-picked {
+    border-color: var(--pb-brand);
+    background: var(--pb-brand);
+    color: var(--mat-sys-on-primary);
+    box-shadow: 0 6px 14px -8px var(--pb-brand);
+  }
+
+  @media (pointer: coarse) {
+    min-block-size: 42px;
+  }
+}
+
+.error {
+  margin-inline-start: var(--pb-space-1);
+  color: var(--pb-danger);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Stays in view when the form is taller than the window: it answers the hour just tapped. */
+.clash {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: calc(-1 * var(--pb-space-1));
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-1);
+  padding: 6px var(--pb-space-1);
+  background: var(--pb-surface);
+  color: var(--pb-warn-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  animation: pb-enter var(--pb-duration-short) var(--pb-ease-emphasized) backwards;
+
+  /* The dentist's own other visit: worth knowing, no reason to stop. */
+  &.is-light {
+    color: var(--pb-neutral-600);
+  }
+}

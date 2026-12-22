@@ -33,6 +33,13 @@ export const SHELL_NAV: readonly NavItem[] = [
     group: 'work',
     primary: true,
   },
+  {
+    path: '/appointments',
+    label: 'nav.appointments',
+    icon: 'calendar-time',
+    group: 'work',
+    primary: true,
+  },
   { path: '/patients', label: 'nav.patients', icon: 'users', group: 'work', primary: true },
   { path: '/surgery', label: 'nav.surgery', icon: 'calendar-check', group: 'work', primary: true },
   // The phone's bar holds the day's work, as the sidebar's first group does.

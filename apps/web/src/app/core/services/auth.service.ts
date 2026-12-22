@@ -24,6 +24,8 @@ const PERMISSIONS = {
   archivePatients: ['admin', 'dentist'],
   archiveSurgery: ['admin', 'dentist'],
   archiveRegistry: ['admin', 'dentist'],
+  /** The appointment book: booking, moving and marking visits is front-desk work. */
+  editAppointments: ['admin', 'dentist', 'receptionist'],
   /** The lab board and the lab catalogue, archive included: any staff role, nothing finer. */
   editLabs: ['admin', 'dentist', 'receptionist'],
   /** The stock: items, deliveries, use and counts. Any staff role, like the lab board. */

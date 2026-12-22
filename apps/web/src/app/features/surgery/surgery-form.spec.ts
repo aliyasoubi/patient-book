@@ -27,6 +27,7 @@ const row = (over: Partial<SurgeryQueueItem> = {}): SurgeryQueueItem => ({
   followUpStatus: 'open',
   followUpAppointmentAt: null,
   followUpState: 'due',
+  appointment: null,
   nextContactAt: null,
   lastContact: null,
   status: 'completed',

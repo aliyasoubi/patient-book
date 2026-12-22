@@ -28,7 +28,7 @@ import { ConfirmDialog, ConfirmData } from '../../shared/components/confirm-dial
 import { EmptyState } from '../../shared/components/empty-state';
 import { LoadError } from '../../shared/components/load-error';
 import { formatJalaliLong } from '../../shared/pipes/jalali.pipe';
-import { formatPersianCount, PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
+import { formatPersianCount, formatPersianNumber, PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
 import {
   PbAutoHeight,
   PbButton,
@@ -49,7 +49,7 @@ import type {
   FollowUpStatus,
   SurgeryQueueItem,
 } from '../../core/models/common.model';
-import { SurgeryBookDialog, type SurgeryBookResult } from './surgery-book-dialog';
+import { AppointmentBooking } from '../appointments/appointment-booking';
 import { FollowUpContactDialog, type FollowUpContactDialogData } from './follow-up-contact-dialog';
 import type { RecordContactInput } from '../../core/services/registry.service';
 import { daysUntil, followUpDistance } from './follow-up-distance';
@@ -187,6 +187,7 @@ export class SurgeryList {
   private readonly listReturn = inject(ListReturn);
   private readonly i18n = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
+  private readonly booking = inject(AppointmentBooking);
   private readonly toast = inject(ToastService);
   private readonly errors = inject(ApiErrorTranslator);
   protected readonly auth = inject(AuthService);
@@ -326,6 +327,9 @@ export class SurgeryList {
         this.loading.set(false);
       });
 
+    // A follow-up booked, moved or called off in the appointment book changes its row.
+    this.booking.changed.pipe(takeUntilDestroyed()).subscribe(() => this.retry());
+
     effect(() => {
       this.reloadTick();
       const query: SurgeryQuery = {
@@ -385,11 +389,15 @@ export class SurgeryList {
     this.i18n.currentLang();
     switch (item.followUpState) {
       case 'booked':
-        return item.followUpAppointmentAt
-          ? this.i18n.instant('surgery.bookedOn', {
+        if (!item.followUpAppointmentAt) return this.i18n.instant('surgery.bookedNoDate');
+        return item.appointment
+          ? this.i18n.instant('surgery.bookedOnAt', {
               date: formatJalaliLong(item.followUpAppointmentAt, this.i18n),
+              time: formatPersianNumber(item.appointment.time),
             })
-          : this.i18n.instant('surgery.bookedNoDate');
+          : this.i18n.instant('surgery.bookedOn', {
+              date: formatJalaliLong(item.followUpAppointmentAt, this.i18n),
+            });
       case 'declined':
         return this.i18n.instant('surgery.declinedLabel');
       default: {
@@ -497,10 +505,12 @@ export class SurgeryList {
         if (!result) return;
         this.updating.set(item.id);
         this.registry.recordContact(item.id, result).subscribe({
-          next: () => {
+          next: (saved) => {
             this.updating.set(null);
             this.toast.success(this.i18n.instant('followUpContact.saved'));
             this.retry();
+            // The call booked the patient: now the day and the hour, in the book.
+            if (result.outcome === 'booked') this.bookAppointment(saved);
           },
           error: (error: unknown) => {
             this.updating.set(null);
@@ -518,19 +528,30 @@ export class SurgeryList {
     return !!item.nextContactAt && daysUntil(item.nextContactAt.iso) <= 0;
   }
 
-  /** Ask for the appointment day; on a booked row this changes it, otherwise it books. */
+  /**
+   * A day and an hour in the appointment book; on a booked row this moves
+   * the booking. The book marks the follow-up booked and carries the Undo.
+   * The front desk does not always have the day to hand, so a row not yet
+   * booked can also be booked with none.
+   */
   protected bookAppointment(item: SurgeryQueueItem): void {
-    this.dialog
-      .open<SurgeryBookDialog, { item: SurgeryQueueItem }, SurgeryBookResult | undefined>(
-        SurgeryBookDialog,
-        { data: { item }, width: '420px', maxWidth: '92vw' },
+    this.booking
+      .book(
+        item.appointment
+          ? { appointmentId: item.appointment.id }
+          : {
+              followUp: { id: item.id, kind: item.kind },
+              patient: item.patient,
+              recordedName: item.recordedName,
+              day: item.followUpAppointmentAt ?? undefined,
+              allowNoDay: item.followUpStatus !== 'booked',
+            },
       )
-      .afterClosed()
       .subscribe((result) => {
-        if (!result) return;
+        if (result.kind !== 'noDay') return;
         this.saveStatus(
           item,
-          { followUpStatus: 'booked', followUpAppointmentAt: result.date },
+          { followUpStatus: 'booked', followUpAppointmentAt: null },
           item.followUpStatus,
           item.followUpAppointmentAt,
         );

@@ -11,6 +11,12 @@ import { lockImplantFile } from '../implants/implant-file-lock';
 import type { InventoryMovement } from '../inventory/inventory-movement.entity';
 import { Patient } from '../patients/patient.entity';
 import {
+  dropHeldAppointments,
+  HeldAppointment,
+  heldAppointments,
+  restoreHeldAppointment,
+} from '../appointments/appointment-links';
+import {
   QuerySurgeryDto,
   RecordContactDto,
   UpdateSurgeryDto,
@@ -188,9 +194,15 @@ export class SurgeryService {
     const ids = items.map((i) => i.id);
     const last = await this.lastContacts(this.queue.manager, ids);
     const implants = await this.implantsFiled(this.queue.manager, ids);
+    const held = await heldAppointments(this.queue.manager, 'surgeryId', ids);
     return PageResult.of(
       items.map((i) =>
-        this.toResponse(i, last.get(i.id) ?? null, implants.get(i.id) ?? []),
+        this.toResponse(
+          i,
+          last.get(i.id) ?? null,
+          implants.get(i.id) ?? [],
+          held.get(i.id),
+        ),
       ),
       total,
       dto,
@@ -209,7 +221,13 @@ export class SurgeryService {
     if (!item) throw AppException.notFound(ErrorCode.SurgeryItemNotFound);
     const last = await this.lastContacts(manager, [id]);
     const implants = await this.implantsFiled(manager, [id]);
-    return this.toResponse(item, last.get(id) ?? null, implants.get(id) ?? []);
+    const held = await heldAppointments(manager, 'surgeryId', [id]);
+    return this.toResponse(
+      item,
+      last.get(id) ?? null,
+      implants.get(id) ?? [],
+      held.get(id),
+    );
   }
 
   /** The calls made about a follow-up, newest first, with who made each. */
@@ -245,6 +263,7 @@ export class SurgeryService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!item) throw AppException.notFound(ErrorCode.SurgeryItemNotFound);
+      const wasBooked = item.followUpStatus === FollowUpStatus.Booked;
 
       const settles =
         dto.outcome === ContactOutcome.Booked ||
@@ -270,6 +289,7 @@ export class SurgeryService {
           ? JalaliDate.parse(dto.nextContactAt).date
           : null;
       await queue.save(item);
+      const appointments = await this.syncHeld(manager, item, wasBooked);
 
       const contact = await manager.getRepository(FollowUpContact).save(
         manager.getRepository(FollowUpContact).create({
@@ -293,6 +313,7 @@ export class SurgeryService {
             ...(contact.outcome === ContactOutcome.Booked
               ? { followUpAppointmentAt: dto.appointmentAt ?? null }
               : {}),
+            ...appointments,
           },
         },
         manager,
@@ -300,6 +321,36 @@ export class SurgeryService {
       // Read before the lock goes, as an edit's answer is.
       return this.findOne(id, manager);
     });
+  }
+
+  /**
+   * The appointment book follows the follow-up: one no longer booked —
+   * reopened, declined — lets its appointment go, and one booked again by
+   * an undo takes back the appointment that change called off.
+   */
+  private async syncHeld(
+    manager: EntityManager,
+    item: SurgeryQueueItem,
+    wasBooked: boolean,
+  ): Promise<Record<string, unknown>> {
+    const booked = item.followUpStatus === FollowUpStatus.Booked;
+    if (wasBooked && !booked) {
+      const cancelled = await dropHeldAppointments(
+        manager,
+        { surgeryId: item.id },
+        'cancel',
+      );
+      return cancelled.length ? { appointmentsCancelled: cancelled } : {};
+    }
+    if (!wasBooked && booked && item.followUpAppointmentAt) {
+      const rebooked = await restoreHeldAppointment(
+        manager,
+        { surgeryId: item.id },
+        item.followUpAppointmentAt,
+      );
+      return rebooked ? { appointmentRebooked: rebooked } : {};
+    }
+    return {};
   }
 
   /** The latest call about each of `ids`, for the cards. */
@@ -742,6 +793,7 @@ export class SurgeryService {
         throw AppException.conflict(ErrorCode.SurgeryItemModified);
       }
       assertMayWriteClinicalNotes(role, [[dto.notes, item.notes]]);
+      const wasBooked = item.followUpStatus === FollowUpStatus.Booked;
       const registered = await this.assign(
         item,
         dto,
@@ -758,6 +810,7 @@ export class SurgeryService {
           : null;
       }
       await queue.save(item);
+      const appointments = await this.syncHeld(manager, item, wasBooked);
       if (registered) await this.auditRegistered(registered, userId, manager);
       await this.audit.recordRequired(
         {
@@ -765,8 +818,11 @@ export class SurgeryService {
           action: 'update',
           entity: 'surgery_queue',
           entityId: id,
-          changes:
-            nextContactAt === undefined ? dto : { ...dto, nextContactAt },
+          changes: {
+            ...dto,
+            ...(nextContactAt === undefined ? {} : { nextContactAt }),
+            ...appointments,
+          },
         },
         manager,
       );
@@ -1006,6 +1062,7 @@ export class SurgeryService {
     item: SurgeryQueueItem,
     lastContact: Record<string, unknown> | null = null,
     implants: PlacedImplant[] = [],
+    held?: HeldAppointment,
   ): Record<string, unknown> {
     return {
       id: item.id,
@@ -1058,6 +1115,9 @@ export class SurgeryService {
         ? this.formatDate(item.followUpAppointmentAt, null)
         : null,
       followUpState: followUpState(item),
+      // The booking in the appointment book that holds the follow-up, with its hour.
+      appointment:
+        item.followUpStatus === FollowUpStatus.Booked ? (held ?? null) : null,
       nextContactAt: item.nextContactAt
         ? {
             jalali: this.formatDate(item.nextContactAt, null),

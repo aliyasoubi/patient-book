@@ -48,6 +48,7 @@ const saved = (over: Partial<LabCase> = {}): LabCase => ({
   analogCount: null,
   partsReturnedAt: null,
   appointmentAt: null,
+  appointment: null,
   appointmentTimeliness: null,
   appointmentDays: null,
   partsOutstanding: false,

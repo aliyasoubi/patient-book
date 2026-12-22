@@ -19,6 +19,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { StatsModule } from './modules/stats/stats.module';
 import { TariffsModule } from './modules/tariffs/tariffs.module';
 import { InsuranceLettersModule } from './modules/insurance-letters/insurance-letters.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { PasswordChangeGuard } from './modules/auth/guards/password-change.guard';
@@ -48,6 +49,7 @@ import { AppVersionInterceptor } from './presentation/http/app-version.intercept
     StatsModule,
     TariffsModule,
     InsuranceLettersModule,
+    AppointmentsModule,
   ],
   controllers: [HealthController],
   providers: [

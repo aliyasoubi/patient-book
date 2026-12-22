@@ -1,0 +1,55 @@
+@use '../../../styles/surface';
+
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-5);
+
+  h3 {
+    margin: 0;
+    color: var(--pb-graphite);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 var(--pb-space-3);
+    color: var(--pb-neutral-500);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  pb-segmented-button {
+    display: block;
+  }
+}
+
+.dentists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pb-space-2);
+  margin: 0 0 var(--pb-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.dentists__item {
+  @include surface.tonal(medium);
+
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-3);
+  min-block-size: var(--pb-control-height);
+  padding: var(--pb-space-1) var(--pb-space-3);
+  padding-inline-end: var(--pb-space-2);
+  font: var(--mat-sys-body-medium);
+
+  &.is-off .dentists__name {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.dentists__name {
+  flex: 1;
+  min-inline-size: 0;
+}
