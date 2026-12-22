@@ -51,13 +51,16 @@ import type { PatientSuggestion } from '../patients/data/patient.model';
 import { followUpPurpose, labPurpose, type Purpose } from './appointment-labels';
 import type { Appointment, AppointmentInput, AppointmentLinks } from './data/appointment.model';
 import { AppointmentService } from './data/appointment.service';
+import { AppointmentSetupService } from './data/appointment-setup.service';
 import {
   DEFAULT_DURATION,
   DURATIONS,
-  clashes,
   clockToMinutes,
+  fitOf,
   minutesToClock,
   slotsFor,
+  type Room,
+  type Slot,
 } from './schedule-layout';
 
 export interface AppointmentDialogData {
@@ -73,6 +76,8 @@ export interface AppointmentDialogData {
   /** Booked as this lab fitting or follow-up, fixed by where the form was opened. */
   labCase?: { id: string; labName?: string | null; workTypes?: LabWorkType[] };
   followUp?: { id: string; kind: SurgeryKind };
+  /** The dentist whose visits the book was showing when the form was opened. */
+  dentistId?: string | null;
   /** Offer «booked, no day yet»: the follow-up list books with or without one. */
   allowNoDay?: boolean;
 }
@@ -93,6 +98,7 @@ interface Booked {
   start: number;
   end: number;
   name: string;
+  dentistId: string | null;
 }
 
 /** The common reasons, one tap each; anything else is typed. Literal keys for the i18n check. */
@@ -106,13 +112,17 @@ const REASON_KEYS = [
 ] as const;
 
 /**
- * Booking a visit, or moving one: who, what for, which day, how long and at
- * what hour.
+ * Booking a visit, or moving one: who, what for, with which dentist, which
+ * day, how long and at what hour.
  *
  * The hour is picked from the day's quarter hours, laid out as a grid of
- * hours by quarters. A start that would run into another booking is marked,
- * and picking it names the booking — the book is one dentist's, but staff
- * may squeeze a short visit in on purpose, so it is said, not refused.
+ * hours by quarters. A start with no dental unit free is marked, and picking
+ * it names who has them; one while the dentist has another visit is marked
+ * more lightly. Staff may squeeze a visit in on purpose, so both are said,
+ * never refused.
+ *
+ * With two or more dentists working here, the form asks who the visit is
+ * with, and offers whoever the patient saw last.
  *
  * For a patient with a file, their lab work back at the clinic and their
  * open follow-ups are offered as what the visit is for: booked as one, the
@@ -145,6 +155,7 @@ export class AppointmentDialog {
     inject<MatDialogRef<AppointmentDialog, AppointmentDialogResult | undefined>>(MatDialogRef);
   protected readonly data = inject<AppointmentDialogData>(MAT_DIALOG_DATA);
   private readonly appointments = inject(AppointmentService);
+  private readonly setup = inject(AppointmentSetupService);
   private readonly patients = inject(PatientsService);
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly i18n = inject(TranslateService);
@@ -236,6 +247,26 @@ export class AppointmentDialog {
     ];
   });
 
+  // -- With whom ------------------------------------------------------------
+
+  protected readonly dentistId = signal<string | null>(this.data.dentistId ?? null);
+  /** Said by staff, or by the page the form was opened from: the patient's last visit is not asked. */
+  private dentistSaid = this.editing || !!this.data.dentistId;
+
+  /** Nothing to ask where one dentist works — unless this visit already names one. */
+  protected readonly dentistOptions = computed<FilterChipOption[]>(() => {
+    const own = this.original()?.dentist;
+    const offered = this.setup.dentists().filter((d) => d.isActive || d.id === own?.id);
+    return offered.length > 1 || own
+      ? offered.map((d) => ({ value: d.id, label: d.name }))
+      : [];
+  });
+
+  private readonly room = computed<Room>(() => ({
+    units: this.setup.units(),
+    dentistId: this.dentistOptions().length ? this.dentistId() : null,
+  }));
+
   // -- When -----------------------------------------------------------------
 
   private readonly day = toSignal(this.form.controls.day.valueChanges, {
@@ -269,6 +300,7 @@ export class AppointmentDialog {
       this.booked(),
       this.minutes(),
       this.isToday() ? now.getHours() * 60 + now.getMinutes() : null,
+      this.room(),
     );
     const rows: { hour: string; slots: typeof slots }[] = [];
     for (const slot of slots) {
@@ -280,17 +312,35 @@ export class AppointmentDialog {
     return rows;
   });
 
-  /** The bookings the chosen hour runs into. */
-  protected readonly clashing = computed(() => {
+  /** What to say of the hour picked: no unit free for it, or else its dentist busy then. */
+  protected readonly warning = computed<{ text: string; light: boolean } | null>(() => {
+    this.i18n.currentLang();
     const start = this.time();
-    return start === null ? [] : clashes(this.booked(), start, this.minutes());
+    if (start === null) return null;
+    const room = this.room();
+    const { full, sameDentist } = fitOf(this.booked(), start, this.minutes(), room);
+    if (full.length) {
+      const names = this.namesOf(full);
+      return {
+        light: false,
+        text:
+          room.units === 1
+            ? this.i18n.instant('appointments.clash', { names })
+            : this.i18n.instant('appointments.unitsFull', {
+                units: formatPersianNumber(room.units),
+                names,
+              }),
+      };
+    }
+    if (!sameDentist.length) return null;
+    return {
+      light: true,
+      text: this.i18n.instant('appointments.dentistClash', {
+        dentist: this.dentistOptions().find((d) => d.value === room.dentistId)?.label ?? '',
+        names: this.namesOf(sameDentist),
+      }),
+    };
   });
-
-  protected readonly clashText = computed(() =>
-    this.clashing()
-      .map((b) => `${b.name} (${formatPersianNumber(minutesToClock(b.start))})`)
-      .join(this.i18n.instant('list.separator')),
-  );
 
   protected readonly summary = computed(() => {
     const start = this.time();
@@ -313,20 +363,32 @@ export class AppointmentDialog {
       this.linkedPatient.set(null),
     );
 
-    // A file picked: what the visit could be for comes with it.
+    this.setup.load();
+
+    // A file picked: what the visit could be for comes with it, and whom they saw last.
     effect(() => {
       const patient = this.linkedPatient();
       untracked(() => {
         this.linksRequest?.unsubscribe();
         this.links.set(null);
-        if (!patient || this.fixedPurpose()) {
-          this.purpose.set('visit');
-          return;
-        }
+        if (!patient || this.fixedPurpose()) this.purpose.set('visit');
+        if (!this.dentistSaid) this.dentistId.set(null);
+        if (!patient) return;
         this.linksRequest = this.appointments.links(patient.id).subscribe({
-          next: (links) => this.links.set(links),
+          next: (links) => {
+            if (!this.dentistSaid) this.dentistId.set(links.lastDentistId);
+            if (!this.fixedPurpose()) this.links.set(links);
+          },
           error: () => undefined,
         });
+      });
+    });
+
+    // Until an hour is picked, the grid keeps to the first one that suits.
+    effect(() => {
+      this.room();
+      untracked(() => {
+        if (this.time() === null) this.revealPicked();
       });
     });
 
@@ -363,9 +425,16 @@ export class AppointmentDialog {
     this.purpose.set(value ?? 'visit');
   }
 
-  protected slotLabel(slot: { time: string; busy: boolean }): string {
+  /** Tapped again, the dentist picked is let go: not every booking knows yet. */
+  protected setDentist(id: string | undefined): void {
+    this.dentistSaid = true;
+    this.dentistId.set(id ?? null);
+  }
+
+  protected slotLabel(slot: Slot): string {
     const time = formatPersianNumber(slot.time);
-    return slot.busy ? this.i18n.instant('appointments.slotBusy', { time }) : time;
+    if (slot.busy) return this.i18n.instant('appointments.slotBusy', { time });
+    return slot.dentistBusy ? this.i18n.instant('appointments.slotDentistBusy', { time }) : time;
   }
 
   protected noDay(): void {
@@ -399,6 +468,8 @@ export class AppointmentDialog {
       ...(this.data.followUp ? { surgeryId: this.data.followUp.id } : {}),
       ...(kind === 'lab' ? { labCaseId: id } : {}),
       ...(kind === 'followUp' ? { surgeryId: id } : {}),
+      // Not asked, not said: the visit keeps whoever it is with.
+      ...(this.dentistOptions().length ? { dentistId: this.dentistId() } : {}),
     };
 
     this.saving.set(true);
@@ -422,6 +493,7 @@ export class AppointmentDialog {
     this.appointments.get(id).subscribe({
       next: (a) => {
         this.original.set(a);
+        this.dentistId.set(a.dentist?.id ?? null);
         this.loadingOriginal.set(false);
         this.minutes.set(a.minutes);
         this.time.set(clockToMinutes(a.time));
@@ -459,12 +531,14 @@ export class AppointmentDialog {
         this.loadingDay.set(false);
         this.booked.set(
           appointments
-            .filter((a) => a.id !== own && a.status !== 'cancelled')
+            // One who did not come left the unit free.
+            .filter((a) => a.id !== own && (a.status === 'booked' || a.status === 'arrived'))
             .map((a) => ({
               id: a.id,
               start: clockToMinutes(a.time),
               end: clockToMinutes(a.time) + a.minutes,
               name: a.recordedName,
+              dentistId: a.dentist?.id ?? null,
             })),
         );
         this.revealPicked();
@@ -480,7 +554,7 @@ export class AppointmentDialog {
         const list = this.slotList()?.nativeElement;
         const target =
           list?.querySelector<HTMLElement>('.slot.is-picked') ??
-          list?.querySelector<HTMLElement>('.slot:not(.is-past, .is-busy)');
+          list?.querySelector<HTMLElement>('.slot:not(.is-past, .is-busy, .is-dentist-busy)');
         if (list && target) {
           const row = target.closest<HTMLElement>('.hour') ?? target;
           list.scrollTop = Math.max(0, row.offsetTop - list.offsetTop - 8);
@@ -488,6 +562,12 @@ export class AppointmentDialog {
       },
       { injector: this.injector },
     );
+  }
+
+  private namesOf(visits: readonly Booked[]): string {
+    return visits
+      .map((b) => `${b.name} (${formatPersianNumber(minutesToClock(b.start))})`)
+      .join(this.i18n.instant('list.separator'));
   }
 
   /** With another follow-up beside it, the day it is due tells them apart. */

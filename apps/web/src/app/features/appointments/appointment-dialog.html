@@ -86,6 +86,19 @@
     </div>
   }
 
+  <!-- ── With whom: its hours below are judged by this dentist's too ── -->
+  @if (dentistOptions().length) {
+    <div class="field-block field-block--row">
+      <span class="label">{{ 'appointments.dentist' | translate }}</span>
+      <pb-filter-chips
+        [options]="dentistOptions()"
+        [selected]="dentistId() ? [dentistId()!] : []"
+        (selectedChange)="setDentist($event[0])"
+        [ariaLabel]="'appointments.dentist' | translate"
+      />
+    </div>
+  }
+
   <!-- ── When ─────────────────────────────────────────────────────── -->
   <div class="when">
     <pb-date-field [control]="form.controls.day" [label]="'appointments.day' | translate" />
@@ -124,6 +137,7 @@
               type="button"
               class="slot"
               [class.is-busy]="slot.busy"
+              [class.is-dentist-busy]="slot.dentistBusy && !slot.busy"
               [class.is-past]="slot.past"
               [class.is-picked]="time() === slot.minutes"
               [attr.aria-pressed]="time() === slot.minutes"
@@ -138,10 +152,10 @@
     </div>
     @if (timeMissing()) {
       <span class="error" role="alert">{{ 'appointments.timeRequired' | translate }}</span>
-    } @else if (clashing().length) {
-      <span class="clash" role="status">
-        <pb-icon name="alert-triangle" [size]="16" />
-        {{ 'appointments.clash' | translate: { names: clashText() } }}
+    } @else if (warning(); as w) {
+      <span class="clash" [class.is-light]="w.light" role="status">
+        <pb-icon [name]="w.light ? 'info-circle' : 'alert-triangle'" [size]="16" />
+        {{ w.text }}
       </span>
     }
   </div>

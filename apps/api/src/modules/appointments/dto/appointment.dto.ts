@@ -123,6 +123,11 @@ export class CreateAppointmentDto {
   @IsUUID()
   @IsOptional()
   surgeryId?: string | null;
+
+  @ApiPropertyOptional({ description: 'The dentist the visit is with' })
+  @IsUUID()
+  @IsOptional()
+  dentistId?: string | null;
 }
 
 /** A change to a booking: another day or hour, length, reason or who. */

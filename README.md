@@ -424,25 +424,28 @@ Persian sentence frozen into the database at import time.
 
 ### Data model
 
-| Table                 | Purpose                                                    |
-| --------------------- | ---------------------------------------------------------- |
-| `patients`            | The main register. Soft-deleted, never destroyed.          |
-| `treatment_types`     | The procedure catalogue, seeded from code.                 |
-| `patient_treatments`  | Join, with room for a date and note.                       |
-| `referral_sources`    | نحوه آشنایی, deduplicated on its Persian-folded form.      |
-| `implant_cases`       | Implant register — **its own numbering**.                  |
-| `ortho_cases`         | Ortho register — **its own numbering**.                    |
-| `surgery_queue`       | Second-stage surgery list, linked to the implant register. |
-| `labs`                | The labs work is sent to; managed in Settings.             |
-| `lab_cases`           | One piece of lab work for one patient, until it is fitted. |
-| `lab_case_teeth`      | Each tooth of a lab case and the work it gets.             |
-| `lab_case_trips`      | Each trip of a case to the lab and back.                   |
-| `inventory_items`     | One product on the shelves and its balance.                |
-| `inventory_lots`      | Its batches: lot number, expiry, how many are left.        |
-| `inventory_movements` | Its stock card: each batch's deliveries, uses and counts.  |
-| `users`               | Staff accounts.                                            |
-| `user_sessions`       | Each signed-in browser: where from, when last active.      |
-| `audit_logs`          | Append-only record of who changed what.                    |
+| Table                  | Purpose                                                    |
+| ---------------------- | ---------------------------------------------------------- |
+| `patients`             | The main register. Soft-deleted, never destroyed.          |
+| `treatment_types`      | The procedure catalogue, seeded from code.                 |
+| `patient_treatments`   | Join, with room for a date and note.                       |
+| `referral_sources`     | نحوه آشنایی, deduplicated on its Persian-folded form.      |
+| `implant_cases`        | Implant register — **its own numbering**.                  |
+| `ortho_cases`          | Ortho register — **its own numbering**.                    |
+| `surgery_queue`        | Second-stage surgery list, linked to the implant register. |
+| `labs`                 | The labs work is sent to; managed in Settings.             |
+| `lab_cases`            | One piece of lab work for one patient, until it is fitted. |
+| `lab_case_teeth`       | Each tooth of a lab case and the work it gets.             |
+| `lab_case_trips`       | Each trip of a case to the lab and back.                   |
+| `inventory_items`      | One product on the shelves and its balance.                |
+| `inventory_lots`       | Its batches: lot number, expiry, how many are left.        |
+| `inventory_movements`  | Its stock card: each batch's deliveries, uses and counts.  |
+| `appointments`         | The appointment book: one visit, its day, hour and length. |
+| `dentists`             | Who visits are booked with; not the staff accounts.        |
+| `appointment_settings` | One row: how many dental units the clinic has.             |
+| `users`                | Staff accounts.                                            |
+| `user_sessions`        | Each signed-in browser: where from, when last active.      |
+| `audit_logs`           | Append-only record of who changed what.                    |
 
 ### Security
 

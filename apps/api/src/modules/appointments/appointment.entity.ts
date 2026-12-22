@@ -10,6 +10,7 @@ import {
   VersionColumn,
 } from 'typeorm';
 
+import { Dentist } from './dentist.entity';
 import { AppointmentStatus } from '../../domain';
 import { LabCase } from '../labs/lab-case.entity';
 import { Patient } from '../patients/patient.entity';
@@ -92,6 +93,15 @@ export class Appointment {
   @ManyToOne(() => SurgeryQueueItem, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'surgeryId' })
   surgery!: SurgeryQueueItem | null;
+
+  /** Who the visit is with, when staff said. */
+  @Column({ type: 'uuid', nullable: true })
+  dentistId!: string | null;
+
+  // Pairs with `dentistId`: set the id, and drop this relation, on a write (CLAUDE.md).
+  @ManyToOne(() => Dentist, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'dentistId' })
+  dentist!: Dentist | null;
 
   @Column({ type: 'uuid', nullable: true })
   createdById!: string | null;

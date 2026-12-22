@@ -18,6 +18,12 @@
   min-inline-size: 0;
 }
 
+.field-block--row {
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: var(--pb-space-3);
+}
+
 /* ── Who ─────────────────────────────────────────────────────────── */
 
 /* A column with the form's gap: the reveals below the name close it up. */
@@ -243,6 +249,14 @@
     color: var(--pb-warn-ink);
   }
 
+  /* A unit is free, but the dentist picked is with someone else. */
+  &.is-dentist-busy {
+    border-color: var(--pb-neutral-300);
+    border-style: dashed;
+    background: transparent;
+    color: var(--pb-neutral-500);
+  }
+
   &.is-past {
     color: var(--pb-neutral-400);
   }
@@ -266,13 +280,23 @@
   font-weight: 600;
 }
 
+/* Stays in view when the form is taller than the window: it answers the hour just tapped. */
 .clash {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: calc(-1 * var(--pb-space-1));
   display: flex;
   align-items: center;
   gap: var(--pb-space-1);
-  margin-inline-start: var(--pb-space-1);
+  padding: 6px var(--pb-space-1);
+  background: var(--pb-surface);
   color: var(--pb-warn-ink);
   font-size: 0.8125rem;
   font-weight: 600;
   animation: pb-enter var(--pb-duration-short) var(--pb-ease-emphasized) backwards;
+
+  /* The dentist's own other visit: worth knowing, no reason to stop. */
+  &.is-light {
+    color: var(--pb-neutral-600);
+  }
 }

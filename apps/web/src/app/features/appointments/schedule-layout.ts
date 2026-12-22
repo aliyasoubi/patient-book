@@ -95,33 +95,50 @@ export function landingStart(
   return Math.max(hours.start, Math.min(snap(minutes, Math.round), latest));
 }
 
+/** A visit on the day, as another is weighed against it. */
+export interface Span {
+  start: number;
+  end: number;
+  dentistId?: string | null;
+}
+
+/** What a new visit has to fit: the clinic's dental units, and the dentist it is with. */
+export interface Room {
+  units: number;
+  dentistId: string | null;
+}
+
 export interface Slot {
   minutes: number;
   time: string;
-  /** Some booking already runs over part of a visit started here. */
+  /** No unit is free for the whole of a visit started here. */
   busy: boolean;
+  /** Its dentist has another visit during it. */
+  dentistBusy: boolean;
   /** Already over, on today's page. */
   past: boolean;
 }
 
 /**
  * Every quarter hour of the clinic's day as a starting time for a visit of
- * `length` minutes: busy where it would run into another booking — still
- * offered, since staff may double-book on purpose — and past once gone by
- * today.
+ * `length` minutes: busy where every unit is taken at some moment of it —
+ * still offered, since staff may squeeze one in on purpose — and past once
+ * gone by today.
  */
 export function slotsFor(
-  booked: readonly { start: number; end: number }[],
+  booked: readonly Span[],
   length: number,
   nowMinutes: number | null,
+  room: Room,
 ): Slot[] {
   const slots: Slot[] = [];
   for (let m = DAY_START; m + SLOT_MINUTES <= DAY_END; m += SLOT_MINUTES) {
-    const end = m + length;
+    const { full, sameDentist } = fitOf(booked, m, length, room);
     slots.push({
       minutes: m,
       time: minutesToClock(m),
-      busy: booked.some((b) => b.start < end && m < b.end),
+      busy: full.length > 0,
+      dentistBusy: sameDentist.length > 0,
       past: nowMinutes !== null && m < nowMinutes,
     });
   }
@@ -135,4 +152,28 @@ export function clashes<T extends { start: number; end: number }>(
   length: number,
 ): T[] {
   return booked.filter((b) => b.start < start + length && start < b.end);
+}
+
+/**
+ * What stands in the way of a visit from `start` for `length` minutes: the
+ * visits it runs into when, at some moment of it, they already fill every
+ * unit; and those of its own dentist, who may still go between two units
+ * while an anaesthetic takes effect.
+ */
+export function fitOf<T extends Span>(
+  booked: readonly T[],
+  start: number,
+  length: number,
+  { units, dentistId }: Room,
+): { full: T[]; sameDentist: T[] } {
+  const over = clashes(booked, start, length);
+  // How many run at once can only rise at the start, or where one of them begins.
+  const moments = [start, ...over.map((b) => b.start).filter((m) => m > start)];
+  const busiest = Math.max(
+    ...moments.map((m) => over.filter((b) => b.start <= m && m < b.end).length),
+  );
+  return {
+    full: busiest >= units ? over : [],
+    sameDentist: dentistId ? over.filter((b) => b.dentistId === dentistId) : [],
+  };
 }

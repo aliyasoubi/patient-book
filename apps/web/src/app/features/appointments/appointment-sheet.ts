@@ -74,6 +74,13 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
         </a>
       }
 
+      @if (a.dentist; as dentist) {
+        <p class="dentist">
+          <pb-icon name="user" [size]="16" />
+          {{ 'appointments.withDentist' | translate: { name: dentist.name } }}
+        </p>
+      }
+
       @if (a.reason) {
         <p class="reason">{{ a.reason }}</p>
       }
@@ -221,6 +228,19 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
     }
     .purpose__go {
       margin-inline-start: auto;
+    }
+    .dentist {
+      display: flex;
+      align-items: center;
+      gap: var(--pb-space-2);
+      margin: 0;
+      padding-inline: var(--pb-space-1);
+      color: var(--pb-graphite);
+      font-size: 0.875rem;
+      font-weight: 700;
+      pb-icon {
+        color: var(--pb-neutral-500);
+      }
     }
     .reason {
       margin: 0;

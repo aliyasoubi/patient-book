@@ -44,6 +44,11 @@ interface AppointmentBody {
   patient: { id: string; fileNo: string; fullName: string } | null;
   labCase: { id: string; labName: string } | null;
   followUp: { id: string; kind: string } | null;
+  dentist: { id: string; name: string } | null;
+}
+interface SetupBody {
+  units: number;
+  dentists: Array<{ id: string; name: string; isActive: boolean }>;
 }
 interface RangeBody {
   appointments: AppointmentBody[];
@@ -80,6 +85,7 @@ describeIfWritable('appointment flows (e2e)', () => {
   const caseIds: string[] = [];
   const surgeryIds: string[] = [];
   const patientIds: string[] = [];
+  const dentistIds: string[] = [];
 
   const http = () => request(app.getHttpServer());
   const asStaff = (req: request.Test) =>
@@ -207,6 +213,9 @@ describeIfWritable('appointment flows (e2e)', () => {
       await db.query(`DELETE FROM lab_cases WHERE id = ANY($1)`, [caseIds]);
     }
     if (labId) await db.query(`DELETE FROM labs WHERE id = $1`, [labId]);
+    if (dentistIds.length) {
+      await db.query(`DELETE FROM dentists WHERE id = ANY($1)`, [dentistIds]);
+    }
     if (surgeryIds.length) {
       await db.query(
         `DELETE FROM follow_up_contacts WHERE "surgeryId" = ANY($1)`,
@@ -467,6 +476,129 @@ describeIfWritable('appointment flows (e2e)', () => {
         workTypes: ['crown'],
       }),
     );
+  });
+
+  const setup = async (): Promise<SetupBody> =>
+    (await asStaff(http().get('/api/appointment-setup')).expect(200))
+      .body as SetupBody;
+
+  const addDentist = async (name: string): Promise<string> => {
+    const body = (
+      await asStaff(http().post('/api/appointment-setup/dentists'))
+        .send({ name })
+        .expect(201)
+    ).body as SetupBody;
+    const { id } = body.dentists.find((d) => d.name === name)!;
+    dentistIds.push(id);
+    return id;
+  };
+
+  const switchDentist = (id: string, isActive: boolean) =>
+    asStaff(http().patch(`/api/appointment-setup/dentists/${id}`))
+      .send({ isActive })
+      .expect(200);
+
+  it('keeps how many units the clinic has, for staff to change and a viewer to read', async () => {
+    const { units } = await setup();
+    try {
+      const after = (
+        await asStaff(http().patch('/api/appointment-setup'))
+          .send({ units: units + 1 })
+          .expect(200)
+      ).body as SetupBody;
+      expect(after.units).toBe(units + 1);
+      expect((await setup()).units).toBe(units + 1);
+      await asStaff(http().patch('/api/appointment-setup'))
+        .send({ units: 0 })
+        .expect(400);
+      await asViewer(http().get('/api/appointment-setup')).expect(200);
+      await asViewer(http().patch('/api/appointment-setup'))
+        .send({ units: 1 })
+        .expect(403);
+    } finally {
+      await asStaff(http().patch('/api/appointment-setup'))
+        .send({ units })
+        .expect(200);
+    }
+  });
+
+  it('lists a dentist once, however the name is typed', async () => {
+    const id = await addDentist(`دکتر کیان ${runId}`);
+    // The same name with the Arabic kaf and yeh.
+    const again = await asStaff(http().post('/api/appointment-setup/dentists'))
+      .send({ name: `دكتر كيان ${runId}` })
+      .expect(409);
+    expect((again.body as { code: string }).code).toBe(
+      ErrorCode.DentistNameTaken,
+    );
+    const renamed = (
+      await asStaff(http().patch(`/api/appointment-setup/dentists/${id}`))
+        .send({ name: `دکتر کیانی ${runId}` })
+        .expect(200)
+    ).body as SetupBody;
+    expect(renamed.dentists.find((d) => d.id === id)?.name).toBe(
+      `دکتر کیانی ${runId}`,
+    );
+  });
+
+  it('books a visit with a dentist, whom the patient’s next one is offered', async () => {
+    const [first, second] = [
+      await addDentist(`دکتر الف ${runId}`),
+      await addDentist(`دکتر ب ${runId}`),
+    ];
+    const lastDentist = async () =>
+      (
+        (
+          await asStaff(
+            http().get(`/api/appointments/patients/${patientId}/links`),
+          ).expect(200)
+        ).body as { lastDentistId: string | null }
+      ).lastDentistId;
+
+    const a = await book({
+      patientId,
+      dentistId: first,
+      day: inDays(20),
+      time: '10:00',
+      minutes: 30,
+    });
+    expect(a.dentist).toEqual({ id: first, name: `دکتر الف ${runId}` });
+    expect(await lastDentist()).toBe(first);
+
+    const change = async (body: Record<string, unknown>, from: number) =>
+      (
+        await asStaff(http().patch(`/api/appointments/${a.id}`))
+          .send({ ...body, expectedVersion: from })
+          .expect(200)
+      ).body as AppointmentBody;
+    // A move leaves who it is with alone; another dentist picked replaces them.
+    const moved = await change({ time: '10:30' }, a.version);
+    expect(moved.dentist?.id).toBe(first);
+    const handed = await change({ dentistId: second }, moved.version);
+    expect(handed.dentist?.id).toBe(second);
+
+    // Switched off: still named on their own visit, but given no new one.
+    await switchDentist(second, false);
+    const kept = await change(
+      { dentistId: second, time: '11:00' },
+      handed.version,
+    );
+    expect(kept.dentist?.id).toBe(second);
+    expect(await lastDentist()).toBeNull();
+    const refused = await book(
+      {
+        patientId,
+        dentistId: second,
+        day: inDays(21),
+        time: '10:00',
+        minutes: 30,
+      },
+      404,
+    );
+    expect(refused.code).toBe(ErrorCode.NotFound);
+
+    const cleared = await change({ dentistId: null }, kept.version);
+    expect(cleared.dentist).toBeNull();
   });
 
   it('counts today’s bookings on the dashboard', async () => {

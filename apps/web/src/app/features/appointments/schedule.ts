@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -61,13 +62,15 @@ import {
 import type { SwitcherOption } from '../../shared/ui';
 import { AppointmentBooking } from './appointment-booking';
 import { followUpPurpose, labPurpose, type Purpose } from './appointment-labels';
+import { AppointmentSetupDialog } from './appointment-setup-dialog';
 import { openAppointmentSheet } from './appointment-sheet';
 import type { Appointment, AppointmentRange, DayOnlyBooking } from './data/appointment.model';
 import { AppointmentService } from './data/appointment.service';
+import { AppointmentSetupService } from './data/appointment-setup.service';
 import {
   SLOT_MINUTES,
-  clashes,
   clockToMinutes,
+  fitOf,
   gridHours,
   landingStart,
   layoutLanes,
@@ -104,6 +107,10 @@ interface Block {
   unmarked: boolean;
   /** The patient is due about now, or late: one tap marks them as come. */
   arriving: boolean;
+  /** Who it is with, where two or more dentists work. */
+  dentist: string | null;
+  /** One dentist's visits are looked at, and this is not one: it steps back. */
+  faded: boolean;
 }
 
 /** A visit being dragged, and the hour it would land on. */
@@ -139,6 +146,10 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
  * follow-up list too. Those booked for a day with no hour — before the book
  * was kept here — wait above the hours, to be given one.
  *
+ * It is one book for every dentist and dental unit. One dentist's visits can
+ * be picked out: the others step back but stay, so an hour that looks free
+ * still has a unit free.
+ *
  * The day and view are in the URL, so a reload or a link lands on the same
  * page of the book.
  */
@@ -146,6 +157,7 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
   selector: 'pb-schedule',
   standalone: true,
   imports: [
+    MatIconModule,
     MatMenuModule,
     TranslatePipe,
     LoadError,
@@ -163,6 +175,7 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
 export class Schedule {
   private readonly api = inject(AppointmentService);
   private readonly booking = inject(AppointmentBooking);
+  private readonly setup = inject(AppointmentSetupService);
   private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -203,6 +216,19 @@ export class Schedule {
 
   /** Re-read every minute: the line for now, «today» after midnight, visits left unmarked. */
   private readonly now = signal(new Date());
+
+  // -- Whose visits ---------------------------------------------------------
+
+  /** Offered to pick from once there is a choice to make. */
+  protected readonly dentists = computed(() => {
+    const active = this.setup.activeDentists();
+    return active.length > 1 ? active : [];
+  });
+  private readonly chosenDentist = signal<string | null>(this.params.get('dentist'));
+  /** The dentist whose visits stand out; `null` for everyone's. */
+  protected readonly focus = computed(
+    () => this.dentists().find((d) => d.id === this.chosenDentist()) ?? null,
+  );
 
   // -- The book -------------------------------------------------------------
 
@@ -278,6 +304,8 @@ export class Schedule {
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     const selected = this.selected();
     const days = this.view() === 'week' ? this.weekDays() : [selected];
+    const focus = this.focus();
+    const named = this.dentists().length > 0;
     return days.map((date) => {
       const key = keyOf(date);
       const items = (this.byDay().get(key) ?? []).map((a) => {
@@ -290,6 +318,8 @@ export class Schedule {
         ...item,
         lane,
         lanes,
+        dentist: named ? (item.a.dentist?.name ?? null) : null,
+        faded: this.fades(item.a, focus),
         top: (item.start - this.hours().start) * PPM,
         height: Math.max(item.a.minutes, SLOT_MINUTES) * PPM,
         purpose: this.purposeOf(item.a),
@@ -300,6 +330,7 @@ export class Schedule {
           today &&
           item.a.status === 'booked' &&
           item.start - nowMinutes <= ARRIVING_MINUTES &&
+          !this.fades(item.a, focus) &&
           this.view() === 'day' &&
           (lanes === 1 || this.wide()),
       }));
@@ -310,7 +341,7 @@ export class Schedule {
         selected: isSameDay(date, selected),
         weekday: this.i18n.instant(`dayShort.${JALALI_WEEKDAY_KEYS[getDay(date)]}`),
         dayNumber: formatPersianNumber(getDate(date)),
-        count: items.length,
+        count: blocks.filter((b) => !b.faded).length,
         blocks,
       };
     });
@@ -321,6 +352,7 @@ export class Schedule {
     this.i18n.currentLang();
     const now = this.now();
     const selected = this.selected();
+    const focus = this.focus();
     return this.weekDays().map((date) => ({
       date,
       key: keyOf(date),
@@ -329,7 +361,7 @@ export class Schedule {
       weekday: this.i18n.instant(`dayShort.${JALALI_WEEKDAY_KEYS[getDay(date)]}`),
       label: jalaliInWords(date, this.i18n, { year: false }),
       dayNumber: formatPersianNumber(getDate(date)),
-      count: this.byDay().get(keyOf(date))?.length ?? 0,
+      count: (this.byDay().get(keyOf(date)) ?? []).filter((a) => !this.fades(a, focus)).length,
     }));
   });
 
@@ -355,14 +387,19 @@ export class Schedule {
       !this.loading() &&
       !this.failed() &&
       this.view() === 'day' &&
-      !this.columns()[0]?.count &&
+      !this.columns()[0]?.blocks.length &&
       !this.dayOnly().length,
   );
 
   protected readonly title = computed(() => {
     this.i18n.currentLang();
     if (this.view() === 'day') {
-      return jalaliInWords(this.selected(), this.i18n, { weekday: !this.narrow() });
+      const narrow = this.narrow();
+      return jalaliInWords(this.selected(), this.i18n, {
+        weekday: !narrow,
+        // A phone has room for the year only where it says something.
+        year: !narrow || getYear(this.selected()) !== getYear(this.now()),
+      });
     }
     const [first, last] = [this.weekDays()[0], this.weekDays()[6]];
     const month = (d: Date) => this.i18n.instant(JALALI_MONTH_KEYS[getMonth(d)]);
@@ -406,15 +443,29 @@ export class Schedule {
     if (!drag) return null;
     const { a, key, minutes } = drag;
     const others = (this.byDay().get(key) ?? [])
-      .filter((o) => o.id !== a.id)
-      .map((o) => ({ start: clockToMinutes(o.time), end: clockToMinutes(o.time) + o.minutes }));
+      // One who did not come left the unit free.
+      .filter((o) => o.id !== a.id && o.status !== 'missed')
+      .map((o) => ({
+        start: clockToMinutes(o.time),
+        end: clockToMinutes(o.time) + o.minutes,
+        dentistId: o.dentist?.id,
+      }));
+    const { full, sameDentist } = fitOf(others, minutes, a.minutes, {
+      units: this.setup.units(),
+      dentistId: a.dentist?.id ?? null,
+    });
     return {
       key,
       name: a.recordedName,
       time: formatPersianNumber(minutesToClock(minutes)),
       top: (minutes - this.hours().start) * PPM,
       height: Math.max(a.minutes, SLOT_MINUTES) * PPM,
-      clash: clashes(others, minutes, a.minutes).length > 0,
+      clash: full.length > 0,
+      note: full.length
+        ? 'appointments.landingFull'
+        : sameDentist.length
+          ? 'appointments.landingDentistBusy'
+          : null,
     };
   });
 
@@ -434,6 +485,7 @@ export class Schedule {
       if (data) untracked(() => this.shown.set(data));
     });
 
+    this.setup.load();
     this.booking.changed.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
 
     // The page's own link in the menu names no day: from any other, it is the way back to today.
@@ -448,10 +500,11 @@ export class Schedule {
     effect(() => {
       const d = formatJalali(this.selected(), 'yyyy-MM-dd');
       const view = this.chosenView();
+      const dentist = this.chosenDentist();
       untracked(() =>
         this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { d, view: view === 'week' ? 'week' : null },
+          queryParams: { d, view: view === 'week' ? 'week' : null, dentist },
           replaceUrl: true,
         }),
       );
@@ -478,6 +531,18 @@ export class Schedule {
 
   protected setView(view: string): void {
     this.chosenView.set(view === 'week' ? 'week' : 'day');
+  }
+
+  protected showDentist(id: string | null): void {
+    this.chosenDentist.set(id);
+  }
+
+  /** The units and dentists the book is kept by; a new name shows on the visits at once. */
+  protected openSetup(): void {
+    this.dialog
+      .open(AppointmentSetupDialog, { width: '480px', maxWidth: '92vw', autoFocus: false })
+      .afterClosed()
+      .subscribe(() => this.reload());
   }
 
   /** A day back or on, or a week in the week view. */
@@ -523,7 +588,7 @@ export class Schedule {
   }
 
   protected newAppointment(day = keyOf(this.selected()), time?: string): void {
-    this.booking.book({ day, time }).subscribe();
+    this.booking.book({ day, time, dentistId: this.focus()?.id }).subscribe();
   }
 
   /** A fitting or follow-up booked for the day with no hour: give it one. */
@@ -534,6 +599,7 @@ export class Schedule {
         day: item.day,
         patient: item.patient,
         recordedName: item.recordedName,
+        dentistId: this.focus()?.id,
         ...(item.kind === 'labCase'
           ? { labCase: { id: item.id, labName: item.labName, workTypes: item.workTypes } }
           : { followUp: { id: item.id, kind: item.surgeryKind ?? 'implant' } }),
@@ -605,11 +671,12 @@ export class Schedule {
   }
 
   protected blockLabel(b: Block): string {
-    return this.i18n.instant('appointments.blockAria', {
+    const visit = this.i18n.instant('appointments.blockAria', {
       name: b.a.recordedName,
       from: formatPersianNumber(b.a.time),
       to: formatPersianNumber(b.a.end),
     });
+    return b.dentist ? visit + this.i18n.instant('list.separator') + b.dentist : visit;
   }
 
   private minutesAt(event: MouseEvent): number {
@@ -633,6 +700,10 @@ export class Schedule {
     if (!col) return null;
     const minutes = this.hours().start + (event.clientY - held - bodies[i].top) / PPM;
     return { key: col.key, minutes: landingStart(minutes, length, this.hours()) };
+  }
+
+  private fades(a: Appointment, focus: { id: string } | null): boolean {
+    return !!focus && a.dentist?.id !== focus.id;
   }
 
   private purposeOf(a: Appointment): Purpose | null {

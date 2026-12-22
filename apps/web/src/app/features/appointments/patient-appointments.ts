@@ -284,7 +284,7 @@ export class PatientAppointments {
         from: formatPersianNumber(a.time),
         to: formatPersianNumber(a.end),
       }),
-      what: purpose?.label ?? a.reason,
+      what: [purpose?.label ?? a.reason, a.dentist?.name].filter(Boolean).join(' · '),
       tone: APPOINTMENT_STATUS_TONES[a.status],
       label: APPOINTMENT_STATUS_LABELS[a.status],
     };

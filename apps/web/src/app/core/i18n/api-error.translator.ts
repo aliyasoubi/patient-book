@@ -165,6 +165,8 @@ export class ApiErrorTranslator {
         return this.t('error.appointmentPastMidnight');
       case 'ERR_APPOINTMENT_LINK_UNAVAILABLE':
         return this.t('error.appointmentLinkUnavailable');
+      case 'ERR_DENTIST_NAME_TAKEN':
+        return this.t('error.dentistNameTaken', params);
       case 'ERR_NOT_FOUND':
         return this.t('error.notFound');
 

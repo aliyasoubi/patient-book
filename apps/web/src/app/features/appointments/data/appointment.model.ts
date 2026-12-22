@@ -32,7 +32,23 @@ export interface Appointment {
   } | null;
   /** The surgery follow-up this visit is. */
   followUp: { id: string; kind: SurgeryKind; implantRegistryNo: string | null } | null;
+  /** Who the visit is with, when staff said. */
+  dentist: { id: string; name: string } | null;
   version: number;
+}
+
+/** A dentist visits are booked with; switched off, only their old visits name them. */
+export interface Dentist {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+/** What the book is kept by. */
+export interface AppointmentSetup {
+  /** Dental units: how many visits can run at the same time. */
+  units: number;
+  dentists: Dentist[];
 }
 
 /**
@@ -72,6 +88,8 @@ export interface AppointmentLinks {
     followUpDate: string;
     followUpStatus: 'open' | 'booked' | 'declined';
   }[];
+  /** The dentist of the patient's latest visit, if still working here. */
+  lastDentistId: string | null;
 }
 
 /** A booking as the form sends it. */
@@ -85,4 +103,5 @@ export interface AppointmentInput {
   reason?: string;
   labCaseId?: string | null;
   surgeryId?: string | null;
+  dentistId?: string | null;
 }

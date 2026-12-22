@@ -162,6 +162,8 @@ export enum ErrorCode {
    * already has an appointment: there is nothing for this booking to hold.
    */
   AppointmentLinkUnavailable = 'ERR_APPOINTMENT_LINK_UNAVAILABLE',
+  /** Another dentist is already listed under this name. `params.name`. */
+  DentistNameTaken = 'ERR_DENTIST_NAME_TAKEN',
 
   // -- Value objects ----------------------------------------------------
   NationalIdLength = 'ERR_NATIONAL_ID_LENGTH',

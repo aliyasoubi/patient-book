@@ -24,6 +24,7 @@ const visit = (over: Partial<Appointment> = {}): Appointment => ({
   patient: null,
   labCase: null,
   followUp: null,
+  dentist: null,
   version: 1,
   ...over,
 });
@@ -70,6 +71,7 @@ describe('AppointmentBooking', () => {
         recordedName: 'On File',
         patient: file,
         followUp: { id: 's1', kind: 'implant', implantRegistryNo: null },
+        dentist: { id: 'd1', name: 'Dentist' },
       }),
     )!;
     expect(id).toBe('a1');
@@ -80,6 +82,7 @@ describe('AppointmentBooking', () => {
       mobile: '09120000000',
       labCaseId: null,
       surgeryId: null,
+      dentistId: null,
       expectedVersion: 2,
     });
   });

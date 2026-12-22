@@ -12,6 +12,7 @@ import {
   releaseLabCase,
 } from './appointment-links';
 import { clockMinutes, endsByMidnight, formatClock } from './appointment-time';
+import { Dentist } from './dentist.entity';
 import {
   AppointmentStatusDto,
   CreateAppointmentDto,
@@ -148,12 +149,15 @@ export class AppointmentsService {
    * What a booking for this patient could be for: their lab work back at
    * the clinic and not yet booked by an appointment, and their open
    * follow-ups — offered on the booking form, so the visit is booked as
-   * what it is.
+   * what it is. And the dentist of their latest visit, whom the next one is
+   * most likely with.
    */
-  async links(
-    patientId: string,
-  ): Promise<{ labCases: unknown[]; followUps: unknown[] }> {
-    const [labs, followUps] = await Promise.all([
+  async links(patientId: string): Promise<{
+    labCases: unknown[];
+    followUps: unknown[];
+    lastDentistId: string | null;
+  }> {
+    const [labs, followUps, last] = await Promise.all([
       this.appointments.query<
         Array<{
           id: string;
@@ -193,8 +197,19 @@ export class AppointmentsService {
           ORDER BY s."followUpDate"`,
         [patientId],
       ),
+      this.appointments.query<Array<{ dentistId: string }>>(
+        `SELECT a."dentistId"
+           FROM appointments a
+           JOIN dentists d ON d.id = a."dentistId" AND d."isActive"
+          WHERE a."patientId" = $1
+            AND a.status <> '${AppointmentStatus.Cancelled}'
+          ORDER BY a.day DESC, a."startTime" DESC
+          LIMIT 1`,
+        [patientId],
+      ),
     ]);
     return {
+      lastDentistId: last[0]?.dentistId ?? null,
       labCases: labs.map((c) => ({
         id: c.id,
         labName: c.labName,
@@ -234,12 +249,14 @@ export class AppointmentsService {
         createdById: userId,
         labCaseId: dto.labCaseId ?? null,
         surgeryId: dto.surgeryId ?? null,
+        dentistId: null,
         reason: dto.reason ?? '',
         mobile: dto.mobile ?? null,
       });
       this.schedule(a, dto);
       const held = await this.hold(manager, a);
       await this.assignWho(manager, a, dto, held?.owner);
+      await this.assignDentist(manager, a, dto.dentistId);
       const saved = await repo.save(a);
       await this.audit.recordRequired(
         {
@@ -301,6 +318,7 @@ export class AppointmentsService {
           : null;
       if (held?.changes) linkChanges.push(held.changes);
       await this.assignWho(manager, a, dto, held?.owner);
+      await this.assignDentist(manager, a, dto.dentistId);
       // Drop the loaded relations: save() would take their ids over the new ones.
       const saved = await manager
         .getRepository(Appointment)
@@ -398,7 +416,8 @@ export class AppointmentsService {
       .leftJoinAndSelect('a.patient', 'p')
       .leftJoinAndSelect('a.labCase', 'lc')
       .leftJoinAndSelect('lc.lab', 'l')
-      .leftJoinAndSelect('a.surgery', 's');
+      .leftJoinAndSelect('a.surgery', 's')
+      .leftJoinAndSelect('a.dentist', 'd');
   }
 
   private async lock(
@@ -473,6 +492,27 @@ export class AppointmentsService {
     }
   }
 
+  /**
+   * Who the visit is with; left alone when the change does not say. One
+   * switched off since stays on a visit already theirs, but takes no new one.
+   */
+  private async assignDentist(
+    manager: EntityManager,
+    a: Appointment,
+    dentistId: string | null | undefined,
+  ): Promise<void> {
+    if (dentistId === undefined || dentistId === a.dentistId) return;
+    if (
+      dentistId &&
+      !(await manager
+        .getRepository(Dentist)
+        .exists({ where: { id: dentistId, isActive: true } }))
+    ) {
+      throw AppException.notFound(ErrorCode.NotFound, { entity: 'dentist' });
+    }
+    a.dentistId = dentistId;
+  }
+
   /** Book what the appointment is for on its day; nothing for a plain visit. */
   private async hold(
     manager: EntityManager,
@@ -519,10 +559,11 @@ export class AppointmentsService {
 
   /** A copy without the loaded relations, so save() writes the ids as set. */
   private detached(a: Appointment): Appointment {
-    const { patient, labCase, surgery, createdBy, ...row } = a;
+    const { patient, labCase, surgery, dentist, createdBy, ...row } = a;
     void patient;
     void labCase;
     void surgery;
+    void dentist;
     void createdBy;
     return Object.assign(new Appointment(), row);
   }
@@ -539,6 +580,7 @@ export class AppointmentsService {
       status: a.status,
       labCaseId: a.labCaseId,
       surgeryId: a.surgeryId,
+      dentistId: a.dentistId,
     };
   }
 
@@ -579,6 +621,7 @@ export class AppointmentsService {
             implantRegistryNo: a.surgery.implantRegistryNo,
           }
         : null,
+      dentist: a.dentist ? { id: a.dentist.id, name: a.dentist.name } : null,
       /** Optimistic-concurrency token; send back as `expectedVersion` on every change. */
       version: a.version,
     };

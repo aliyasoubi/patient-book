@@ -136,6 +136,7 @@ export class AppointmentBooking {
               : { mobile: before.patient ? null : before.mobile }),
             labCaseId: before.labCase?.id ?? null,
             surgeryId: before.followUp?.id ?? null,
+            dentistId: before.dentist?.id ?? null,
             expectedVersion: a.version,
           })
         : this.api.remove(a.id, a.version);
