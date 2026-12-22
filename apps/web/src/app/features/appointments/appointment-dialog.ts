@@ -17,10 +17,19 @@ import { DateAdapter } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { isSameDay } from 'date-fns-jalali';
-import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import {
+  Subscription,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
+import { jalaliInWords } from '../../core/jalali/jalali-words';
 import type { LabWorkType, SurgeryKind } from '../../core/models/common.model';
 import { dropPickOnRetype } from '../../shared/form-sync';
 import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
@@ -221,7 +230,7 @@ export class AppointmentDialog {
       })),
       ...links.followUps.map((f) => ({
         value: `followUp:${f.id}`,
-        label: followUpPurpose(f.kind, this.i18n).label,
+        label: this.followUpLabel(f, links.followUps.length > 1),
         icon: 'calendar-check',
       })),
     ];
@@ -232,6 +241,9 @@ export class AppointmentDialog {
   private readonly day = toSignal(this.form.controls.day.valueChanges, {
     initialValue: this.form.controls.day.value,
   });
+  /** Only the last day, or file, asked for counts: an earlier answer coming late is dropped. */
+  private dayRequest?: Subscription;
+  private linksRequest?: Subscription;
   /** The day's other bookings, which the hours are judged against. */
   private readonly booked = signal<Booked[]>([]);
   protected readonly loadingDay = signal(false);
@@ -305,12 +317,13 @@ export class AppointmentDialog {
     effect(() => {
       const patient = this.linkedPatient();
       untracked(() => {
+        this.linksRequest?.unsubscribe();
         this.links.set(null);
         if (!patient || this.fixedPurpose()) {
           this.purpose.set('visit');
           return;
         }
-        this.appointments.links(patient.id).subscribe({
+        this.linksRequest = this.appointments.links(patient.id).subscribe({
           next: (links) => this.links.set(links),
           error: () => undefined,
         });
@@ -435,12 +448,13 @@ export class AppointmentDialog {
   }
 
   private loadDay(day: Date | null): void {
+    this.dayRequest?.unsubscribe();
     this.booked.set([]);
     if (!day) return;
     const key = this.dateAdapter.toIso8601(day);
     const own = this.data.appointmentId;
     this.loadingDay.set(true);
-    this.appointments.range(key, key).subscribe({
+    this.dayRequest = this.appointments.range(key, key).subscribe({
       next: ({ appointments }) => {
         this.loadingDay.set(false);
         this.booked.set(
@@ -459,14 +473,14 @@ export class AppointmentDialog {
     });
   }
 
-  /** The picked hour, or the first one still ahead, in view in the hour grid. */
+  /** The picked hour, or else the first one free, in view in the hour grid. */
   private revealPicked(): void {
     afterNextRender(
       () => {
         const list = this.slotList()?.nativeElement;
         const target =
           list?.querySelector<HTMLElement>('.slot.is-picked') ??
-          list?.querySelector<HTMLElement>('.slot:not(.is-past)');
+          list?.querySelector<HTMLElement>('.slot:not(.is-past, .is-busy)');
         if (list && target) {
           const row = target.closest<HTMLElement>('.hour') ?? target;
           list.scrollTop = Math.max(0, row.offsetTop - list.offsetTop - 8);
@@ -474,6 +488,13 @@ export class AppointmentDialog {
       },
       { injector: this.injector },
     );
+  }
+
+  /** With another follow-up beside it, the day it is due tells them apart. */
+  private followUpLabel(f: AppointmentLinks['followUps'][number], dated: boolean): string {
+    const { label } = followUpPurpose(f.kind, this.i18n);
+    const due = dated ? this.parseDay(f.followUpDate) : null;
+    return due ? `${label} · ${jalaliInWords(due, this.i18n, { weekday: false })}` : label;
   }
 
   private purposeFromData(): Purpose | null {

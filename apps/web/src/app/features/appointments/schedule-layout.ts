@@ -81,6 +81,20 @@ export function layoutLanes<T extends { start: number; end: number }>(
   return placed;
 }
 
+/**
+ * Where a visit dragged to `minutes` lands: the nearest quarter hour, kept
+ * whole inside the hours shown.
+ */
+export function landingStart(
+  minutes: number,
+  length: number,
+  hours: { start: number; end: number },
+): number {
+  const snap = (m: number, round: (n: number) => number) => round(m / SLOT_MINUTES) * SLOT_MINUTES;
+  const latest = snap(hours.end - length, Math.floor);
+  return Math.max(hours.start, Math.min(snap(minutes, Math.round), latest));
+}
+
 export interface Slot {
   minutes: number;
   time: string;

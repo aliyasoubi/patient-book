@@ -6,6 +6,7 @@ import {
   clashes,
   clockToMinutes,
   gridHours,
+  landingStart,
   layoutLanes,
   minutesToClock,
   slotsFor,
@@ -79,5 +80,19 @@ describe('slotsFor', () => {
   it('names the bookings a visit would clash with', () => {
     const booked = [visit('a', '10:00', '10:30'), visit('b', '11:00', '11:30')];
     expect(clashes(booked, clockToMinutes('10:15'), 60).map((b) => b.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('landingStart', () => {
+  const day = { start: DAY_START, end: DAY_END };
+
+  it('snaps to the nearest quarter hour', () => {
+    expect(minutesToClock(landingStart(clockToMinutes('10:07'), 30, day))).toBe('10:00');
+    expect(minutesToClock(landingStart(clockToMinutes('10:08'), 30, day))).toBe('10:15');
+  });
+
+  it('keeps the whole visit inside the hours shown', () => {
+    expect(landingStart(DAY_START - 40, 30, day)).toBe(DAY_START);
+    expect(minutesToClock(landingStart(DAY_END, 90, day))).toBe('20:30');
   });
 });

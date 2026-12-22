@@ -1,4 +1,27 @@
+:host {
+  --week-bar: 4.125rem;
+}
+
 /* ── The bar: where in the book, and the week strip ─────────────── */
+
+/* On the page's own ground, so the book passes under it and not around its corners. */
+.pinned {
+  --pinned-gap: var(--pb-space-2);
+
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 0;
+  margin-block-start: calc(-1 * var(--pinned-gap));
+  padding-block-start: var(--pinned-gap);
+  background: var(--pb-canvas);
+
+  /* One line tall in the week, whose day names pin themselves right under it. */
+  &[data-view='week'] .nav {
+    justify-content: center;
+    box-sizing: border-box;
+    block-size: var(--week-bar);
+  }
+}
 
 .nav {
   display: flex;
@@ -166,6 +189,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--pb-space-2);
+  max-inline-size: 100%;
   padding: 6px var(--pb-space-3);
   border: 1px solid color-mix(in srgb, var(--_tone) 25%, transparent);
   border-radius: 12px;
@@ -190,12 +214,27 @@
 
   strong {
     color: var(--pb-graphite);
+    white-space: nowrap;
   }
+}
+
+.day-only__purpose {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day-only__day {
+  color: var(--pb-neutral-600);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .day-only__action {
   color: var(--pb-brand-strong);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .empty {
@@ -232,8 +271,8 @@
 
 .heads {
   position: sticky;
-  z-index: 3;
-  top: 0;
+  z-index: 4;
+  top: calc(var(--week-bar) + var(--pb-space-2));
   display: flex;
   border-block-end: 1px solid var(--pb-neutral-100);
   border-start-start-radius: 20px;
@@ -425,18 +464,23 @@
   row-gap: 1px;
   inline-size: calc(100% / var(--lanes) - 6px);
   box-sizing: border-box;
+  /* A visit sharing its hour can be narrow: what it shows goes by its own width. */
+  container-type: inline-size;
   overflow: hidden;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border: 1px solid color-mix(in srgb, var(--_tone) 18%, transparent);
   border-inline-start: 3px solid var(--_tone);
   border-radius: 10px;
   background: var(--_bg);
   color: var(--pb-graphite);
   font: inherit;
+  line-height: 1.4;
   text-align: start;
   cursor: pointer;
+  user-select: none;
   transition:
     box-shadow var(--pb-duration-short) var(--pb-ease-standard),
+    opacity var(--pb-duration-short) var(--pb-ease-standard),
     transform var(--pb-duration-short) var(--pb-ease-spring);
 
   &:hover {
@@ -491,12 +535,119 @@
     }
   }
 
+  &.is-shared {
+    padding-inline: 5px;
+  }
+
   &.is-short {
     align-content: center;
     padding-block: 0;
 
     .appt__meta {
       display: none;
+    }
+  }
+
+  /* Being dragged: its old place, until it is let go. */
+  &.is-held {
+    opacity: 0.35;
+  }
+}
+
+/* A mouse can move it; a finger scrolls. */
+@media (hover: hover) and (pointer: fine) {
+  .appt.is-movable {
+    cursor: grab;
+  }
+
+  .agenda.is-dragging,
+  .agenda.is-dragging * {
+    cursor: grabbing;
+  }
+}
+
+/* The patient due about now, marked as come without opening the visit. */
+.came {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: calc((1 - (var(--lane) + 1) / var(--lanes)) * 100% + 10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 28px;
+  margin-block-start: 7px;
+  padding-inline: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--pb-success-ink) 40%, transparent);
+  border-radius: 999px;
+  background: var(--pb-card);
+  color: var(--pb-success-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color var(--pb-duration-short) var(--pb-ease-standard),
+    transform var(--pb-duration-short) var(--pb-ease-spring);
+
+  &:hover {
+    background: var(--pb-success-container);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pb-success-ink);
+    outline-offset: 2px;
+  }
+
+  &.is-short {
+    block-size: 19px;
+    margin-block-start: 1px;
+    font-size: 0.6875rem;
+  }
+}
+
+/* Where a dragged visit would land. */
+.landing {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-inline: 8px;
+  border: 2px solid var(--pb-brand);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pb-brand) 22%, var(--pb-card));
+  box-shadow: 0 14px 28px -14px var(--pb-brand);
+  color: var(--pb-graphite);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    top 110ms var(--pb-ease-standard),
+    border-color var(--pb-duration-short) var(--pb-ease-standard),
+    background-color var(--pb-duration-short) var(--pb-ease-standard);
+
+  b {
+    color: var(--pb-brand-strong);
+    font-weight: 800;
+    font-feature-settings: var(--pb-font-numeric);
+  }
+
+  /* Over another visit: allowed, and said. */
+  &.is-clash {
+    border-color: var(--pb-warn);
+    background: color-mix(in srgb, var(--pb-warn) 22%, var(--pb-card));
+    box-shadow: 0 14px 28px -14px var(--pb-warn);
+
+    b {
+      color: var(--pb-warn-ink);
     }
   }
 }
@@ -537,6 +688,21 @@
   pb-icon {
     flex: 0 0 auto;
     color: var(--_tone);
+  }
+}
+
+/* Too narrow for it all: the book's own hours say when, so the name says who. */
+@container (max-width: 92px) {
+  .appt__time,
+  .appt__meta {
+    display: none;
+  }
+
+  .appt__name {
+    grid-column: 1 / -1;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    white-space: normal;
   }
 }
 

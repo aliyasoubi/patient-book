@@ -15,73 +15,85 @@
     }
   </pb-page-header>
 
-  <section class="nav" [attr.aria-label]="'appointments.navAria' | translate">
-    <div class="nav__bar">
-      <pb-icon-button
-        icon="chevron_right"
-        (click)="shift(-1)"
-        [ariaLabel]="(view() === 'week' ? 'appointments.previousWeek' : 'appointments.previousDay') | translate"
-      />
-      <h2 class="nav__title" aria-live="polite">{{ title() }}</h2>
-      <pb-icon-button
-        icon="chevron_left"
-        (click)="shift(1)"
-        [ariaLabel]="(view() === 'week' ? 'appointments.nextWeek' : 'appointments.nextDay') | translate"
-      />
-      <span class="nav__spacer"></span>
-      <pb-button
-        variant="stroked"
-        icon="today"
-        [collapseBelow]="560"
-        [ariaLabel]="'calendar.today' | translate"
-        [disabled]="showingToday()"
-        (click)="goToday()"
-      >
-        {{ 'calendar.today' | translate }}
-      </pb-button>
-      <pb-icon-button
-        icon="calendar_month"
-        [menu]="pickMenu"
-        [ariaLabel]="'appointments.pickDay' | translate"
-      />
-      <mat-menu #pickMenu="matMenu" class="schedule-pick" xPosition="before">
-        <!-- Clicks inside keep the menu open while months are paged; a day picked closes it. -->
-        <div
-          class="pick"
-          tabindex="-1"
-          (click)="$event.stopPropagation()"
-          (keydown)="$event.stopPropagation()"
+  <!-- Stays in view: scrolled to the hour, the page still says which day it is. -->
+  <div class="pinned" [attr.data-view]="view()">
+    <section class="nav" [attr.aria-label]="'appointments.navAria' | translate">
+      <div class="nav__bar">
+        <pb-icon-button
+          icon="chevron_right"
+          (click)="shift(-1)"
+          [ariaLabel]="
+            (view() === 'week' ? 'appointments.previousWeek' : 'appointments.previousDay')
+              | translate
+          "
+        />
+        <h2 class="nav__title" aria-live="polite">{{ title() }}</h2>
+        <pb-icon-button
+          icon="chevron_left"
+          (click)="shift(1)"
+          [ariaLabel]="
+            (view() === 'week' ? 'appointments.nextWeek' : 'appointments.nextDay') | translate
+          "
+        />
+        <span class="nav__spacer"></span>
+        <pb-button
+          variant="stroked"
+          icon="today"
+          [collapseBelow]="560"
+          [ariaLabel]="'calendar.today' | translate"
+          [disabled]="showingToday()"
+          (click)="goToday()"
         >
-          <pb-shamsi-calendar [selected]="selected()" [compact]="true" (dateChange)="pickDay($event)" />
-        </div>
-      </mat-menu>
-    </div>
-
-    @if (view() === 'day') {
-      <div class="strip" role="group" [attr.aria-label]="'appointments.weekAria' | translate">
-        @for (d of strip(); track d.key) {
-          <button
-            type="button"
-            class="strip__day"
-            [class.is-selected]="d.selected"
-            [class.is-today]="d.today"
-            [attr.aria-pressed]="d.selected"
-            [attr.aria-current]="d.today ? 'date' : null"
-            [attr.aria-label]="d.label"
-            (click)="select(d.date)"
+          {{ 'calendar.today' | translate }}
+        </pb-button>
+        <pb-icon-button
+          icon="calendar_month"
+          [menu]="pickMenu"
+          [ariaLabel]="'appointments.pickDay' | translate"
+        />
+        <mat-menu #pickMenu="matMenu" class="schedule-pick" xPosition="before">
+          <!-- Clicks inside keep the menu open while months are paged; a day picked closes it. -->
+          <div
+            class="pick"
+            tabindex="-1"
+            (click)="$event.stopPropagation()"
+            (keydown)="$event.stopPropagation()"
           >
-            <span class="strip__weekday">{{ d.weekday }}</span>
-            <span class="strip__number">{{ d.dayNumber }}</span>
-            <span class="strip__count" [class.is-empty]="!d.count">
-              @if (d.count) {
-                {{ faNum(d.count) }}
-              }
-            </span>
-          </button>
-        }
+            <pb-shamsi-calendar
+              [selected]="selected()"
+              [compact]="true"
+              (dateChange)="pickDay($event)"
+            />
+          </div>
+        </mat-menu>
       </div>
-    }
-  </section>
+
+      @if (view() === 'day') {
+        <div class="strip" role="group" [attr.aria-label]="'appointments.weekAria' | translate">
+          @for (d of strip(); track d.key) {
+            <button
+              type="button"
+              class="strip__day"
+              [class.is-selected]="d.selected"
+              [class.is-today]="d.today"
+              [attr.aria-pressed]="d.selected"
+              [attr.aria-current]="d.today ? 'date' : null"
+              [attr.aria-label]="d.label"
+              (click)="select(d.date)"
+            >
+              <span class="strip__weekday">{{ d.weekday }}</span>
+              <span class="strip__number">{{ d.dayNumber }}</span>
+              <span class="strip__count" [class.is-empty]="!d.count">
+                @if (d.count) {
+                  {{ faNum(d.count) }}
+                }
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+  </div>
 
   @if (failed()) {
     <pb-load-error [message]="'appointments.loadFailed' | translate" (retry)="reload()" />
@@ -104,7 +116,10 @@
           >
             <pb-icon [name]="item.purpose.icon" [size]="16" />
             <strong>{{ item.d.recordedName }}</strong>
-            <span>{{ item.purpose.label }}</span>
+            <span class="day-only__purpose">{{ item.purpose.label }}</span>
+            @if (item.day) {
+              <span class="day-only__day">{{ item.day }}</span>
+            }
             @if (canEdit) {
               <span class="day-only__action">{{ 'appointments.giveHour' | translate }}</span>
             }
@@ -125,7 +140,8 @@
     class="agenda"
     [attr.data-view]="view()"
     [class.is-loading]="loading()"
-    [style.--ppm]="ppm()"
+    [class.is-dragging]="!!drag()"
+    [style.--ppm]="ppm"
     [attr.aria-busy]="loading()"
   >
     @if (view() === 'week') {
@@ -176,7 +192,7 @@
               <span
                 class="ghost"
                 aria-hidden="true"
-                [style.top.px]="(h.minutes - hours().start) * ppm()"
+                [style.top.px]="(h.minutes - hours().start) * ppm"
               >
                 <pb-icon name="plus" [size]="14" />
                 {{ faNum(clock(h.minutes)) }}
@@ -196,13 +212,17 @@
               [attr.data-status]="b.a.status"
               [attr.data-kind]="b.purpose?.kind ?? 'visit'"
               [class.is-short]="b.height < roomy"
+              [class.is-shared]="b.lanes > 1"
               [class.is-unmarked]="b.unmarked"
+              [class.is-movable]="canEdit && b.a.status === 'booked'"
+              [class.is-held]="drag()?.a?.id === b.a.id"
               [style.top.px]="b.top"
               [style.height.px]="b.height"
               [style.--lane]="b.lane"
               [style.--lanes]="b.lanes"
               [attr.aria-label]="blockLabel(b)"
-              (click)="open(b.a)"
+              (pointerdown)="grab($event, b.a)"
+              (click)="open(b.a, $event)"
             >
               <span class="appt__time">
                 {{ faNum(b.a.time) }}
@@ -224,6 +244,39 @@
                 <span class="appt__meta">{{ b.a.reason }}</span>
               }
             </button>
+            @if (b.arriving) {
+              <button
+                type="button"
+                class="came"
+                animate.enter="fade-in"
+                [class.is-short]="b.height < roomy"
+                [style.top.px]="b.top"
+                [style.--lane]="b.lane"
+                [style.--lanes]="b.lanes"
+                [attr.aria-label]="
+                  'appointments.arriveAria' | translate: { name: b.a.recordedName }
+                "
+                (click)="arrive(b.a)"
+              >
+                <pb-icon name="check" [size]="14" />
+                {{ 'appointments.markArrived' | translate }}
+              </button>
+            }
+          }
+
+          @if (landing(); as l) {
+            @if (l.key === col.key) {
+              <span
+                class="landing"
+                aria-hidden="true"
+                [class.is-clash]="l.clash"
+                [style.top.px]="l.top"
+                [style.height.px]="l.height"
+              >
+                <b>{{ l.time }}</b>
+                {{ l.name }}
+              </span>
+            }
           }
         </div>
       }

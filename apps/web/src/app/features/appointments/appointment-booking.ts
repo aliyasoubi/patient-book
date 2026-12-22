@@ -83,6 +83,17 @@ export class AppointmentBooking {
     );
   }
 
+  /** Dragged to another hour or day on the book: saved there, with the same Undo as a change made in the form. */
+  move(a: Appointment, day: string, time: string): Observable<Appointment> {
+    return this.api.update(a.id, { day, time, expectedVersion: a.version }).pipe(
+      tap((saved) => this.saved(saved, a)),
+      catchError((error: unknown) => {
+        this.failed(error);
+        return EMPTY;
+      }),
+    );
+  }
+
   /** «سه‌شنبه ۲۵ آذر، ساعت ۱۰:۳۰» */
   when(a: Pick<Appointment, 'day' | 'time'>): string {
     return this.i18n.instant('calendar.dayWithTime', {
@@ -98,11 +109,14 @@ export class AppointmentBooking {
 
   private saved(a: Appointment, before: Appointment | null): void {
     this.changed.next();
+    const sameHour = before?.day === a.day && before.time === a.time;
+    const done = !before
+      ? 'appointments.bookedDone'
+      : sameHour
+        ? 'appointments.changedDone'
+        : 'appointments.movedDone';
     const ref = this.toast.success(
-      this.i18n.instant(before ? 'appointments.movedDone' : 'appointments.bookedDone', {
-        name: a.recordedName,
-        when: this.when(a),
-      }),
+      this.i18n.instant(done, { name: a.recordedName, when: this.when(a) }),
       { action: this.i18n.instant('appointments.undo') },
     );
     ref.onAction().subscribe(() => {
@@ -112,6 +126,16 @@ export class AppointmentBooking {
             time: before.time,
             minutes: before.minutes,
             reason: before.reason,
+            // Who and what for too: the form changes those as well.
+            patientId: before.patient?.id ?? null,
+            recordedName: before.recordedName,
+            // `mobile` reads the file's own number for a visit with a file:
+            // not one to write onto the booking.
+            ...(before.patient && a.patient
+              ? {}
+              : { mobile: before.patient ? null : before.mobile }),
+            labCaseId: before.labCase?.id ?? null,
+            surgeryId: before.followUp?.id ?? null,
             expectedVersion: a.version,
           })
         : this.api.remove(a.id, a.version);

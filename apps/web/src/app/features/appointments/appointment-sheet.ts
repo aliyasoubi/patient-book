@@ -116,7 +116,8 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
       display: flex;
       flex-direction: column;
       gap: var(--pb-space-3);
-      padding-block-start: var(--pb-space-5) !important;
+      /* The end: room for a last line's descenders, or they bring a scrollbar. */
+      padding-block: var(--pb-space-5) var(--pb-space-1) !important;
     }
     .sheet__head {
       display: flex;

@@ -306,8 +306,11 @@ describeIfWritable('appointment flows (e2e)', () => {
       await asStaff(
         http().get(`/api/appointments/patients/${patientId}/links`),
       ).expect(200)
-    ).body as { labCases: Array<{ id: string }> };
-    expect(links.labCases.map((l) => l.id)).toContain(c.id);
+    ).body as { labCases: Array<{ id: string; workTypes: string[] }> };
+    // The work comes as a list, not as the text Postgres stores it in.
+    expect(links.labCases).toContainEqual(
+      expect.objectContaining({ id: c.id, workTypes: ['crown'] }),
+    );
 
     const a = await book({
       patientId,
@@ -457,7 +460,12 @@ describeIfWritable('appointment flows (e2e)', () => {
         .expect(200)
     ).body as RangeBody;
     expect(range.dayOnly).toContainEqual(
-      expect.objectContaining({ kind: 'labCase', id: c.id, day: inDays(5) }),
+      expect.objectContaining({
+        kind: 'labCase',
+        id: c.id,
+        day: inDays(5),
+        workTypes: ['crown'],
+      }),
     );
   });
 

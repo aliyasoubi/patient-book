@@ -29,7 +29,20 @@ import {
   parse as parseJalali,
   startOfWeek,
 } from 'date-fns-jalali';
-import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  filter,
+  finalize,
+  fromEvent,
+  map,
+  merge,
+  of,
+  startWith,
+  switchMap,
+  take,
+  takeUntil,
+} from 'rxjs';
 
 import { JALALI_MONTH_KEYS, JALALI_WEEKDAY_KEYS } from '../../core/jalali/jalali-date-adapter';
 import { jalaliInWords } from '../../core/jalali/jalali-words';
@@ -51,14 +64,26 @@ import { followUpPurpose, labPurpose, type Purpose } from './appointment-labels'
 import { openAppointmentSheet } from './appointment-sheet';
 import type { Appointment, AppointmentRange, DayOnlyBooking } from './data/appointment.model';
 import { AppointmentService } from './data/appointment.service';
-import { SLOT_MINUTES, clockToMinutes, gridHours, layoutLanes, minutesToClock } from './schedule-layout';
+import {
+  SLOT_MINUTES,
+  clashes,
+  clockToMinutes,
+  gridHours,
+  landingStart,
+  layoutLanes,
+  minutesToClock,
+} from './schedule-layout';
 
 type View = 'day' | 'week';
 
 /** Saturday, the first day of the Iranian week, in JavaScript's numbering. */
 const SATURDAY = 6;
-/** Pixels a minute takes: a roomy day, a denser week. */
-const PPM: Record<View, number> = { day: 1.4, week: 1.1 };
+/** Pixels a minute takes: a quarter hour is just tall enough for its hour and name. */
+const PPM = 1.4;
+/** From this long before its hour, a visit offers «آمد» on the book itself. */
+const ARRIVING_MINUTES = 30;
+/** Moved this far, a visit held down is being dragged, not tapped. */
+const DRAG_SLACK = 5;
 /** A block shorter than this shows one line, the hour and the name; taller, what it is for too. */
 const ROOMY = 38;
 /** The week's seven columns need this much window beside the navigation rail. */
@@ -77,6 +102,15 @@ interface Block {
   purpose: Purpose | null;
   /** Its hour is over and nobody said whether the patient came. */
   unmarked: boolean;
+  /** The patient is due about now, or late: one tap marks them as come. */
+  arriving: boolean;
+}
+
+/** A visit being dragged, and the hour it would land on. */
+interface Drag {
+  a: Appointment;
+  key: string;
+  minutes: number;
 }
 
 interface Column {
@@ -98,7 +132,9 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
  * The day reads as a column of hours with each visit drawn where it falls,
  * as tall as it is long; visits that overlap stand side by side. A tap on a
  * free hour books it; a tap on a visit opens it, to mark the patient as come
- * or not, call it off or move it. Lab fittings and follow-ups booked here
+ * or not, call it off or move it. With a mouse a visit is dragged to another
+ * hour, or in the week to another day; and one due about now carries «آمد»
+ * itself. Lab fittings and follow-ups booked here
  * carry their own colour, and moving them moves the lab board and the
  * follow-up list too. Those booked for a day with no hour — before the book
  * was kept here — wait above the hours, to be given one.
@@ -133,6 +169,7 @@ export class Schedule {
   private readonly i18n = inject(TranslateService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly canEdit = inject(AuthService).can('editAppointments');
 
   private readonly breakpoints = inject(BreakpointObserver);
@@ -210,7 +247,7 @@ export class Schedule {
     return days;
   });
 
-  protected readonly ppm = computed(() => PPM[this.view()]);
+  protected readonly ppm = PPM;
 
   /** The hours shown: the clinic's day, stretched to any visit outside it this week. */
   protected readonly hours = computed(() =>
@@ -226,13 +263,13 @@ export class Schedule {
     const { start, end } = this.hours();
     const marks: { label: string; top: number }[] = [];
     for (let m = start; m < end; m += 60) {
-      marks.push({ label: formatPersianNumber(minutesToClock(m)), top: (m - start) * this.ppm() });
+      marks.push({ label: formatPersianNumber(minutesToClock(m)), top: (m - start) * PPM });
     }
     return marks;
   });
 
   protected readonly gridHeight = computed(
-    () => (this.hours().end - this.hours().start) * this.ppm(),
+    () => (this.hours().end - this.hours().start) * PPM,
   );
 
   protected readonly columns = computed<Column[]>(() => {
@@ -253,10 +290,18 @@ export class Schedule {
         ...item,
         lane,
         lanes,
-        top: (item.start - this.hours().start) * this.ppm(),
-        height: Math.max(item.a.minutes * this.ppm(), 22),
+        top: (item.start - this.hours().start) * PPM,
+        height: Math.max(item.a.minutes, SLOT_MINUTES) * PPM,
         purpose: this.purposeOf(item.a),
         unmarked: item.a.status === 'booked' && (past || (today && item.end <= nowMinutes)),
+        // The week's columns, and a phone's shared ones, have no room for it.
+        arriving:
+          this.canEdit &&
+          today &&
+          item.a.status === 'booked' &&
+          item.start - nowMinutes <= ARRIVING_MINUTES &&
+          this.view() === 'day' &&
+          (lanes === 1 || this.wide()),
       }));
       return {
         date,
@@ -288,14 +333,16 @@ export class Schedule {
     }));
   });
 
-  /** The selected day's fittings and follow-ups booked with no hour. */
+  /** Fittings and follow-ups booked with no hour: the selected day's, or the whole week's, each with its day. */
   protected readonly dayOnly = computed(() => {
     this.i18n.currentLang();
     const key = keyOf(this.selected());
+    const week = this.view() === 'week';
     return this.shown()
-      .dayOnly.filter((d) => d.day === key)
+      .dayOnly.filter((d) => week || d.day === key)
       .map((d) => ({
         d,
+        day: week ? this.booking.dayInWords(d.day, false) : null,
         purpose:
           d.kind === 'labCase'
             ? labPurpose({ labName: d.labName, workTypes: d.workTypes }, this.i18n)
@@ -341,11 +388,35 @@ export class Schedule {
     const now = this.now();
     const minutes = now.getHours() * 60 + now.getMinutes();
     const { start, end } = this.hours();
-    return minutes < start || minutes > end ? null : (minutes - start) * this.ppm();
+    return minutes < start || minutes > end ? null : (minutes - start) * PPM;
   });
 
   /** The free hour under the pointer, on the column it is over: what a click there books. */
   protected readonly hover = signal<{ key: string; minutes: number } | null>(null);
+
+  // -- Moving a visit by hand -------------------------------------------------
+
+  protected readonly drag = signal<Drag | null>(null);
+  /** The visit held has moved: the click its release ends in is not a tap on it. */
+  private dragged = false;
+
+  /** Where the visit being dragged would land, drawn on that day's column. */
+  protected readonly landing = computed(() => {
+    const drag = this.drag();
+    if (!drag) return null;
+    const { a, key, minutes } = drag;
+    const others = (this.byDay().get(key) ?? [])
+      .filter((o) => o.id !== a.id)
+      .map((o) => ({ start: clockToMinutes(o.time), end: clockToMinutes(o.time) + o.minutes }));
+    return {
+      key,
+      name: a.recordedName,
+      time: formatPersianNumber(minutesToClock(minutes)),
+      top: (minutes - this.hours().start) * PPM,
+      height: Math.max(a.minutes, SLOT_MINUTES) * PPM,
+      clash: clashes(others, minutes, a.minutes).length > 0,
+    };
+  });
 
   protected readonly roomy = ROOMY;
   protected readonly faNum = formatPersianNumber;
@@ -355,7 +426,7 @@ export class Schedule {
 
   constructor() {
     const id = setInterval(() => this.now.set(new Date()), 60_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(id));
+    this.destroyRef.onDestroy(() => clearInterval(id));
 
     // Keep the last week on screen until the next has come.
     effect(() => {
@@ -364,6 +435,14 @@ export class Schedule {
     });
 
     this.booking.changed.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
+
+    // The page's own link in the menu names no day: from any other, it is the way back to today.
+    this.route.queryParamMap
+      .pipe(
+        filter((params) => !params.has('d')),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.goToday());
 
     // The URL follows the page, so a reload or a shared link opens the same day.
     effect(() => {
@@ -407,6 +486,7 @@ export class Schedule {
   }
 
   protected goToday(): void {
+    this.scrolledToNow = false;
     this.selected.set(new Date());
   }
 
@@ -429,7 +509,7 @@ export class Schedule {
   }
 
   protected onPointer(event: PointerEvent, col: Column): void {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch' || this.drag()) return;
     const minutes = this.minutesAt(event);
     const current = this.hover();
     if (current?.key !== col.key || current.minutes !== minutes) {
@@ -461,8 +541,67 @@ export class Schedule {
       .subscribe();
   }
 
-  protected open(a: Appointment): void {
+  /** A tap, or Enter, on a visit — but not the click that ends dragging it. */
+  protected open(a: Appointment, event: MouseEvent): void {
+    if (this.dragged && event.detail > 0) return;
     openAppointmentSheet(this.dialog, this.booking, a, this.canEdit);
+  }
+
+  protected arrive(a: Appointment): void {
+    this.booking.setStatus(a, 'arrived').subscribe();
+  }
+
+  /**
+   * A booked visit held with a mouse or pen and moved: let go, it is saved on
+   * the quarter hour it lies over; Escape leaves it where it was. A finger
+   * scrolls the book instead, and moves a visit from its sheet.
+   */
+  protected grab(event: PointerEvent, a: Appointment): void {
+    this.dragged = false;
+    if (!this.canEdit || a.status !== 'booked') return;
+    if (event.button !== 0 || event.pointerType === 'touch') return;
+    const { clientX, clientY } = event;
+    const held = clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
+
+    const end = merge(
+      fromEvent(document, 'pointerup').pipe(map(() => true)),
+      fromEvent(document, 'pointercancel').pipe(map(() => false)),
+      fromEvent<KeyboardEvent>(document, 'keydown').pipe(
+        filter((e) => e.key === 'Escape'),
+        map(() => false),
+      ),
+    ).pipe(take(1));
+
+    fromEvent<PointerEvent>(document, 'pointermove')
+      .pipe(takeUntil(end), takeUntilDestroyed(this.destroyRef))
+      .subscribe((e) => {
+        const far = Math.hypot(e.clientX - clientX, e.clientY - clientY) >= DRAG_SLACK;
+        if (!this.dragged && !far) return;
+        this.dragged = true;
+        this.hover.set(null);
+        const over = this.landingAt(e, held, a.minutes);
+        if (over) this.drag.set({ a, ...over });
+      });
+
+    end.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((dropped) => {
+      const to = this.drag();
+      if (!to) return;
+      const time = minutesToClock(to.minutes);
+      if (!dropped || (to.key === a.day && time === a.time)) {
+        this.drag.set(null);
+        return;
+      }
+      // Shown in its new place at once; the reload every write brings confirms it.
+      this.booking
+        .move(a, to.key, time)
+        .pipe(finalize(() => this.drag.set(null)))
+        .subscribe((saved) =>
+          this.shown.update((range) => ({
+            ...range,
+            appointments: range.appointments.map((o) => (o.id === saved.id ? saved : o)),
+          })),
+        );
+    });
   }
 
   protected blockLabel(b: Block): string {
@@ -475,9 +614,25 @@ export class Schedule {
 
   private minutesAt(event: MouseEvent): number {
     const body = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const raw = this.hours().start + (event.clientY - body.top) / this.ppm();
+    const raw = this.hours().start + (event.clientY - body.top) / PPM;
     const snapped = Math.floor(raw / SLOT_MINUTES) * SLOT_MINUTES;
     return Math.min(Math.max(snapped, this.hours().start), this.hours().end - SLOT_MINUTES);
+  }
+
+  /** The day and quarter hour under the pointer, for a visit held `held` pixels below its top. */
+  private landingAt(
+    event: PointerEvent,
+    held: number,
+    length: number,
+  ): { key: string; minutes: number } | null {
+    const bodies = [...this.host.nativeElement.querySelectorAll('.col')].map((el) =>
+      el.getBoundingClientRect(),
+    );
+    const i = bodies.findIndex((r) => event.clientX >= r.left && event.clientX < r.right);
+    const col = this.columns()[i];
+    if (!col) return null;
+    const minutes = this.hours().start + (event.clientY - held - bodies[i].top) / PPM;
+    return { key: col.key, minutes: landingStart(minutes, length, this.hours()) };
   }
 
   private purposeOf(a: Appointment): Purpose | null {

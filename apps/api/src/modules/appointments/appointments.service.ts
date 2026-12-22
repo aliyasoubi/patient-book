@@ -92,7 +92,9 @@ export class AppointmentsService {
         .addOrderBy('a.createdAt', 'ASC')
         .getMany(),
       this.appointments.query<DayOnlyRow[]>(
-        `SELECT c.id, c."recordedName", c."appointmentAt" AS day, c."workTypes",
+        // Cast: the driver leaves an array of an enum type as its raw text.
+        `SELECT c.id, c."recordedName", c."appointmentAt" AS day,
+                c."workTypes"::text[] AS "workTypes",
                 l.name AS "labName", p.id AS "patientId", p."fileNo",
                 p."firstName", p."lastName", p.mobile
            FROM lab_cases c
@@ -161,7 +163,8 @@ export class AppointmentsService {
           appointmentAt: Date | string | null;
         }>
       >(
-        `SELECT c.id, l.name AS "labName", c."workTypes", c."teethFdi", c."appointmentAt"
+        `SELECT c.id, l.name AS "labName", c."workTypes"::text[] AS "workTypes",
+                c."teethFdi", c."appointmentAt"
            FROM lab_cases c JOIN labs l ON l.id = c."labId"
           WHERE c."patientId" = $1 AND c."deletedAt" IS NULL AND c."deliveredAt" IS NULL
             AND NOT EXISTS (SELECT 1 FROM lab_case_trips t
