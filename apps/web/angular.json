@@ -28,6 +28,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "tooth-drawings.json",
+                "input": "src/app/shared/ui/tooth-picker",
+                "output": "landing"
               }
             ],
             "styles": [

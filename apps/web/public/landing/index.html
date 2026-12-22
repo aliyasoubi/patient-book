@@ -54,6 +54,7 @@
     <!-- Blocking on purpose: an installed Dentixo leaves before anything paints. -->
     <script src="/landing/standalone.js"></script>
     <link rel="stylesheet" href="/landing/landing.css" />
+    <link rel="preload" href="/landing/tooth-drawings.json" as="fetch" crossorigin />
     <script src="/landing/landing.js" defer></script>
 
     <script type="application/ld+json">
@@ -138,19 +139,34 @@
             </div>
           </div>
 
-          <!-- A real dental chart, as in the app: tap a tooth to mark it. -->
+          <!-- The lab form's chart, as in the app: a picture that plays once. -->
           <figure class="chart-card" data-reveal>
             <div class="chart-card__bar">
               <span class="chart-card__dot"></span>
               <span>انتخاب دندان برای سفارش لابراتوار</span>
             </div>
-            <div class="mouth" data-mouth role="group" aria-label="نمودار انتخاب دندان"></div>
+            <div
+              class="mouth"
+              data-mouth
+              role="img"
+              aria-label="نمودار دندان‌ها، با روکش روی دندان‌های ۴ تا ۶ بالا راست"
+            >
+              <span class="mouth__side mouth__side--right">راست بیمار</span>
+              <span class="mouth__side mouth__side--left">چپ بیمار</span>
+            </div>
             <figcaption class="chart-card__foot">
               <span class="tool-chip" data-hero-tool>
-                <span class="tool-chip__swatch"></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M5 9.6v-1.3c0 -2.7 1.4 -4.3 3.4 -4.3c1.3 0 2.5 .6 3.6 1.2c1.1 -.6 2.3 -1.2 3.6 -1.2c2 0 3.4 1.6 3.4 4.3v1.3z"
+                  />
+                  <path
+                    d="M7.2 12.2h9.6c0 2.2 -.5 4.2 -1.2 5.9l-.6 1.6c-.3 .8 -1.3 .8 -1.6 0l-.8 -2.4c-.3 -.9 -1.9 -.9 -2.2 0l-.8 2.4c-.3 .8 -1.3 .8 -1.6 0l-.6 -1.6c-.7 -1.7 -1.2 -3.7 -1.2 -5.9z"
+                  />
+                </svg>
                 <span>روکش دندان</span>
               </span>
-              <span class="chart-card__count" aria-live="polite" data-hero-count></span>
+              <span class="chart-card__count" data-hero-count></span>
             </figcaption>
           </figure>
         </div>

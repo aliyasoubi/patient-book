@@ -2,7 +2,7 @@
  * dentixo.ir — the front page.
  *
  * Vazirmatn for Persian text, Inter for the wordmark. The orange accent
- * marks actions and selected teeth.
+ * marks actions; the chart's marked teeth take the app's tint for a crown.
  */
 
 @font-face {
@@ -432,69 +432,170 @@ a {
   background: var(--brand);
 }
 
-/* --k scales the whole chart down on narrow screens, teeth and arch alike. */
-.mouth {
-  --k: 1;
+/*
+ * The lab form's chart (tooth-picker.scss, tooth-work-picker.scss), as a
+ * picture: the mouth as the dentist faces it, crowns meeting at the bite,
+ * marked teeth in the app's tint and icon for a crown.
+ */
+.chart-card {
+  --tone-bg: #e1f0fa;
+  --tone-fg: #0b4f6c;
 
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin-block: 14px 10px;
-  padding: 18px 8px;
-  border-radius: 18px;
-  background: #f4f5f7;
-  direction: ltr;
-  overflow: hidden;
+  container: chart / inline-size;
 }
 
-.jaw {
+.mouth {
+  position: relative;
   display: flex;
-  justify-content: center;
-  gap: 2px;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: 12px;
+  padding: 40px 12px 24px;
+  border-radius: 20px;
+  background: #fafbfc;
+  color: var(--ink-2);
+  direction: ltr;
 
-  &.jaw--lower {
-    padding-block-start: 14px;
+  /* The midline, down the centre; the bite, across the middle. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+
+  &::before {
+    inset-block: 16px;
+    inset-inline-start: 50%;
+    border-inline-start: 1px dashed var(--line);
+  }
+
+  &::after {
+    inset-inline: 16px;
+    inset-block-start: calc(50% + 8px);
     border-block-start: 1px dashed var(--line);
   }
 }
 
-.tooth {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  translate: 0 calc(var(--lift, 0px) * var(--k) * -1);
-  -webkit-tap-highlight-color: transparent;
+/* Which side is which, as the patient's: their right on the viewer's left. */
+.mouth__side {
+  position: absolute;
+  inset-block-start: 8px;
+  font-size: 11px;
+  font-weight: 500;
+}
 
-  .jaw--lower & {
-    translate: 0 calc(var(--lift, 0px) * var(--k));
-  }
+.mouth__side--right {
+  inset-inline-start: 16px;
+}
 
-  svg {
-    display: block;
-    inline-size: calc(var(--w) * 1px * var(--k));
-    block-size: calc(64px * var(--k));
-    overflow: visible;
-    rotate: var(--tilt, 0deg);
-    transition: scale 260ms var(--ease-spring);
-  }
+.mouth__side--left {
+  inset-inline-end: 16px;
+}
 
-  .jaw--lower & svg {
-    scale: 1 -1;
-  }
+.jaw {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 
-  &:hover svg {
-    scale: 1.08;
-  }
-
-  .jaw--lower &:hover svg {
-    scale: 1.08 -1.08;
+  &.jaw--lower {
+    flex-direction: column-reverse;
   }
 }
 
-/* Drawn on: the outline traces in, tooth by tooth, then the enamel fills. */
+/* On the mouth's own ground, so the midline breaks around it. */
+.jaw__label {
+  padding-inline: 6px;
+  background: #fafbfc;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* No wider than the teeth at full size, 4.5px to the mm. */
+.jaw__row {
+  display: flex;
+  gap: 13px;
+  inline-size: 100%;
+  max-inline-size: 640px;
+}
+
+.half {
+  display: flex;
+  flex: 1 1 0;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+/* Each tooth takes its share of the row by its width, keeping its shape. */
+.tooth {
+  display: flex;
+  flex: var(--w) 1 0%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 2px 1px;
+  translate: 0 calc(var(--lift) * var(--lift-unit, 1px) * -1);
+
+  .jaw--lower & {
+    flex-direction: column-reverse;
+    translate: 0 calc(var(--lift) * var(--lift-unit, 1px));
+  }
+}
+
+.tooth__shape {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: var(--w) / 21.4;
+  overflow: visible;
+  rotate: var(--tilt);
+
+  .jaw--lower & {
+    scale: 1 -1;
+  }
+}
+
+.tooth__num {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Room kept on every tooth, so the rows line up. */
+.tooth__badge {
+  display: grid;
+  place-items: center;
+  block-size: 22px;
+}
+
+.tooth__dot {
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--tone-fg);
+  color: #fff;
+  animation: badge-pop 320ms var(--ease-spring);
+
+  svg {
+    inline-size: 12px;
+    block-size: 12px;
+    stroke-width: 2;
+  }
+}
+
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* Drawn on: the outline traces in, tooth by tooth, then the enamel fills.
+   Strokes are in the drawing's mm: a dash on a non-scaling stroke would not
+   follow pathLength. */
 .tooth .crown,
 .tooth .root {
   stroke-dasharray: 1;
@@ -506,6 +607,15 @@ a {
     fill-opacity 500ms calc(300ms + var(--i) * 30ms) var(--ease);
 }
 
+.tooth .pulp,
+.tooth .shade,
+.tooth .edge,
+.tooth .detail {
+  transition:
+    opacity 500ms calc(300ms + var(--i) * 30ms) var(--ease),
+    stroke 300ms var(--ease);
+}
+
 .js .mouth:not(.is-drawn) .tooth {
   --draw: 1;
 
@@ -513,70 +623,82 @@ a {
   .root {
     fill-opacity: 0;
   }
+
+  .pulp,
+  .shade,
+  .edge,
+  .detail {
+    opacity: 0;
+  }
 }
 
 .root {
   fill: #f1e9dc;
-  stroke: #d4c7b1;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
+  stroke: #d9cdb9;
+  stroke-width: 0.22;
 }
 
 .crown {
   fill: #fdfbf6;
-  stroke: #aea698;
-  stroke-width: 1.2;
-  vector-effect: non-scaling-stroke;
+  stroke: #b9b2a6;
+  stroke-width: 0.27;
+}
+
+.pulp {
+  fill: none;
+  stroke: #b49b78;
+  stroke-opacity: 0.35;
+  stroke-width: 0.22;
+  stroke-linecap: round;
 }
 
 .shade {
   fill: var(--ink);
-  fill-opacity: 0.06;
-  pointer-events: none;
+  fill-opacity: 0.07;
+}
+
+.edge {
+  fill: #8fa9bb;
+  fill-opacity: 0.2;
 }
 
 .detail {
   fill: none;
-  stroke: #cdc4b6;
-  stroke-width: 1.1;
+  stroke: #cfc7ba;
+  stroke-width: 0.24;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
 }
 
+/* Marked: the crown takes its work's tint, outlined in its ink. */
 .tooth.is-on {
+  color: var(--tone-fg);
+
   .crown {
-    fill: var(--brand);
-    stroke: var(--brand-ink);
+    fill: var(--tone-bg);
+    stroke: var(--tone-fg);
   }
 
   .root {
-    fill: var(--brand-tint);
-    stroke: color-mix(in srgb, var(--brand) 45%, transparent);
+    fill: color-mix(in srgb, var(--tone-bg) 55%, var(--paper));
+    stroke: color-mix(in srgb, var(--tone-fg) 40%, transparent);
   }
 
   .detail {
-    stroke: rgb(255 255 255 / 0.6);
+    stroke: color-mix(in srgb, var(--tone-fg) 35%, transparent);
   }
 
-  svg {
+  .edge {
+    fill-opacity: 0;
+  }
+
+  .tooth__shape {
     animation: tooth-pick 380ms var(--ease-spring);
   }
 }
 
-.jaw--lower .tooth.is-on svg {
-  animation-name: tooth-pick-lower;
-}
-
 @keyframes tooth-pick {
   40% {
-    scale: 1.16;
-  }
-}
-
-@keyframes tooth-pick-lower {
-  40% {
-    scale: 1.16 -1.16;
+    scale: 1.14;
   }
 }
 
@@ -597,18 +719,65 @@ a {
   padding: 6px 12px 6px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
+
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--tone-fg);
+    stroke-width: 1.75;
+  }
 }
 
-.tool-chip__swatch {
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: 4px;
-  background: var(--brand);
+.tool-chip svg,
+.tooth__dot svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .chart-card__count {
-  color: var(--ink-3);
-  font-weight: 600;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+/* A phone: the same picture, scaled to the width. */
+@container chart (max-width: 420px) {
+  .mouth {
+    --lift-unit: 0.6px;
+
+    padding: 32px 8px 16px;
+  }
+
+  .jaw__row {
+    gap: 7px;
+  }
+
+  .half {
+    gap: 1px;
+  }
+
+  .tooth {
+    padding-inline: 0;
+  }
+
+  .tooth__num {
+    font-size: 10px;
+  }
+
+  .tooth__badge {
+    block-size: 16px;
+  }
+
+  .tooth__dot {
+    inline-size: 16px;
+    block-size: 16px;
+
+    svg {
+      inline-size: 10px;
+      block-size: 10px;
+    }
+  }
 }
 
 /* ── Sections ──────────────────────────────────────────────────────── */
@@ -1448,18 +1617,6 @@ a {
     padding-block-start: 24px;
   }
 
-  .mouth {
-    --k: 0.6;
-  }
-
-  .mouth {
-    padding-inline: 2px;
-  }
-
-  .jaw {
-    gap: 0;
-  }
-
   .care__list,
   .cards {
     grid-template-columns: 1fr;
@@ -1488,12 +1645,6 @@ a {
   .btn--lg {
     inline-size: 100%;
     justify-content: center;
-  }
-}
-
-@media (max-width: 400px) {
-  .mouth {
-    --k: 0.54;
   }
 }
 
