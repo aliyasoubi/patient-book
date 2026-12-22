@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import type {
+  ClinicLetterhead,
+  InsuranceLetterKind,
   InsuranceLetterLine,
   InsuranceLetterTemplate,
   PatientInsuranceLetter,
@@ -11,15 +13,19 @@ import type {
 
 /** What an insurance letter draft is made of. */
 export interface InsuranceLetterTemplateInput {
+  kind: InsuranceLetterKind;
   title: string;
   body: string;
   categories: string[];
+  services: string[];
 }
 
 /** An insurance letter as it is issued. */
 export interface InsuranceLetterInput {
   title: string;
   insurer: string | null;
+  /** Typed at the desk; the file's own, where it has one, is what prints. */
+  nationalId: string | null;
   serviceDate: string | null;
   body: string;
   lines: InsuranceLetterLine[];
@@ -57,6 +63,21 @@ export class InsuranceLettersService {
   /** The letters issued for a patient, newest first. */
   forPatient(patientId: string): Observable<PatientInsuranceLetter[]> {
     return this.http.get<PatientInsuranceLetter[]>(`${this.url}/patients/${patientId}`);
+  }
+
+  /** One issued letter, to print again. */
+  issued(id: string): Observable<PatientInsuranceLetter> {
+    return this.http.get<PatientInsuranceLetter>(`${this.url}/issued/${id}`);
+  }
+
+  letterhead(): Observable<ClinicLetterhead> {
+    return this.http.get<ClinicLetterhead>(`${this.url}/letterhead`);
+  }
+
+  updateLetterhead(
+    body: Omit<ClinicLetterhead, 'version'> & { expectedVersion: number },
+  ): Observable<ClinicLetterhead> {
+    return this.http.patch<ClinicLetterhead>(`${this.url}/letterhead`, body);
   }
 
   /** Record a letter as it is printed. */

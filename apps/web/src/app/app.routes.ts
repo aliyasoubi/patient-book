@@ -157,6 +157,24 @@ export const routes: Routes = [
         title: translatedTitle('route.insuranceLetters'),
       },
       {
+        path: 'insurance-letters/new',
+        canActivate: [permissionGuard('printInsuranceLetters')],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/insurance-letters/insurance-letter-compose').then(
+            (m) => m.InsuranceLetterCompose,
+          ),
+        title: translatedTitle('route.insuranceLetterNew'),
+      },
+      {
+        path: 'insurance-letters/issued/:id',
+        loadComponent: () =>
+          import('./features/insurance-letters/insurance-letter-issued').then(
+            (m) => m.InsuranceLetterIssued,
+          ),
+        title: translatedTitle('route.insuranceLetterIssued'),
+      },
+      {
         path: 'stats',
         loadComponent: () => import('./features/stats/stats').then((m) => m.Stats),
         title: translatedTitle('route.stats'),

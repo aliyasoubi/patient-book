@@ -31,9 +31,22 @@ const runId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toStr
 
 interface TemplateBody {
   id: string;
+  kind: string;
+  services: string[];
   title: string;
   body: string;
   categories: string[];
+  version: number;
+}
+
+interface LetterheadBody {
+  name: string;
+  title: string;
+  licenseNo: string;
+  phone: string;
+  address: string;
+  topMm: number;
+  bottomMm: number;
   version: number;
 }
 
@@ -46,6 +59,9 @@ interface Line {
 interface IssuedBody {
   id: string;
   number: number;
+  patientId: string;
+  patientName: string;
+  nationalId: string | null;
   title: string;
   insurer: string | null;
   serviceDate: string | null;
@@ -165,6 +181,9 @@ describeIfWritable('insurance letter flows (e2e)', () => {
       'احتراماً، بدین‌وسیله گواهی می‌شود خدمات زیر انجام شده است.',
     );
     expect(saved.categories).toEqual(['عمومی', 'جراحی']);
+    // A client from before these existed leaves both out.
+    expect(saved.kind).toBe('invoice');
+    expect(saved.services).toEqual([]);
 
     // One name, one draft — spelled with Arabic or Persian letters.
     const twin = await as(
@@ -197,6 +216,8 @@ describeIfWritable('insurance letter flows (e2e)', () => {
       title: saved.title,
       body: saved.body,
       categories: ['ایمپلنت', 'عمومی'],
+      kind: 'estimate',
+      services: ['جراحی ایمپلنت', 'روکش', 'روکش'],
       expectedVersion: saved.version,
     };
     await as(
@@ -215,6 +236,14 @@ describeIfWritable('insurance letter flows (e2e)', () => {
         .expect(200)
     ).body as TemplateBody;
     expect(changed.categories).toEqual(['ایمپلنت', 'عمومی']);
+    expect(changed.kind).toBe('estimate');
+    expect(changed.services).toEqual(['جراحی ایمپلنت', 'روکش']);
+    await as(
+      UserRole.Dentist,
+      http().patch(`/api/insurance-letters/templates/${saved.id}`),
+    )
+      .send({ ...edit, kind: 'receipt', expectedVersion: changed.version })
+      .expect(400);
 
     // Two edits from the same starting point: the second is refused.
     const stale = await as(
@@ -298,5 +327,123 @@ describeIfWritable('insurance letter flows (e2e)', () => {
     expect((missing.body as { code: string }).code).toBe(
       ErrorCode.PatientNotFound,
     );
+  });
+
+  it('prints the patient as they were when the letter was issued', async () => {
+    const patientId = await addPatient();
+    const url = `/api/insurance-letters/patients/${patientId}`;
+    const letter = {
+      title: `صورتحساب ${runId}`,
+      nationalId: '۰۰۷۸۹۸۰۵۰۱',
+      body: 'خدمات زیر انجام شده است.',
+      lines: [{ service: 'ترمیم', amount: 130_000_000 }],
+    };
+    await as(UserRole.Receptionist, http().post(url))
+      .send({ ...letter, nationalId: '123' })
+      .expect(400);
+
+    // The file has no national id yet: the one typed at the desk is printed.
+    const first = (
+      await as(UserRole.Receptionist, http().post(url)).send(letter).expect(201)
+    ).body as IssuedBody;
+    expect(first.patientName).toBe('آزمون بیمه');
+    expect(first.nationalId).toBe('0078980501');
+
+    // The file is corrected; its own id wins from then on, and the letter
+    // already issued still reads as it was printed.
+    await db.query(
+      `UPDATE patients SET "lastName" = 'تکمیلی', "nationalId" = '0064689311' WHERE id = $1`,
+      [patientId],
+    );
+    const second = (
+      await as(UserRole.Receptionist, http().post(url)).send(letter).expect(201)
+    ).body as IssuedBody;
+    expect(second.patientName).toBe('آزمون تکمیلی');
+    expect(second.nationalId).toBe('0064689311');
+    const again = (
+      await as(
+        UserRole.Viewer,
+        http().get(`/api/insurance-letters/issued/${first.id}`),
+      ).expect(200)
+    ).body as IssuedBody;
+    expect(again).toEqual(first);
+
+    // A letter from before the name was kept with it reads the file's.
+    await db.query(
+      `UPDATE patient_insurance_letters
+          SET "patientName" = NULL, "nationalId" = NULL WHERE id = $1`,
+      [first.id],
+    );
+    const old = (await as(UserRole.Viewer, http().get(url)).expect(200))
+      .body as IssuedBody[];
+    expect(old.find((l) => l.id === first.id)).toMatchObject({
+      patientName: 'آزمون تکمیلی',
+      nationalId: '0064689311',
+    });
+
+    const missing = await as(
+      UserRole.Viewer,
+      http().get(
+        '/api/insurance-letters/issued/00000000-0000-4000-8000-000000000000',
+      ),
+    ).expect(404);
+    expect((missing.body as { code: string }).code).toBe(
+      ErrorCode.InsuranceLetterNotFound,
+    );
+  });
+
+  it('keeps one letterhead, which only the dentist changes', async () => {
+    const url = '/api/insurance-letters/letterhead';
+    const before = (
+      await as(UserRole.Receptionist, http().get(url)).expect(200)
+    ).body as LetterheadBody;
+    const { version, ...content } = before;
+    const edit = {
+      name: 'دكتر آزمون',
+      title: 'جراح و دندانپزشک',
+      licenseNo: '۱۲۳۴۵',
+      phone: '۰۲۱-۱۲۳۴۵۶۷۸',
+      address: 'نشانی آزمون',
+      topMm: 50,
+      bottomMm: 20,
+      expectedVersion: version,
+    };
+    await as(UserRole.Receptionist, http().patch(url)).send(edit).expect(403);
+    await as(UserRole.Dentist, http().patch(url))
+      .send({ ...edit, topMm: 200 })
+      .expect(400);
+    const saved = (
+      await as(UserRole.Dentist, http().patch(url)).send(edit).expect(200)
+    ).body as LetterheadBody;
+    try {
+      expect(saved).toMatchObject({
+        name: 'دکتر آزمون',
+        licenseNo: '12345',
+        phone: '021-12345678',
+        topMm: 50,
+      });
+      const stale = await as(UserRole.Dentist, http().patch(url))
+        .send(edit)
+        .expect(409);
+      expect((stale.body as { code: string }).code).toBe(
+        ErrorCode.LetterheadModified,
+      );
+    } finally {
+      // The one row every run shares goes back to what it held.
+      await db.query(
+        `UPDATE clinic_letterhead
+            SET name = $1, title = $2, "licenseNo" = $3, phone = $4,
+                address = $5, "topMm" = $6, "bottomMm" = $7`,
+        [
+          content.name,
+          content.title,
+          content.licenseNo,
+          content.phone,
+          content.address,
+          content.topMm,
+          content.bottomMm,
+        ],
+      );
+    }
   });
 });

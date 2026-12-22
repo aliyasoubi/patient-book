@@ -1,0 +1,158 @@
+<pb-page width="wide">
+  <pb-page-header
+    [title]="'insuranceLetterCompose.title' | translate"
+    [subtitle]="
+      picked()
+        ? ('patient.named' | translate: { name: picked()!.fullName, fileNo: picked()!.fileNo })
+        : null
+    "
+    [backLabel]="(patient() ? 'common.patientFile' : 'nav.insuranceLetters') | translate"
+    (back)="cancel()"
+  />
+
+  @switch (state()) {
+    @case ('loading') {
+      <pb-form-skeleton [steps]="[3, 2, 3]" />
+    }
+    @case ('failed') {
+      <pb-load-error [message]="'insuranceLetterCompose.loadFailed' | translate" (retry)="load()" />
+    }
+    @default {
+      <form [formGroup]="form" (ngSubmit)="submit('print')" novalidate class="pb-form letter-form">
+        <div class="pb-form__main">
+          @if (formError(); as message) {
+            <pb-banner tone="error" icon="error" role="alert">{{ message }}</pb-banner>
+          }
+
+          <!-- ── 1. Whose letter, and to which insurer ─────────────── -->
+          <section class="pb-step" style="--_i: 0">
+            <header class="pb-step__head">
+              <span class="pb-step__num">{{ 1 | faNum }}</span>
+              <div class="pb-step__titles">
+                <h2 class="pb-step__title">
+                  {{ 'insuranceLetterCompose.stepPatient' | translate }}
+                </h2>
+              </div>
+            </header>
+            <div class="fields">
+              <pb-text-field
+                [control]="form.controls.patient"
+                [label]="'insuranceLetterCompose.patient' | translate"
+                [hint]="picked() ? null : ('insuranceLetterCompose.patientHint' | translate)"
+                prefixIcon="person_search"
+                [maxlength]="160"
+                [options]="patientOptions()"
+                (optionSelected)="onPatientSelected($event)"
+                [errorMessages]="patientErrors"
+              />
+              <pb-text-field
+                [control]="form.controls.nationalId"
+                [label]="'insuranceLetterSheet.nationalId' | translate"
+                [hint]="
+                  picked() && !picked()!.hasNationalId
+                    ? ('insuranceLetterCompose.nationalIdMissing' | translate)
+                    : null
+                "
+                inputmode="numeric"
+                [ltr]="true"
+                [maxlength]="10"
+              />
+              <pb-text-field
+                [control]="form.controls.insurer"
+                [label]="'insuranceLetterCompose.insurer' | translate"
+                [hint]="'insuranceLetterCompose.insurerHint' | translate"
+                [options]="insurerOptions()"
+                [maxlength]="80"
+              />
+            </div>
+          </section>
+
+          <!-- ── 2. The draft for the treatment ────────────────────── -->
+          <section class="pb-step" style="--_i: 1" #drafts>
+            <header class="pb-step__head">
+              <span class="pb-step__num">{{ 2 | faNum }}</span>
+              <div class="pb-step__titles">
+                <h2 class="pb-step__title">{{ 'insuranceLetterCompose.stepDraft' | translate }}</h2>
+              </div>
+            </header>
+            @for (group of groups(); track group.kind) {
+              <div class="drafts">
+                <h3 class="drafts__label">{{ group.label | translate }}</h3>
+                <pb-filter-chips
+                  [options]="group.options"
+                  [selected]="selected()"
+                  (selectedChange)="choose($event[0])"
+                  [ariaLabel]="group.label | translate"
+                />
+              </div>
+            } @empty {
+              <p class="note">{{ 'insuranceLetterCompose.none' | translate }}</p>
+            }
+            @if (noTemplate()) {
+              <p class="note note--error" role="alert">
+                {{ 'insuranceLetterCompose.draftRequired' | translate }}
+              </p>
+            }
+          </section>
+
+          <!-- ── 3. What was done, and what it cost ────────────────── -->
+          <section class="pb-step" style="--_i: 2">
+            <header class="pb-step__head">
+              <span class="pb-step__num">{{ 3 | faNum }}</span>
+              <div class="pb-step__titles">
+                <h2 class="pb-step__title">
+                  {{ 'insuranceLetterCompose.stepServices' | translate }}
+                </h2>
+              </div>
+            </header>
+            @if (template()?.kind !== 'estimate') {
+              <div class="fields">
+                <pb-date-field
+                  [control]="form.controls.serviceDate"
+                  [label]="'insuranceLetterSheet.serviceDate' | translate"
+                  [hint]="'insuranceLetterCompose.serviceDateHint' | translate"
+                />
+              </div>
+            }
+            <pb-insurance-letter-lines [lines]="form.controls.lines" [tariffs]="services()" />
+          </section>
+        </div>
+
+        <!-- ── The save, over the page as it will print: in reach on a
+             short screen, where the page's foot is not. ──────────── -->
+        <aside class="pb-form__aside">
+          <div class="pb-aside-card">
+            <div class="pb-aside-card__actions">
+              <ng-container [ngTemplateOutlet]="actions" />
+            </div>
+            <pb-insurance-letter-preview [letter]="letter()" />
+          </div>
+        </aside>
+        <div class="pb-form__bar">
+          <ng-container [ngTemplateOutlet]="actions" />
+        </div>
+        <ng-template #actions>
+          <pb-button
+            type="submit"
+            icon="print"
+            [loading]="saving() === 'print'"
+            [loadingText]="'common.saving' | translate"
+            [disabled]="saving() === 'pdf'"
+          >
+            {{ 'insuranceLetterCompose.print' | translate }}
+          </pb-button>
+          <pb-button
+            variant="stroked"
+            icon="download"
+            [loading]="saving() === 'pdf'"
+            [loadingText]="'common.saving' | translate"
+            [disabled]="saving() === 'print'"
+            (click)="submit('pdf')"
+          >
+            {{ 'insuranceLetterCompose.pdf' | translate }}
+          </pb-button>
+        </ng-template>
+      </form>
+    }
+  }
+</pb-page>

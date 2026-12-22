@@ -16,6 +16,7 @@ import {
   InsuranceLetterTemplateDto,
   IssueInsuranceLetterDto,
   UpdateInsuranceLetterTemplateDto,
+  UpdateLetterheadDto,
 } from './dto/insurance-letter.dto';
 import { Roles } from '../../presentation/http/decorators/roles.decorator';
 import { CurrentUser } from '../../presentation/http/decorators/current-user.decorator';
@@ -67,6 +68,28 @@ export class InsuranceLettersController {
     @CurrentUser('id') userId: string,
   ) {
     return this.letters.removeTemplate(id, userId);
+  }
+
+  @Get('letterhead')
+  @ApiOperation({ summary: "The clinic's letterhead" })
+  letterhead() {
+    return this.letters.letterhead();
+  }
+
+  @Patch('letterhead')
+  @Roles(...CLINICAL)
+  @ApiOperation({ summary: "Change the clinic's letterhead" })
+  updateLetterhead(
+    @Body() dto: UpdateLetterheadDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.letters.updateLetterhead(dto, userId);
+  }
+
+  @Get('issued/:id')
+  @ApiOperation({ summary: 'One issued insurance letter, to print again' })
+  findIssued(@Param('id', ParseUUIDPipe) id: string) {
+    return this.letters.findIssued(id);
   }
 
   @Get('patients/:patientId')

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Not, Repository } from 'typeorm';
 
+import { ClinicLetterhead, LETTERHEAD_ID } from './clinic-letterhead.entity';
 import { InsuranceLetterTemplate } from './insurance-letter-template.entity';
 import { PatientInsuranceLetter } from './patient-insurance-letter.entity';
 import type { InsuranceLetterLine } from './insurance-letter-line';
@@ -10,6 +11,7 @@ import {
   InsuranceLetterTemplateDto,
   IssueInsuranceLetterDto,
   UpdateInsuranceLetterTemplateDto,
+  UpdateLetterheadDto,
 } from './dto/insurance-letter.dto';
 import { Patient } from '../patients/patient.entity';
 import { AuditService } from '../../application/services/audit.service';
@@ -25,9 +27,13 @@ function toLine(line: InsuranceLetterLineDto): InsuranceLetterLine {
   };
 }
 
-/** Each heading once, in the order given. */
-function distinct(categories: string[]): string[] {
-  return [...new Set(categories)];
+/** Each title once, in the order given. */
+function distinct(titles: string[]): string[] {
+  return [...new Set(titles)];
+}
+
+function fullName(patient: Pick<Patient, 'firstName' | 'lastName'>): string {
+  return `${patient.firstName} ${patient.lastName}`.trim();
 }
 
 /**
@@ -43,6 +49,8 @@ export class InsuranceLettersService {
     private readonly templates: Repository<InsuranceLetterTemplate>,
     @InjectRepository(PatientInsuranceLetter)
     private readonly issued: Repository<PatientInsuranceLetter>,
+    @InjectRepository(ClinicLetterhead)
+    private readonly letterheads: Repository<ClinicLetterhead>,
     private readonly audit: AuditService,
   ) {}
 
@@ -127,7 +135,61 @@ export class InsuranceLettersService {
       where: { patientId },
       order: { issuedAt: 'DESC' },
     });
-    return rows.map((l) => this.toIssued(l));
+    if (rows.length === 0) return [];
+    const patient = await this.patientAsFiled(patientId);
+    return rows.map((l) => this.toIssued(l, patient));
+  }
+
+  /** One letter as issued, to print again. */
+  async findIssued(id: string): Promise<unknown> {
+    const letter = await this.issued.findOneBy({ id });
+    if (!letter) throw AppException.notFound(ErrorCode.InsuranceLetterNotFound);
+    return this.toIssued(letter, await this.patientAsFiled(letter.patientId));
+  }
+
+  async letterhead(): Promise<unknown> {
+    return this.toLetterhead(
+      await this.letterheads.findOneByOrFail({ id: LETTERHEAD_ID }),
+    );
+  }
+
+  async updateLetterhead(
+    { expectedVersion, ...dto }: UpdateLetterheadDto,
+    userId: string | null,
+  ): Promise<unknown> {
+    return this.letterheads.manager.transaction(async (manager) => {
+      const letterheads = manager.getRepository(ClinicLetterhead);
+      const letterhead = await letterheads.findOneOrFail({
+        where: { id: LETTERHEAD_ID },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (letterhead.version !== expectedVersion) {
+        throw AppException.conflict(ErrorCode.LetterheadModified);
+      }
+      const before = this.letterheadContent(letterhead);
+      const saved = await letterheads.save(
+        letterheads.merge(letterhead, {
+          name: dto.name,
+          title: dto.title,
+          licenseNo: dto.licenseNo,
+          phone: dto.phone,
+          address: dto.address,
+          topMm: dto.topMm,
+          bottomMm: dto.bottomMm,
+        }),
+      );
+      await this.audit.recordRequired(
+        {
+          userId,
+          action: 'update',
+          entity: 'clinic_letterhead',
+          entityId: String(LETTERHEAD_ID),
+          changes: { before, after: this.letterheadContent(saved) },
+        },
+        manager,
+      );
+      return this.toLetterhead(saved);
+    });
   }
 
   /** Record a letter as it is printed. An archived patient gets none. */
@@ -139,13 +201,15 @@ export class InsuranceLettersService {
     return this.issued.manager.transaction(async (manager) => {
       const patient = await manager.getRepository(Patient).findOne({
         where: { id: patientId },
-        select: { id: true },
+        select: { id: true, firstName: true, lastName: true, nationalId: true },
       });
       if (!patient) throw AppException.notFound(ErrorCode.PatientNotFound);
       const letters = manager.getRepository(PatientInsuranceLetter);
       const { id } = await letters.save(
         letters.create({
           patientId,
+          patientName: fullName(patient),
+          nationalId: patient.nationalId ?? dto.nationalId ?? null,
           title: dto.title,
           insurer: dto.insurer || null,
           serviceDate: dto.serviceDate || null,
@@ -173,7 +237,16 @@ export class InsuranceLettersService {
         },
         manager,
       );
-      return this.toIssued(saved);
+      return this.toIssued(saved, patient);
+    });
+  }
+
+  /** The patient's name and national id today, an archived one's too. */
+  private patientAsFiled(id: string): Promise<Patient | null> {
+    return this.issued.manager.getRepository(Patient).findOne({
+      where: { id },
+      select: { id: true, firstName: true, lastName: true, nationalId: true },
+      withDeleted: true,
     });
   }
 
@@ -212,27 +285,59 @@ export class InsuranceLettersService {
     template.normalizedTitle = normalizedTitle;
     template.body = dto.body;
     template.categories = distinct(dto.categories);
+    template.kind = dto.kind ?? template.kind ?? 'invoice';
+    template.services = dto.services
+      ? distinct(dto.services)
+      : (template.services ?? []);
   }
 
   private content(t: InsuranceLetterTemplate): Record<string, unknown> {
-    return { title: t.title, body: t.body, categories: t.categories };
+    return {
+      kind: t.kind,
+      title: t.title,
+      body: t.body,
+      categories: t.categories,
+      services: t.services,
+    };
   }
 
   private toTemplate(t: InsuranceLetterTemplate): Record<string, unknown> {
     return {
       id: t.id,
-      title: t.title,
-      body: t.body,
-      categories: t.categories,
+      ...this.content(t),
       /** Optimistic-concurrency token; send back as `expectedVersion` on update. */
       version: t.version,
     };
   }
 
-  private toIssued(l: PatientInsuranceLetter): Record<string, unknown> {
+  private letterheadContent(h: ClinicLetterhead): Record<string, unknown> {
+    return {
+      name: h.name,
+      title: h.title,
+      licenseNo: h.licenseNo,
+      phone: h.phone,
+      address: h.address,
+      topMm: h.topMm,
+      bottomMm: h.bottomMm,
+    };
+  }
+
+  private toLetterhead(h: ClinicLetterhead): Record<string, unknown> {
+    return { ...this.letterheadContent(h), version: h.version };
+  }
+
+  /** `patient` fills in for a letter from before its name was kept with it. */
+  private toIssued(
+    l: PatientInsuranceLetter,
+    patient: Patient | null,
+  ): Record<string, unknown> {
+    const kept = l.patientName !== null || !patient;
     return {
       id: l.id,
       number: l.number,
+      patientId: l.patientId,
+      patientName: kept ? (l.patientName ?? '') : fullName(patient),
+      nationalId: kept ? l.nationalId : patient.nationalId,
       title: l.title,
       insurer: l.insurer,
       serviceDate: l.serviceDate,
