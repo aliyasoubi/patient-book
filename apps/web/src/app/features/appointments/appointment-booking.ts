@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { parse as parseJalali } from 'date-fns-jalali';
-import { EMPTY, Observable, Subject, catchError, filter, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { ApiErrorTranslator } from '../../core/i18n/api-error.translator';
 import { isHandledByCaller } from '../../core/interceptors/error.interceptor';
@@ -91,6 +91,33 @@ export class AppointmentBooking {
         this.failed(error);
         return EMPTY;
       }),
+    );
+  }
+
+  /** A booking by its id, for a page opened from one; `null` if it is gone. */
+  find(id: string): Observable<Appointment | null> {
+    return this.api.get(id).pipe(catchError(() => of(null)));
+  }
+
+  /**
+   * The file made for a first visit, tied to it. Read afresh, as the visit may
+   * have been marked or moved while the file was being filled in. Says whether
+   * it was tied: the file is saved either way.
+   */
+  giveFile(id: string, patient: { id: string; fullName: string }): Observable<boolean> {
+    return this.api.get(id).pipe(
+      switchMap((a) =>
+        a.patient
+          ? of(a)
+          : this.api.update(id, {
+              patientId: patient.id,
+              recordedName: patient.fullName,
+              expectedVersion: a.version,
+            }),
+      ),
+      map((a) => a.patient?.id === patient.id),
+      tap((tied) => tied && this.changed.next()),
+      catchError(() => of(false)),
     );
   }
 

@@ -26,11 +26,45 @@
 
 /* ── Who ─────────────────────────────────────────────────────────── */
 
-/* A column with the form's gap: the reveals below the name close it up. */
 .who-field {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
   gap: var(--pb-space-3);
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mobile,
+.linked-field {
+  animation: pb-enter var(--pb-duration-medium) var(--pb-ease-emphasized) backwards;
+}
+
+.first {
+  align-self: stretch;
+}
+
+.first__note {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-3);
+  margin: 0;
+  padding: var(--pb-space-2) var(--pb-space-3);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pb-brand) 8%, var(--pb-surface));
+  color: var(--pb-neutral-600);
+  font-size: 0.8125rem;
+
+  strong {
+    color: var(--pb-graphite);
+  }
+
+  pb-icon {
+    flex: 0 0 auto;
+    color: var(--pb-brand-strong);
+  }
 }
 
 .who {
@@ -80,40 +114,27 @@
 .linked {
   display: flex;
   align-items: center;
-  gap: var(--pb-space-3);
-  margin-block-start: var(--pb-space-2);
-  padding: var(--pb-space-2) var(--pb-space-2) var(--pb-space-2) var(--pb-space-3);
+  gap: var(--pb-space-2);
+  min-block-size: 48px;
+  padding-inline: var(--pb-space-2);
   border: 1px solid color-mix(in srgb, var(--pb-success) 25%, transparent);
   border-radius: 12px;
   background: color-mix(in srgb, var(--pb-success) 6%, var(--pb-surface));
+
+  strong {
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: var(--pb-success-ink);
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .linked__icon {
   display: inline-grid;
   place-items: center;
-  inline-size: 30px;
-  block-size: 30px;
-  border-radius: 9px;
-  background: var(--pb-surface);
   color: var(--pb-success-ink);
-}
-
-.linked__text {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-inline-size: 0;
-
-  strong {
-    color: var(--pb-graphite);
-    font-size: 0.875rem;
-  }
-
-  small {
-    color: var(--pb-success-ink);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
 }
 
 /* ── What for ────────────────────────────────────────────────────── */
@@ -142,15 +163,8 @@
 
 /* ── When ────────────────────────────────────────────────────────── */
 
-.when {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--pb-space-3);
-
-  @media (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.length {
+  display: block;
 }
 
 .time-head {
@@ -259,6 +273,15 @@
 
   &.is-past {
     color: var(--pb-neutral-400);
+  }
+
+  /* The rest of the visit: a long one shows how far it runs. Plain, as the
+     marks above are about starting there, not about this visit. */
+  &.is-covered {
+    border-color: color-mix(in srgb, var(--pb-brand) 45%, transparent);
+    border-style: solid;
+    background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
+    color: var(--pb-graphite);
   }
 
   &.is-picked {

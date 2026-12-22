@@ -6,7 +6,16 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DateAdapter } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  Observable,
+  of,
+  Subject,
+  switchMap,
+} from 'rxjs';
 
 import { PatientsService } from './data/patients.service';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../core/guards/unsaved-changes.guard';
@@ -60,7 +69,10 @@ import {
   applyPatientDateChanges,
   changedPatientFields,
   mergeTreatments,
+  splitName,
 } from './patient-form.utils';
+import { AppointmentBooking } from '../appointments/appointment-booking';
+import type { Appointment } from '../appointments/data/appointment.model';
 import { AuthService } from '../../core/services/auth.service';
 import { PersianNumberPipe } from '../../shared/pipes/persian-number.pipe';
 import { PhonePipe } from '../../shared/pipes/phone.pipe';
@@ -110,9 +122,17 @@ export class PatientForm implements HasUnsavedChanges {
   private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
+  private readonly booking = inject(AppointmentBooking);
 
   /** Present when editing; absent on `/patients/new`. */
   readonly id = input<string | undefined>(undefined);
+  /** `?appointment=`: the first visit this file is made for, booked under a name alone. */
+  readonly appointment = input<string | undefined>(undefined);
+  protected readonly visit = signal<Appointment | null>(null);
+  protected readonly visitWhen = computed(() => {
+    const visit = this.visit();
+    return visit && this.booking.when(visit);
+  });
 
   protected readonly genderLabel = genderLabel;
   protected readonly educationLabel = educationLabel;
@@ -376,12 +396,27 @@ export class PatientForm implements HasUnsavedChanges {
     // The instance may be reused straight from an edit route; nothing of that
     // record may leak into a new one.
     this.original.set(null);
+    this.visit.set(null);
+    const visitId = this.appointment();
+    if (visitId) this.booking.find(visitId).subscribe((a) => this.fillFromVisit(a));
     // Offer the next number in the practice's own sequence so nobody has to
     // hunt for the last one used.
     this.service.nextFileNo().subscribe(({ fileNo }) => {
       if (!this.form.controls.fileNo.value) {
         this.form.controls.fileNo.setValue(fileNo);
       }
+    });
+  }
+
+  /** What was asked when the visit was booked is not asked again. */
+  private fillFromVisit(a: Appointment | null): void {
+    if (!a || a.patient) return;
+    this.visit.set(a);
+    adoptUntouched(this.form, {
+      ...splitName(a.recordedName),
+      mobile: a.mobile ?? '',
+      // Not for a visit still ahead: they have not been here yet.
+      ...(a.days <= 0 ? { firstVisitAt: this.toDate(a.day) } : {}),
     });
   }
 
@@ -529,13 +564,26 @@ export class PatientForm implements HasUnsavedChanges {
         ? this.service.update(this.id()!, { ...payload, expectedVersion: original.version })
         : this.service.create(payload);
 
-    request.subscribe({
-      next: (patient) => {
-        this.toast.success(
-          this.isEdit()
-            ? this.i18n.instant('patientForm.saved')
-            : this.i18n.instant('patientForm.created'),
-        );
+    const visit = this.isEdit() ? null : this.visit();
+    /** `null`: no visit to tie the file to. */
+    const tie = (patient: Patient): Observable<boolean | null> =>
+      visit ? this.booking.giveFile(visit.id, patient) : of(null);
+    const saved$ = request.pipe(
+      switchMap((patient) => tie(patient).pipe(map((tied) => ({ patient, tied })))),
+    );
+    saved$.subscribe({
+      next: ({ patient, tied }) => {
+        if (tied === false) {
+          this.toast.warning(this.i18n.instant('patientForm.visitNotTied'), { duration: 15000 });
+        } else {
+          this.toast.success(
+            this.isEdit()
+              ? this.i18n.instant('patientForm.saved')
+              : tied
+                ? this.i18n.instant('patientForm.createdForVisit')
+                : this.i18n.instant('patientForm.created'),
+          );
+        }
         this.saved = true;
         void this.router.navigate(['/patients', patient.id]);
       },
@@ -631,6 +679,13 @@ export class PatientForm implements HasUnsavedChanges {
   }
 
   protected cancel(): void {
+    const visit = this.visit();
+    if (visit) {
+      void this.router.navigate(['/appointments'], {
+        queryParams: { d: visit.day.replaceAll('/', '-') },
+      });
+      return;
+    }
     const id = this.id();
     void this.router.navigate(id ? ['/patients', id] : ['/patients']);
   }

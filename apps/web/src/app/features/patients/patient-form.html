@@ -11,9 +11,13 @@
                 name: editing.fullName || ('patient.unnamed' | translate),
                 fileNo: editing.fileNo,
               })
-        : null
+        : visitWhen()
+          ? ('patientForm.forVisit' | translate: { when: visitWhen() })
+          : null
     "
-    [backLabel]="(editing ? 'common.patientFile' : 'nav.patients') | translate"
+    [backLabel]="
+      (editing ? 'common.patientFile' : visit() ? 'nav.appointments' : 'nav.patients') | translate
+    "
     (back)="cancel()"
   />
 

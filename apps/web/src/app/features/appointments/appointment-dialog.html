@@ -26,44 +26,52 @@
       <pb-text-field
         [control]="form.controls.name"
         [label]="'appointments.who' | translate"
-        [hint]="linkedPatient() ? null : ('appointments.whoHint' | translate)"
+        [hint]="linkedPatient() || firstVisit() ? null : ('appointments.whoHint' | translate)"
         prefixIcon="person_search"
         [maxlength]="160"
         [options]="patientOptions()"
         [errorMessages]="{ required: 'appointments.whoRequired' | translate }"
         (optionSelected)="onPatientSelected($event)"
       />
-      <div class="pb-reveal" [class.is-open]="!!linkedPatient()">
-        <div>
-          @if (linkedPatient(); as linked) {
-            <div class="linked">
-              <span class="linked__icon"><pb-icon name="folder" [size]="16" /></span>
-              <span class="linked__text">
-                <strong>{{ linked.fullName || ('patient.unnamed' | translate) }}</strong>
-                <small>{{ 'labs.patientFile' | translate: { fileNo: linked.fileNo } }}</small>
-              </span>
-              <pb-icon-button
-                icon="close"
-                size="compact"
-                (click)="unlink()"
-                [ariaLabel]="'labForm.unlink' | translate"
-              />
-            </div>
-          }
+      <!-- Beside the name: their file, or a number to reach someone without one. -->
+      @if (linkedPatient(); as linked) {
+        <div class="field-block linked-field">
+          <span class="label">{{ 'common.patientFile' | translate }}</span>
+          <div class="linked">
+            <span class="linked__icon"><pb-icon name="folder" [size]="16" /></span>
+            <strong>{{ 'labs.patientFile' | translate: { fileNo: linked.fileNo } }}</strong>
+            <pb-icon-button
+              icon="close"
+              size="compact"
+              (click)="unlink()"
+              [ariaLabel]="'labForm.unlink' | translate"
+            />
+          </div>
         </div>
-      </div>
-      <div class="pb-reveal" [class.is-open]="!linkedPatient()">
-        <div>
-          <pb-text-field
-            [control]="form.controls.mobile"
-            [label]="'appointments.mobile' | translate"
-            type="tel"
-            inputmode="tel"
-            prefixIcon="call"
-            [ltr]="true"
-            [maxlength]="14"
-          />
-        </div>
+      } @else {
+        <pb-text-field
+          class="mobile"
+          [control]="form.controls.mobile"
+          [label]="'appointments.mobile' | translate"
+          type="tel"
+          inputmode="tel"
+          prefixIcon="call"
+          [ltr]="true"
+          [maxlength]="14"
+        />
+      }
+    </div>
+    <div class="pb-reveal first" [class.is-open]="firstVisit()" role="status">
+      <div>
+        @if (firstVisit()) {
+          <p class="first__note">
+            <pb-icon name="user-plus" [size]="18" />
+            <span>
+              <strong>{{ 'appointments.firstVisit' | translate }}</strong>
+              {{ 'appointments.firstVisitNote' | translate }}
+            </span>
+          </p>
+        }
       </div>
     </div>
   }
@@ -100,18 +108,18 @@
   }
 
   <!-- ── When ─────────────────────────────────────────────────────── -->
-  <div class="when">
-    <pb-date-field [control]="form.controls.day" [label]="'appointments.day' | translate" />
-    <div class="field-block">
-      <span class="label" id="appt-length">{{ 'appointments.length' | translate }}</span>
-      <pb-segmented-button
-        [options]="durations()"
-        [value]="'' + minutes()"
-        (valueChange)="setMinutes($event)"
-        [ariaLabel]="'appointments.length' | translate"
-        [stretch]="true"
-      />
-    </div>
+  <pb-date-field [control]="form.controls.day" [label]="'appointments.day' | translate" />
+
+  <div class="field-block">
+    <span class="label">{{ 'appointments.length' | translate }}</span>
+    <pb-segmented-button
+      class="length"
+      [options]="durations()"
+      [value]="'' + minutes()"
+      (valueChange)="setMinutes($event)"
+      [ariaLabel]="'appointments.length' | translate"
+      [stretch]="true"
+    />
   </div>
 
   <div class="field-block">
@@ -140,6 +148,7 @@
               [class.is-dentist-busy]="slot.dentistBusy && !slot.busy"
               [class.is-past]="slot.past"
               [class.is-picked]="time() === slot.minutes"
+              [class.is-covered]="covered(slot.minutes)"
               [attr.aria-pressed]="time() === slot.minutes"
               [attr.aria-label]="slotLabel(slot)"
               (click)="pick(slot.minutes)"

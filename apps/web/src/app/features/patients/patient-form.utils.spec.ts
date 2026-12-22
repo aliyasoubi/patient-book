@@ -5,6 +5,7 @@ import {
   applyPatientDateChanges,
   changedPatientFields,
   mergeTreatments,
+  splitName,
   type PatientDateControlState,
 } from './patient-form.utils';
 
@@ -125,5 +126,13 @@ describe('mergeTreatments', () => {
 
   it('takes the saved set as is when the user changed nothing', () => {
     expect(mergeTreatments(set('implant'), set('implant'), set('crown'))).toEqual(set('crown'));
+  });
+});
+
+describe('splitName', () => {
+  it('takes the first word as the first name, and one word alone as the family name', () => {
+    expect(splitName('سارا کریمی نژاد')).toEqual({ firstName: 'سارا', lastName: 'کریمی نژاد' });
+    expect(splitName('  سارا   کریمی ')).toEqual({ firstName: 'سارا', lastName: 'کریمی' });
+    expect(splitName('کریمی')).toEqual({ firstName: '', lastName: 'کریمی' });
   });
 });

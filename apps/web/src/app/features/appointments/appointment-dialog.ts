@@ -11,7 +11,7 @@ import {
   viewChild,
   type Signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DateAdapter } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -111,9 +111,16 @@ const REASON_KEYS = [
   'appointmentReason.consult',
 ] as const;
 
+/** Names a warning lists before it counts the rest. */
+const NAMES_SHOWN = 3;
+
 /**
  * Booking a visit, or moving one: who, what for, with which dentist, which
  * day, how long and at what hour.
+ *
+ * Someone who has never been here needs no file to be booked: a name typed
+ * that is no file's is offered as a first visit, with a mobile beside it.
+ * Their file is made from the visit once they come.
  *
  * The hour is picked from the day's quarter hours, laid out as a grid of
  * hours by quarters. A start with no dental unit free is marked, and picking
@@ -192,28 +199,57 @@ export class AppointmentDialog {
     !!this.data.patient || !!this.data.labCase || !!this.data.followUp,
   );
 
-  private readonly patientMatches: Signal<PatientSuggestion[]> = toSignal(
+  /** The files a typed name may be, and the name they were found for. */
+  private readonly search: Signal<{ q: string; found: PatientSuggestion[] }> = toSignal(
     this.form.controls.name.valueChanges.pipe(
       debounceTime(250),
       map((v) => v.trim()),
       distinctUntilChanged(),
       switchMap((q) => {
-        const current = this.patientMatches();
-        if (current.some((p) => p.id === q)) return of(current);
-        if (q.length < 2 || this.whoLocked()) return of<PatientSuggestion[]>([]);
-        return this.patients.suggest(q).pipe(catchError(() => of<PatientSuggestion[]>([])));
+        const current = this.search();
+        if (current.found.some((p) => p.id === q)) return of(current);
+        if (q.length < 2 || this.whoLocked()) return of({ q, found: [] });
+        return this.patients.suggest(q).pipe(
+          map((found) => ({ q, found })),
+          // Nobody looked: that is not «no such file», so no name is given for it.
+          catchError(() => of({ q: '', found: [] })),
+        );
       }),
     ),
-    { initialValue: [] as PatientSuggestion[] },
+    { initialValue: { q: '', found: [] } },
   );
+  private readonly patientMatches = computed(() => this.search().found);
+
+  /** The name as it stands in the field, when it could be someone without a file. */
+  private readonly newName = signal('');
+  /** Offered as a first visit, and taken. */
+  private readonly firstVisitSaid = signal(false);
+
+  /** Booked under a name alone: said so, or no file goes by it. */
+  protected readonly firstVisit = computed(() => {
+    const name = this.newName();
+    if (!name || this.linkedPatient() || this.whoLocked()) return false;
+    const { q, found } = this.search();
+    return this.firstVisitSaid() || (q === name && !found.length);
+  });
 
   protected readonly patientOptions = computed<TextFieldOption[]>(() => {
     this.i18n.currentLang();
-    return this.patientMatches().map((p) => ({
+    const options: TextFieldOption[] = this.patientMatches().map((p) => ({
       value: p.id,
       label: p.fullName || this.i18n.instant('patient.unnamed'),
       meta: this.i18n.instant('labs.patientFile', { fileNo: p.fileNo }),
     }));
+    const name = this.newName();
+    if (name && !this.linkedPatient()) {
+      options.push({
+        id: 'first-visit',
+        value: name,
+        label: name,
+        meta: this.i18n.instant('appointments.firstVisitOption'),
+      });
+    }
+    return options;
   });
 
   protected readonly initial = computed(() =>
@@ -280,12 +316,13 @@ export class AppointmentDialog {
   protected readonly loadingDay = signal(false);
 
   protected readonly durations = computed<SegmentOption[]>(() => {
+    this.i18n.currentLang();
     const values = new Set<number>([...DURATIONS, this.minutes()]);
     return [...values]
       .sort((a, b) => a - b)
       .map((m) => ({
         value: String(m),
-        label: formatPersianNumber(m),
+        label: this.lengthLabel(m),
       }));
   });
 
@@ -362,6 +399,9 @@ export class AppointmentDialog {
     dropPickOnRetype(this.form.controls.name, this.linkedPatient, () =>
       this.linkedPatient.set(null),
     );
+    this.form.controls.name.valueChanges.pipe(takeUntilDestroyed()).subscribe((typed) => {
+      if (typed.trim() !== this.newName()) this.nameTyped(typed);
+    });
 
     this.setup.load();
 
@@ -402,14 +442,25 @@ export class AppointmentDialog {
 
   protected onPatientSelected(option: TextFieldOption): void {
     const match = this.patientMatches().find((p) => p.id === option.value);
-    if (!match) return;
+    if (!match) {
+      this.firstVisitSaid.set(true);
+      return;
+    }
     this.linkedPatient.set(match);
     this.form.controls.name.setValue(match.fullName, { emitEvent: false });
+    this.nameTyped(match.fullName);
     this.form.controls.name.markAsDirty();
   }
 
   protected unlink(): void {
     this.linkedPatient.set(null);
+  }
+
+  /** A number typed looks for a file by its number or mobile: nobody's name. */
+  private nameTyped(typed: string): void {
+    const name = typed.trim();
+    this.newName.set(name.length > 1 && /\p{L}/u.test(name) ? name : '');
+    this.firstVisitSaid.set(false);
   }
 
   protected setMinutes(value: string): void {
@@ -419,6 +470,12 @@ export class AppointmentDialog {
   protected pick(minutes: number): void {
     this.time.set(minutes);
     this.timeMissing.set(false);
+  }
+
+  /** Inside the visit as it stands, from the hour picked to its end. */
+  protected covered(minutes: number): boolean {
+    const start = this.time();
+    return start !== null && minutes > start && minutes < start + this.minutes();
   }
 
   protected setPurpose(value: string | undefined): void {
@@ -565,9 +622,21 @@ export class AppointmentDialog {
   }
 
   private namesOf(visits: readonly Booked[]): string {
-    return visits
+    const names = visits
+      .slice(0, NAMES_SHOWN)
       .map((b) => `${b.name} (${formatPersianNumber(minutesToClock(b.start))})`)
       .join(this.i18n.instant('list.separator'));
+    const more = visits.length - NAMES_SHOWN;
+    return more > 0
+      ? this.i18n.instant('appointments.andMore', { names, count: formatPersianNumber(more) })
+      : names;
+  }
+
+  /** In hours: «نیم», «۱», «۱٫۵». A length off the half hour, kept from an older visit, as «۰:۴۵». */
+  private lengthLabel(minutes: number): string {
+    if (minutes === 30) return this.i18n.instant('appointments.halfHour');
+    if (minutes % 30) return formatPersianNumber(minutesToClock(minutes).replace(/^0/, ''));
+    return (minutes / 60).toLocaleString('fa-IR');
   }
 
   /** With another follow-up beside it, the day it is due tells them apart. */

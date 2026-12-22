@@ -111,8 +111,8 @@ describe('fitOf', () => {
     // A third beside the later one fills the second unit half way through.
     const busier = [...booked, at('c', '10:45', '11:15')];
     expect(fitOf(busier, ...tenTo(45), { units: 2, dentistId: null }).full).toEqual([]);
+    // Only those two are named: the first one is over by then.
     expect(ids(fitOf(busier, ...tenTo(60), { units: 2, dentistId: null }).full)).toEqual([
-      'a',
       'b',
       'c',
     ]);

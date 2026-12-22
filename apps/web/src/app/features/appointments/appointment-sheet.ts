@@ -1,8 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { AuthService } from '../../core/services/auth.service';
 import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { PhonePipe } from '../../shared/pipes/phone.pipe';
 import { PbButton, PbIcon, PbStatusChip } from '../../shared/ui';
@@ -27,7 +28,8 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
  * One booking, opened from the schedule: when, who, what for — with the
  * way to their file and to the lab case or follow-up it holds — and the
  * front desk's buttons: came, did not come, call off, change. A visit
- * already marked offers only to put it back as booked.
+ * already marked offers only to put it back as booked. One booked without a
+ * file has a button that makes it.
  */
 @Component({
   selector: 'pb-appointment-sheet',
@@ -57,6 +59,17 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
         </span>
         @if (a.mobile) {
           <bdi class="who__phone" dir="ltr">{{ a.mobile | phone }}</bdi>
+        }
+        @if (canOpenFile) {
+          <pb-button
+            class="who__open"
+            variant="stroked"
+            icon="user-plus"
+            type="button"
+            (click)="openFile()"
+          >
+            {{ 'appointments.openFile' | translate }}
+          </pb-button>
         }
       </div>
 
@@ -203,6 +216,10 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
       font-feature-settings: var(--pb-font-numeric);
       letter-spacing: 0.02em;
     }
+    .who__open {
+      flex: 1 1 100%;
+      display: grid;
+    }
     .purpose {
       --_tone: var(--pb-brand-strong);
       display: flex;
@@ -264,8 +281,20 @@ export class AppointmentSheet {
   protected readonly data = inject<AppointmentSheetData>(MAT_DIALOG_DATA);
   private readonly i18n = inject(TranslateService);
   private readonly booking = inject(AppointmentBooking);
+  private readonly router = inject(Router);
 
   protected readonly a = this.data.appointment;
+
+  /**
+   * A first visit booked under a name: the file is made from it, and it is
+   * tied to that file. One for a lab case or follow-up has its patient there.
+   */
+  protected readonly canOpenFile =
+    inject(AuthService).can('editPatients') &&
+    !this.a.patient &&
+    !this.a.labCase &&
+    !this.a.followUp &&
+    (this.a.status === 'booked' || this.a.status === 'arrived');
 
   protected readonly initial = (this.a.recordedName || '').trim().charAt(0);
   protected readonly tone = computed(() => APPOINTMENT_STATUS_TONES[this.a.status]);
@@ -285,6 +314,11 @@ export class AppointmentSheet {
     if (this.a.followUp) return followUpPurpose(this.a.followUp.kind, this.i18n);
     return null;
   });
+
+  protected openFile(): void {
+    this.ref.close();
+    void this.router.navigate(['/patients/new'], { queryParams: { appointment: this.a.id } });
+  }
 
   /** The lab board searched for the name, or the follow-up list on this one row. */
   protected readonly purposeParams = computed(() =>
