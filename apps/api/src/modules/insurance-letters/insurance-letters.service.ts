@@ -176,6 +176,9 @@ export class InsuranceLettersService {
           address: dto.address,
           topMm: dto.topMm,
           bottomMm: dto.bottomMm,
+          landscapeTopMm: dto.landscapeTopMm ?? letterhead.landscapeTopMm,
+          landscapeBottomMm:
+            dto.landscapeBottomMm ?? letterhead.landscapeBottomMm,
         }),
       );
       await this.audit.recordRequired(
@@ -319,6 +322,8 @@ export class InsuranceLettersService {
       address: h.address,
       topMm: h.topMm,
       bottomMm: h.bottomMm,
+      landscapeTopMm: h.landscapeTopMm,
+      landscapeBottomMm: h.landscapeBottomMm,
     };
   }
 

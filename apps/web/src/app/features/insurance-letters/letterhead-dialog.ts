@@ -31,8 +31,8 @@ function marginField(value: number): FormControl<string> {
 
 /**
  * The clinic's letterhead: what is drawn on plain paper and in a PDF, and
- * how much room the paper that comes with it printed needs — the two numbers
- * a test print corrects.
+ * how much room the paper that comes with it printed needs, either way up —
+ * the numbers a test print corrects.
  */
 @Component({
   selector: 'pb-letterhead-dialog',
@@ -78,6 +78,22 @@ function marginField(value: number): FormControl<string> {
         <section class="paper">
           <h3 class="paper__title">{{ 'letterheadForm.paper' | translate }}</h3>
           <p class="paper__hint">{{ 'letterheadForm.paperHint' | translate }}</p>
+          <h4 class="paper__way">{{ 'letterheadForm.landscape' | translate }}</h4>
+          <div class="pair">
+            <pb-text-field
+              [control]="form.controls.landscapeTopMm"
+              [label]="'letterheadForm.top' | translate"
+              inputmode="numeric"
+              [maxlength]="2"
+            />
+            <pb-text-field
+              [control]="form.controls.landscapeBottomMm"
+              [label]="'letterheadForm.bottom' | translate"
+              inputmode="numeric"
+              [maxlength]="2"
+            />
+          </div>
+          <h4 class="paper__way">{{ 'letterheadForm.portrait' | translate }}</h4>
           <div class="pair">
             <pb-text-field
               [control]="form.controls.topMm"
@@ -136,6 +152,11 @@ function marginField(value: number): FormControl<string> {
       font: var(--mat-sys-title-small);
     }
 
+    .paper__way {
+      margin: 0;
+      font: var(--mat-sys-label-large);
+    }
+
     .paper__hint {
       margin: 0;
       font: var(--mat-sys-body-small);
@@ -163,6 +184,8 @@ export class LetterheadDialog {
     address: new FormControl(this.letterhead.address, { nonNullable: true }),
     topMm: marginField(this.letterhead.topMm),
     bottomMm: marginField(this.letterhead.bottomMm),
+    landscapeTopMm: marginField(this.letterhead.landscapeTopMm),
+    landscapeBottomMm: marginField(this.letterhead.landscapeBottomMm),
   });
 
   protected submit(): void {
@@ -183,6 +206,8 @@ export class LetterheadDialog {
         address: raw.address.trim(),
         topMm: millimetres(raw.topMm),
         bottomMm: millimetres(raw.bottomMm),
+        landscapeTopMm: millimetres(raw.landscapeTopMm),
+        landscapeBottomMm: millimetres(raw.landscapeBottomMm),
         expectedVersion: this.letterhead.version,
       })
       .subscribe({

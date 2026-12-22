@@ -1,9 +1,10 @@
-/** The two sizes the clinic's letters go out on. */
-export type PaperSize = 'a5' | 'a4';
+/** The papers the clinic's letters go out on, each the way it is fed. */
+export type PaperSize = 'a5-landscape' | 'a5-portrait' | 'a4';
 
-/** Portrait, in millimetres. */
+/** As the letter stands on it, in millimetres. */
 export const PAPER_MM: Readonly<Record<PaperSize, { width: number; height: number }>> = {
-  a5: { width: 148, height: 210 },
+  'a5-landscape': { width: 210, height: 148 },
+  'a5-portrait': { width: 148, height: 210 },
   a4: { width: 210, height: 297 },
 };
 

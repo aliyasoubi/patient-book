@@ -37,7 +37,7 @@ const SMALLEST_FIT = 0.75;
 const FIT_STEP = 0.05;
 
 /**
- * An insurance letter as it goes on paper, A4 or A5: its number and day,
+ * An insurance letter as it goes on paper, A4 or A5 either way up: its number and day,
  * whom it is to, the draft's heading, the patient by name and national id,
  * the draft's paragraph, the services with their amounts and total, and room
  * for the dentist's stamp — what a supplementary insurer looks for before it
@@ -59,9 +59,10 @@ const FIT_STEP = 0.05;
       class="sheet"
       data-page
       [class.sheet--a4]="paper() === 'a4'"
+      [class.sheet--landscape]="landscape()"
       [class.sheet--drawn]="drawn()"
-      [style.--top.mm]="letterhead()?.topMm"
-      [style.--bottom.mm]="letterhead()?.bottomMm"
+      [style.--top.mm]="landscape() ? letterhead()?.landscapeTopMm : letterhead()?.topMm"
+      [style.--bottom.mm]="landscape() ? letterhead()?.landscapeBottomMm : letterhead()?.bottomMm"
     >
       <header class="sheet__head">
         @if (drawn()) {
@@ -111,39 +112,41 @@ const FIT_STEP = 0.05;
             }
           </p>
           <p class="sheet__body">{{ letter().body }}</p>
-          <table class="sheet__table">
-            <thead>
-              <tr>
-                <th class="num">{{ 'insuranceLetterSheet.row' | translate }}</th>
-                <th>{{ 'insuranceLetterSheet.service' | translate }}</th>
-                @if (hasTeeth()) {
-                  <th class="tooth">{{ 'insuranceLetterSheet.tooth' | translate }}</th>
-                }
-                <th class="amount">{{ 'insuranceLetterSheet.amount' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (line of letter().lines; track $index) {
+          <div class="sheet__end">
+            <table class="sheet__table">
+              <thead>
                 <tr>
-                  <td class="num">{{ $index + 1 }}</td>
-                  <td>{{ line.service }}</td>
+                  <th class="num">{{ 'insuranceLetterSheet.row' | translate }}</th>
+                  <th>{{ 'insuranceLetterSheet.service' | translate }}</th>
                   @if (hasTeeth()) {
-                    <td class="tooth">{{ line.tooth }}</td>
+                    <th class="tooth">{{ 'insuranceLetterSheet.tooth' | translate }}</th>
                   }
-                  <td class="amount">{{ rials(line.amount) }}</td>
+                  <th class="amount">{{ 'insuranceLetterSheet.amount' | translate }}</th>
                 </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <th [attr.colspan]="hasTeeth() ? 3 : 2">
-                  {{ 'insuranceLetterSheet.total' | translate }}
-                </th>
-                <td class="amount">{{ total() }}</td>
-              </tr>
-            </tfoot>
-          </table>
-          <p class="sheet__sign">{{ 'insuranceLetterSheet.signature' | translate }}</p>
+              </thead>
+              <tbody>
+                @for (line of letter().lines; track $index) {
+                  <tr>
+                    <td class="num">{{ $index + 1 }}</td>
+                    <td>{{ line.service }}</td>
+                    @if (hasTeeth()) {
+                      <td class="tooth">{{ line.tooth }}</td>
+                    }
+                    <td class="amount">{{ rials(line.amount) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th [attr.colspan]="hasTeeth() ? 3 : 2">
+                    {{ 'insuranceLetterSheet.total' | translate }}
+                  </th>
+                  <td class="amount">{{ total() }}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <p class="sheet__sign">{{ 'insuranceLetterSheet.signature' | translate }}</p>
+          </div>
         </div>
       </div>
 
@@ -170,7 +173,7 @@ const FIT_STEP = 0.05;
       --side: 14mm;
       --size: 10.5pt;
 
-      page: letter-a5;
+      page: letter-a5-portrait;
       box-sizing: border-box;
       display: grid;
       grid-template-rows: var(--top, 48mm) minmax(0, 1fr) var(--bottom, 26mm);
@@ -194,6 +197,29 @@ const FIT_STEP = 0.05;
       page: letter-a4;
       width: 210mm;
       height: 296.8mm;
+    }
+
+    .sheet--landscape {
+      page: letter-a5-landscape;
+      width: 210mm;
+      height: 147.8mm;
+    }
+
+    /* Wide but low: the stamp goes beside the services, not under them. */
+    .sheet--landscape .sheet__end {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 42mm;
+      align-items: start;
+      gap: 6mm;
+    }
+
+    .sheet--landscape .sheet__sign {
+      margin: 0;
+      text-align: center;
+    }
+
+    .sheet--landscape.sheet--drawn {
+      padding-block: 8mm 6mm;
     }
 
     /* The letterhead drawn here takes the room it needs, no more. */
@@ -333,7 +359,7 @@ const FIT_STEP = 0.05;
 })
 export class InsuranceLetterSheet {
   readonly letter = input.required<SheetLetter>();
-  readonly paper = input<PaperSize>('a5');
+  readonly paper = input<PaperSize>('a5-landscape');
   readonly letterhead = input<ClinicLetterhead | null>(null);
   /** Draw the letterhead; otherwise leave its room clear for the paper's own. */
   readonly drawn = input(false);
@@ -343,6 +369,7 @@ export class InsuranceLetterSheet {
   /** The letter does not fit its page, even set small. */
   readonly overflows = signal(false);
 
+  protected readonly landscape = computed(() => this.paper() === 'a5-landscape');
   protected readonly blank = '………………';
   private readonly room = viewChild.required<ElementRef<HTMLElement>>('room');
   private readonly text = viewChild.required<ElementRef<HTMLElement>>('text');

@@ -237,6 +237,21 @@ export class UpdateLetterheadDto {
   @Max(MAX_MARGIN_MM)
   bottomMm!: number;
 
+  /** The same two on A5 on its side; left as they are when not sent. */
+  @ApiPropertyOptional({ example: 32 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MARGIN_MM)
+  landscapeTopMm?: number;
+
+  @ApiPropertyOptional({ example: 16 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_MARGIN_MM)
+  landscapeBottomMm?: number;
+
   /** The letterhead's `version` as the form loaded it. */
   @ApiProperty()
   @IsInt()

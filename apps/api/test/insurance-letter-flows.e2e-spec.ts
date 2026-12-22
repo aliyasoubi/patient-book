@@ -46,6 +46,8 @@ interface LetterheadBody {
   phone: string;
   address: string;
   topMm: number;
+  landscapeTopMm: number;
+  landscapeBottomMm: number;
   bottomMm: number;
   version: number;
 }
@@ -406,6 +408,7 @@ describeIfWritable('insurance letter flows (e2e)', () => {
       address: 'نشانی آزمون',
       topMm: 50,
       bottomMm: 20,
+      landscapeTopMm: 35,
       expectedVersion: version,
     };
     await as(UserRole.Receptionist, http().patch(url)).send(edit).expect(403);
@@ -421,6 +424,9 @@ describeIfWritable('insurance letter flows (e2e)', () => {
         licenseNo: '12345',
         phone: '021-12345678',
         topMm: 50,
+        landscapeTopMm: 35,
+        // Not sent, so left as it was.
+        landscapeBottomMm: before.landscapeBottomMm,
       });
       const stale = await as(UserRole.Dentist, http().patch(url))
         .send(edit)
@@ -433,7 +439,8 @@ describeIfWritable('insurance letter flows (e2e)', () => {
       await db.query(
         `UPDATE clinic_letterhead
             SET name = $1, title = $2, "licenseNo" = $3, phone = $4,
-                address = $5, "topMm" = $6, "bottomMm" = $7`,
+                address = $5, "topMm" = $6, "bottomMm" = $7,
+                "landscapeTopMm" = $8, "landscapeBottomMm" = $9`,
         [
           content.name,
           content.title,
@@ -442,6 +449,8 @@ describeIfWritable('insurance letter flows (e2e)', () => {
           content.address,
           content.topMm,
           content.bottomMm,
+          content.landscapeTopMm,
+          content.landscapeBottomMm,
         ],
       );
     }

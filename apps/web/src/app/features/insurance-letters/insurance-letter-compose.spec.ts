@@ -96,7 +96,15 @@ async function open(queryParams: Record<string, string>, clinic = '') {
               template({}),
               template({ id: 'plan', kind: 'estimate', title: 'برآورد', services: [] }),
             ]),
-          letterhead: () => of({ name: clinic, topMm: 48, bottomMm: 26, version: 1 }),
+          letterhead: () =>
+            of({
+              name: clinic,
+              topMm: 48,
+              bottomMm: 26,
+              landscapeTopMm: 32,
+              landscapeBottomMm: 16,
+              version: 1,
+            }),
           forPatient: (id: string) => of(id === 'filed' ? [issued] : []),
           issued: () => of(issued),
           issue,
