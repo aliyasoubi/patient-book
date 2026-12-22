@@ -393,6 +393,9 @@ export interface ClinicLetterhead {
   /** Room pre-printed paper keeps for its own header and footer, in millimetres. */
   topMm: number;
   bottomMm: number;
+  /** The same two on A5 on its side. */
+  landscapeTopMm: number;
+  landscapeBottomMm: number;
   /** Sent back on an edit. */
   version: number;
 }

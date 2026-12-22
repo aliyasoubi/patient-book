@@ -63,10 +63,18 @@ const WIDEST_STACKED = 560;
     <div class="bar" #bar>
       <pb-segmented-button
         [options]="sizes"
-        [value]="paper.size()"
-        (valueChange)="setSize($event)"
+        [value]="paper.size() === 'a4' ? 'a4' : 'a5'"
+        (valueChange)="setSize($event === 'a4' ? 'a4' : 'a5-landscape')"
         [ariaLabel]="'insuranceLetterPreview.paperAria' | translate"
       />
+      @if (paper.size() !== 'a4') {
+        <pb-segmented-button
+          [options]="turns"
+          [value]="paper.size()"
+          (valueChange)="setSize($event)"
+          [ariaLabel]="'insuranceLetterPreview.turnAria' | translate"
+        />
+      }
       <pb-switch [checked]="drawn()" (checkedChange)="setDrawn($event)">
         {{ 'insuranceLetterPreview.drawn' | translate }}
       </pb-switch>
@@ -199,6 +207,11 @@ export class InsuranceLetterPreview {
   protected readonly sizes: readonly SegmentOption[] = [
     { value: 'a5', label: 'insuranceLetterPreview.a5' },
     { value: 'a4', label: 'insuranceLetterPreview.a4' },
+  ];
+  /** Which way A5 is fed. */
+  protected readonly turns: readonly SegmentOption[] = [
+    { value: 'a5-landscape', label: 'insuranceLetterPreview.landscape' },
+    { value: 'a5-portrait', label: 'insuranceLetterPreview.portrait' },
   ];
   /**
    * A PDF is on its way, whose letterhead is always drawn. Kept apart from

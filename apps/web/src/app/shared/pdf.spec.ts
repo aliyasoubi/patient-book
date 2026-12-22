@@ -8,12 +8,13 @@ describe('pagePdf', () => {
     Array.from(pdf, (byte) => String.fromCharCode(byte)).join('');
 
   it('is one page the size of its paper', () => {
-    expect(read(pagePdf('a5', 2, 3, picture))).toContain('/MediaBox [0 0 419.53 595.28]');
+    expect(read(pagePdf('a5-landscape', 2, 3, picture))).toContain('/MediaBox [0 0 595.28 419.53]');
+    expect(read(pagePdf('a5-portrait', 2, 3, picture))).toContain('/MediaBox [0 0 419.53 595.28]');
     expect(read(pagePdf('a4', 2, 3, picture))).toContain('/MediaBox [0 0 595.28 841.89]');
   });
 
   it('points a reader at every object, and at the picture byte for byte', () => {
-    const pdf = pagePdf('a5', 2, 3, picture);
+    const pdf = pagePdf('a5-portrait', 2, 3, picture);
     const text = read(pdf);
 
     const xref = Number(/startxref\n(\d+)\n/.exec(text)?.[1]);

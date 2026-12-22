@@ -46,6 +46,13 @@ export class ClinicLetterhead {
   @Column({ type: 'smallint', default: 26 })
   bottomMm!: number;
 
+  /** The same two on A5 on its side. */
+  @Column({ type: 'smallint', default: 32 })
+  landscapeTopMm!: number;
+
+  @Column({ type: 'smallint', default: 16 })
+  landscapeBottomMm!: number;
+
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt!: Date;
 
