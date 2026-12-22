@@ -14,15 +14,23 @@
   }
 }
 
-/** Four columns side by side; one at a time below the width drag needs. */
+/**
+ * Four columns side by side; one at a time below the width drag needs. Side by
+ * side they are all as tall as the longest and scroll together with the page,
+ * so wherever the pointer is, the column under it takes the drop.
+ */
 .board {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--pb-space-4);
-  align-items: start;
 
   @media (max-width: 1359.98px) {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Under .board, so it outweighs the surface's own `display: flex`. */
+  .column--hidden {
+    display: none;
   }
 }
 
@@ -36,21 +44,6 @@
 }
 
 .column {
-  &--hidden {
-    display: none;
-  }
-
-  /**
-   * A column is at least as tall as the screen, and a short one stays pinned
-   * while the page scrolls past a long one — so wherever the pointer is, the
-   * column under it takes the drop, down to its bottom, not only where its
-   * cards are.
-   */
-  @media (min-width: 1360px) {
-    position: sticky;
-    inset-block-start: var(--pb-space-4);
-  }
-
   &__cards {
     display: flex;
     flex: 1 1 auto;
