@@ -9,8 +9,8 @@ export const DAY_START = 8 * 60;
 export const DAY_END = 22 * 60;
 /** The book is kept in quarter hours. */
 export const SLOT_MINUTES = 15;
-/** The lengths a visit is most often given, one tap each. */
-export const DURATIONS = [15, 30, 45, 60, 90] as const;
+/** The lengths a visit here runs to, half an hour to four, one tap each. */
+export const DURATIONS = [30, 60, 90, 120, 150, 180, 210, 240] as const;
 export const DEFAULT_DURATION = 30;
 
 /** Minutes after midnight for `HH:mm`; `NaN` for anything else. */
@@ -156,9 +156,9 @@ export function clashes<T extends { start: number; end: number }>(
 
 /**
  * What stands in the way of a visit from `start` for `length` minutes: the
- * visits it runs into when, at some moment of it, they already fill every
- * unit; and those of its own dentist, who may still go between two units
- * while an anaesthetic takes effect.
+ * visits that, at some moment of it, already fill every unit — not the others
+ * a long visit meets on the way; and those of its own dentist, who may still
+ * go between two units while an anaesthetic takes effect.
  */
 export function fitOf<T extends Span>(
   booked: readonly T[],
@@ -169,11 +169,10 @@ export function fitOf<T extends Span>(
   const over = clashes(booked, start, length);
   // How many run at once can only rise at the start, or where one of them begins.
   const moments = [start, ...over.map((b) => b.start).filter((m) => m > start)];
-  const busiest = Math.max(
-    ...moments.map((m) => over.filter((b) => b.start <= m && m < b.end).length),
-  );
+  const at = (m: number) => over.filter((b) => b.start <= m && m < b.end);
+  const filling = new Set(moments.map(at).filter((there) => there.length >= units).flat());
   return {
-    full: busiest >= units ? over : [],
+    full: over.filter((b) => filling.has(b)),
     sameDentist: dentistId ? over.filter((b) => b.dentistId === dentistId) : [],
   };
 }

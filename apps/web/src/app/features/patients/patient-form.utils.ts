@@ -31,6 +31,18 @@ export function applyPatientDateChanges(
 }
 
 /**
+ * A name booked in one line, split for the two fields: the first word, and the
+ * rest. One word alone is taken for the family name. Staff see both filled in
+ * and put a two-part first name right.
+ */
+export function splitName(name: string): { firstName: string; lastName: string } {
+  const words = name.trim().split(/\s+/);
+  return words.length > 1
+    ? { firstName: words[0], lastName: words.slice(1).join(' ') }
+    : { firstName: '', lastName: words[0] };
+}
+
+/**
  * Which editable fields differ between two versions of a record — the list a
  * conflict message shows so the user knows what someone else changed under
  * them. Keys are `fieldLabel()` keys.

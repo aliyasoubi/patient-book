@@ -34,7 +34,7 @@ const file = { id: 'p1', fileNo: '1001', fullName: 'On File' };
 describe('AppointmentBooking', () => {
   const undo = new Subject<void>();
   const toast = { success: vi.fn(() => ({ onAction: () => undo })), error: vi.fn() };
-  const api = { update: vi.fn() };
+  const api = { update: vi.fn(), get: vi.fn() };
   const dialog = { open: vi.fn() };
   let booking: AppointmentBooking;
 
@@ -93,5 +93,26 @@ describe('AppointmentBooking', () => {
       visit({ version: 2, recordedName: 'Walk In', mobile: '09121111111' }),
     )!;
     expect(body).toMatchObject({ patientId: 'p1', recordedName: 'On File', mobile: null });
+  });
+
+  it('ties a file to the visit as it stands now, and never to one that has another', () => {
+    const said: boolean[] = [];
+    const give = () => booking.giveFile('a1', file).subscribe((tied) => said.push(tied));
+
+    // Marked as arrived while the file was being filled in.
+    api.get.mockReturnValue(of(visit({ status: 'arrived', version: 2 })));
+    api.update.mockReturnValue(of(visit({ patient: file, version: 3 })));
+    give();
+    expect(api.update).toHaveBeenCalledWith('a1', {
+      patientId: 'p1',
+      recordedName: 'On File',
+      expectedVersion: 2,
+    });
+
+    api.update.mockClear();
+    api.get.mockReturnValue(of(visit({ patient: { ...file, id: 'p2' } })));
+    give();
+    expect(api.update).not.toHaveBeenCalled();
+    expect(said).toEqual([true, false]);
   });
 });
