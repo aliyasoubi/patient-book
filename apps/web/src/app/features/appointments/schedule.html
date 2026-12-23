@@ -12,9 +12,6 @@
       <pb-button variant="stroked" icon="settings" (click)="openSetup()" [collapseBelow]="900">
         {{ 'appointments.setup' | translate }}
       </pb-button>
-      <pb-button icon="add" (click)="newAppointment()" [collapseBelow]="560">
-        {{ 'appointments.new' | translate }}
-      </pb-button>
     }
   </pb-page-header>
 
@@ -113,6 +110,19 @@
             />
           </div>
         </mat-menu>
+        <!-- Here, not in the page's header: the book opens scrolled past that. -->
+        @if (canEdit) {
+          <pb-button
+            class="add"
+            [class.add--floating]="!wide()"
+            icon="add"
+            [size]="wide() ? 'default' : 'large'"
+            [raised]="!wide()"
+            (click)="newAppointment()"
+          >
+            {{ 'appointments.new' | translate }}
+          </pb-button>
+        }
       </div>
 
       @if (view() === 'day') {
@@ -280,6 +290,9 @@
                   <pb-icon name="calendar-x" [size]="14" />
                 } @else if (b.unmarked) {
                   <pb-icon name="alert-circle" [size]="14" />
+                }
+                @if (b.a.patient?.medicalHistory) {
+                  <pb-icon class="appt__medical" name="clipboard-heart" [size]="14" />
                 }
               </span>
               <strong class="appt__name">{{ b.a.recordedName }}</strong>

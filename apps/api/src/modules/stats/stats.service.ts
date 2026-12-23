@@ -150,7 +150,7 @@ export class StatsService {
         -- The patient list's inactiveMonths=12 filter, which the tile opens.
         (SELECT count(*) FROM patients p
           WHERE p."deletedAt" IS NULL
-            AND ${inactiveSql('p', `now() - interval '12 months'`)})                AS "inactiveOverYear"
+            AND ${inactiveSql('p', `now() - interval '12 months'`, '$4')})          AS "inactiveOverYear"
     `,
       [
         week.from,

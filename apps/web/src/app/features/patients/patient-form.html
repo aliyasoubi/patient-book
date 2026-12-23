@@ -222,8 +222,8 @@
             [rows]="2"
             prefixIcon="medical_information"
             [placeholder]="'patientForm.medicalHistoryPlaceholder' | translate"
-            [hint]="canEditClinicalNotes ? null : ('common.clinicalReadOnly' | translate)"
-            [readonly]="!canEditClinicalNotes"
+            [hint]="canEditMedicalHistory() ? null : ('common.clinicalReadOnly' | translate)"
+            [readonly]="!canEditMedicalHistory()"
           />
         </div>
       </section>

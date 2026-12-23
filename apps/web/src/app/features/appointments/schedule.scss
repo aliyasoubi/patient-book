@@ -2,6 +2,11 @@
   --week-bar: 4.125rem;
 }
 
+/* Room under the last hour, so the floating button never lies on its visits. */
+.schedule:has(.add--floating) {
+  padding-block-end: 88px;
+}
+
 /* ── The bar: where in the book, and the week strip ─────────────── */
 
 /* On the page's own ground, so the book passes under it and not around its corners. */
@@ -127,6 +132,28 @@
 
 .pick {
   padding: var(--pb-space-2);
+}
+
+.add {
+  margin-inline-start: var(--pb-space-2);
+}
+
+/* No room for it in a narrower bar: over the foot of the book, by the thumb. */
+.add--floating {
+  position: fixed;
+  inset-block-end: calc(var(--pb-space-5) + var(--pb-toast-offset, 0px));
+  inset-inline-end: var(--pb-space-5);
+  margin: 0;
+  /* Once the page has eased in: until then it is what «fixed» is held by. */
+  animation: add-in var(--pb-duration-long) var(--pb-duration-medium) var(--pb-ease-spring)
+    backwards;
+}
+
+@keyframes add-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
 
 .strip {
@@ -748,6 +775,11 @@
   font-feature-settings: var(--pb-font-numeric);
 }
 
+/* The patient has a medical history to read, on the card behind it. */
+.appt__medical {
+  color: var(--pb-warn-ink);
+}
+
 .appt__name {
   grid-area: name;
   overflow: hidden;
@@ -812,6 +844,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .add--floating,
   .appt--in,
   .fade-in,
   .day-only {

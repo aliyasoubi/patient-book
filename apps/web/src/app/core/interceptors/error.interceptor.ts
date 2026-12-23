@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 
@@ -11,6 +11,9 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
  * looking, rather than in a toast at the other end of the screen.
  */
 const HANDLED_BY_CALLER = new Set([400, 401, 404, 409, 422]);
+
+/** Set on a read nobody asked for, made in the background: no toast if it fails. */
+export const QUIET = new HttpContextToken(() => false);
 
 /**
  * Whether this interceptor left `error` for the caller to show. A caller that
@@ -33,7 +36,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: unknown) => {
       const shouldReport =
-        !(error instanceof HttpErrorResponse) || !HANDLED_BY_CALLER.has(error.status);
+        !req.context.get(QUIET) &&
+        (!(error instanceof HttpErrorResponse) || !HANDLED_BY_CALLER.has(error.status));
 
       if (shouldReport) {
         toast.error(translator.translate(error));

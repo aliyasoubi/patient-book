@@ -83,8 +83,17 @@ function jalali(
   };
 }
 
+/** The later of the last visit on file and `cameOn`; `lastVisitSql` says the same. */
+function lastVisit(p: Patient, cameOn: string | null): JalaliValue | null {
+  const onFile = jalali(p.lastVisitAt, 'day', p.lastVisitRaw);
+  const came = jalali(cameOn, 'day');
+  return came && (!onFile || came.iso > onFile.iso) ? came : onFile;
+}
+
+/** `cameOn`: the ISO day of their last visit marked «آمد» in the appointment book. */
 export function toPatientResponse(
   p: Patient,
+  cameOn: string | null,
   detailed = false,
 ): PatientResponse {
   const birth = jalali(p.birthDate, p.birthDatePrecision, p.birthDateRaw);
@@ -117,7 +126,7 @@ export function toPatientResponse(
     homeAddress: p.homeAddress,
     workAddress: p.workAddress,
     firstVisitAt: jalali(p.firstVisitAt, 'day', p.firstVisitRaw),
-    lastVisitAt: jalali(p.lastVisitAt, 'day', p.lastVisitRaw),
+    lastVisitAt: lastVisit(p, cameOn),
     notes: p.notes,
     treatments: (p.treatments ?? []).map((t) => ({
       id: t.id,

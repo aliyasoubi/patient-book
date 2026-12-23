@@ -22,7 +22,7 @@ export interface Appointment {
   recordedName: string;
   /** The number given for the booking, or else the file's. */
   mobile: string | null;
-  patient: { id: string; fileNo: string; fullName: string } | null;
+  patient: { id: string; fileNo: string; fullName: string; medicalHistory: string | null } | null;
   /** The lab work fitted at this visit. */
   labCase: {
     id: string;

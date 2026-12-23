@@ -6,7 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { PhonePipe } from '../../shared/pipes/phone.pipe';
-import { PbButton, PbIcon, PbStatusChip } from '../../shared/ui';
+import { PbBanner, PbButton, PbIcon, PbStatusChip } from '../../shared/ui';
 import { AppointmentBooking } from './appointment-booking';
 import {
   APPOINTMENT_STATUS_LABELS,
@@ -34,7 +34,16 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
 @Component({
   selector: 'pb-appointment-sheet',
   standalone: true,
-  imports: [MatDialogModule, RouterLink, TranslatePipe, PhonePipe, PbButton, PbIcon, PbStatusChip],
+  imports: [
+    MatDialogModule,
+    RouterLink,
+    TranslatePipe,
+    PhonePipe,
+    PbBanner,
+    PbButton,
+    PbIcon,
+    PbStatusChip,
+  ],
   template: `
     <mat-dialog-content class="sheet">
       <header class="sheet__head">
@@ -72,6 +81,19 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
           </pb-button>
         }
       </div>
+
+      <!-- As on their file: what a dentist must not miss before treating. -->
+      @if (a.patient?.medicalHistory; as history) {
+        <pb-banner
+          tone="warning"
+          size="compact"
+          icon="medical_information"
+          role="note"
+          [title]="'patientDetail.medicalHistory' | translate"
+        >
+          {{ history }}
+        </pb-banner>
+      }
 
       @if (purpose(); as p) {
         <a

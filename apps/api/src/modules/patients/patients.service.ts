@@ -65,12 +65,29 @@ export class PatientsService {
   async findAll(dto: QueryPatientsDto): Promise<PageResult<PatientResponse>> {
     const qb = this.queries.build(dto).skip(dto.skip).take(dto.limit);
     const [rows, total] = await qb.getManyAndCount();
-    await this.attachTreatments(rows);
+    const [cameOn] = await Promise.all([
+      this.lastArrivals(rows.map((p) => p.id)),
+      this.attachTreatments(rows),
+    ]);
     return PageResult.of(
-      rows.map((p) => toPatientResponse(p)),
+      rows.map((p) => toPatientResponse(p, cameOn.get(p.id) ?? null)),
       total,
       dto,
     );
+  }
+
+  /** The ISO day each of these patients last came, by the visits marked «آمد». */
+  private async lastArrivals(ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const rows = await this.dataSource.query<
+      Array<{ patientId: string; day: string }>
+    >(
+      `SELECT "patientId", max(day)::text AS day FROM appointments
+        WHERE "patientId" = ANY($1) AND status = 'arrived'
+        GROUP BY "patientId"`,
+      [ids],
+    );
+    return new Map(rows.map((r) => [r.patientId, r.day]));
   }
 
   /** Load treatments for an already-paged set of patients, in one query. */
@@ -106,7 +123,12 @@ export class PatientsService {
       withDeleted: true,
     });
     if (!patient) throw AppException.notFound(ErrorCode.PatientNotFound);
-    return toPatientResponse(patient, true);
+    return this.detailed(patient);
+  }
+
+  private async detailed(patient: Patient): Promise<PatientResponse> {
+    const cameOn = await this.lastArrivals([patient.id]);
+    return toPatientResponse(patient, cameOn.get(patient.id) ?? null, true);
   }
 
   async findByFileNo(fileNo: string): Promise<PatientResponse> {
@@ -116,7 +138,7 @@ export class PatientsService {
     });
     if (!patient)
       throw AppException.notFound(ErrorCode.PatientNotFound, { fileNo });
-    return toPatientResponse(patient, true);
+    return this.detailed(patient);
   }
 
   /**
@@ -232,10 +254,9 @@ export class PatientsService {
     userId: string | null,
     role?: string,
   ): Promise<PatientResponse> {
-    assertMayWriteClinicalNotes(role, [
-      [dto.medicalHistory, null],
-      [dto.notes, null],
-    ]);
+    // Not the medical history: whoever opens the file is the one who asks for
+    // it, and a file saved without it reads as a patient with nothing to report.
+    assertMayWriteClinicalNotes(role, [[dto.notes, null]]);
     const id = await this.dataSource.transaction(async (manager) => {
       const clash = await manager.findOne(Patient, {
         where: { fileNo: dto.fileNo },

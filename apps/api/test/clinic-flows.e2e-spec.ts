@@ -547,14 +547,23 @@ describeIfWritable('clinic flows (e2e)', () => {
           .expect(403);
         expect((denied.body as ErrorBody).code).toBe(ErrorCode.Forbidden);
       }
+      // Opening a file, they write down the history the patient reports; a
+      // note on it is still not theirs to write.
+      const reported = {
+        fileNo: nextNumber(),
+        firstName: 'زهرا',
+        lastName: 'کریمی',
+        medicalHistory: 'حساسیت به پنی‌سیلین',
+      };
       await asReceptionist(http().post('/api/patients'))
-        .send({
-          fileNo: nextNumber(),
-          firstName: 'زهرا',
-          lastName: 'کریمی',
-          medicalHistory: 'دیابت',
-        })
+        .send({ ...reported, notes: 'x' })
         .expect(403);
+      const opened = await asReceptionist(http().post('/api/patients'))
+        .send(reported)
+        .expect(201);
+      const file = opened.body as { id: string; medicalHistory: string };
+      patientIds.push(file.id);
+      expect(file.medicalHistory).toBe('حساسیت به پنی‌سیلین');
 
       const surgery = await asReceptionist(http().post('/api/surgery-queue'))
         .send({ recordedName: 'زهرا کریمی' })

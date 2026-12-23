@@ -29,7 +29,7 @@ const visit = (over: Partial<Appointment> = {}): Appointment => ({
   ...over,
 });
 
-const file = { id: 'p1', fileNo: '1001', fullName: 'On File' };
+const file = { id: 'p1', fileNo: '1001', fullName: 'On File', medicalHistory: null };
 
 describe('AppointmentBooking', () => {
   const undo = new Subject<void>();

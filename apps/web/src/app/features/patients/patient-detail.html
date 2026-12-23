@@ -88,11 +88,15 @@
 
         <div class="hero__actions">
           @if (p.mobile) {
-            <pb-button [href]="'tel:' + p.mobile" icon="call" [collapseBelow]="460">
+            <pb-button [href]="'tel:' + p.mobile" icon="call">
               {{ 'common.call' | translate }}
             </pb-button>
           }
-
+          @if (auth.can('editAppointments') && !p.isArchived) {
+            <pb-button variant="stroked" icon="calendar-time" (click)="book(p)">
+              {{ 'appointments.new' | translate }}
+            </pb-button>
+          }
           @if (auth.can('printInsuranceLetters') && !p.isArchived) {
             <pb-button
               variant="stroked"
