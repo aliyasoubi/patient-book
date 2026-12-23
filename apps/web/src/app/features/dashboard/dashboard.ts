@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { getDate, getDay, getMonth, getYear } from 'date-fns-jalali';
@@ -10,6 +11,7 @@ import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { LoadError } from '../../shared/components/load-error';
 import { PbButton, PbCountUp, PbIcon, type LineIconName } from '../../shared/ui';
 import type { DashboardSummary, FollowUpDue } from '../../core/models/common.model';
+import { AppointmentBooking } from '../appointments/appointment-booking';
 import { DashboardAgenda } from './dashboard-agenda';
 import { DashboardDay } from './dashboard-day';
 import { DashboardRecent } from './dashboard-recent';
@@ -61,6 +63,7 @@ export interface WorkItem {
 })
 export class Dashboard {
   private readonly registry = inject(RegistryService);
+  private readonly booking = inject(AppointmentBooking);
   private readonly i18n = inject(TranslateService);
   protected readonly auth = inject(AuthService);
 
@@ -203,10 +206,22 @@ export class Dashboard {
     const id = setInterval(() => this.now.set(new Date()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(id));
     this.load();
+    // A visit booked from here, or its undo: today's count follows.
+    this.booking.changed.pipe(takeUntilDestroyed()).subscribe(() => this.loadCounts());
+  }
+
+  protected book(): void {
+    this.booking.book({}).subscribe();
   }
 
   /** Also the retry handler — a failed load must be recoverable without a reload. */
   protected load(): void {
+    this.loadCounts();
+    // Independent of the counts: one failing must not block the other.
+    this.loadFollowUps();
+  }
+
+  private loadCounts(): void {
     this.loading.set(true);
     this.failed.set(false);
     this.registry.dashboard().subscribe({
@@ -219,8 +234,6 @@ export class Dashboard {
         this.loading.set(false);
       },
     });
-    // Independent of the counts above: one failing must not block the other.
-    this.loadFollowUps();
   }
 
   /** Also the agenda's own retry, so a failed list can be re-fetched by itself. */

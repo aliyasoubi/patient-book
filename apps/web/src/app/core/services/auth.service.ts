@@ -17,7 +17,10 @@ import { environment } from '../../../environments/environment';
 const PERMISSIONS = {
   editPatients: ['admin', 'dentist', 'receptionist'],
   editSurgery: ['admin', 'dentist', 'receptionist'],
-  /** Medical history and patient/surgery notes: read-only at the front desk. */
+  /**
+   * Medical history and patient/surgery notes: read-only at the front desk,
+   * but for the medical history of a file being opened, which they ask for.
+   */
   editClinicalNotes: ['admin', 'dentist'],
   /** The implant and orthodontic registers: create and correct entries. */
   editRegistry: ['admin', 'dentist', 'receptionist'],

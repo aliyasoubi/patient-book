@@ -46,7 +46,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       refreshRequest$ ??= auth.refresh().pipe(
         catchError((refreshError: unknown) => {
-          auth.expireSession();
+          // Only the server's refusal ends the session. A dropped connection or
+          // a restarting server leaves it as it was: signing out then would
+          // throw away the form on screen, when a second try would save it.
+          if (refreshError instanceof HttpErrorResponse && refreshError.status === 401) {
+            auth.expireSession();
+          }
           return throwError(() => refreshError);
         }),
         finalize(() => {

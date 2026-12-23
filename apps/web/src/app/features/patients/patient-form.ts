@@ -169,6 +169,10 @@ export class PatientForm implements HasUnsavedChanges {
   protected readonly original = signal<Patient | null>(null);
 
   protected readonly isEdit = computed(() => !!this.id());
+  /** Whoever opens the file asks for it; after that it is the dentist's to change. */
+  protected readonly canEditMedicalHistory = computed(
+    () => this.canEditClinicalNotes || !this.isEdit(),
+  );
   protected readonly title = computed(() =>
     this.isEdit() ? 'patientForm.editTitle' : 'patientForm.createTitle',
   );

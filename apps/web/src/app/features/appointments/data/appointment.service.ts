@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { QUIET } from '../../../core/interceptors/error.interceptor';
 import { environment } from '../../../../environments/environment';
 import type {
   Appointment,
@@ -23,9 +24,12 @@ export class AppointmentService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/appointments`;
 
-  /** The book from `from` to `to`, Jalali days, both included. */
-  range(from: string, to: string): Observable<AppointmentRange> {
-    return this.http.get<AppointmentRange>(this.base, { params: { from, to } });
+  /** The book from `from` to `to`, Jalali days, both included; `quiet` for one read in the background. */
+  range(from: string, to: string, quiet = false): Observable<AppointmentRange> {
+    return this.http.get<AppointmentRange>(this.base, {
+      params: { from, to },
+      context: new HttpContext().set(QUIET, quiet),
+    });
   }
 
   get(id: string): Observable<Appointment> {

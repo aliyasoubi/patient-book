@@ -9,6 +9,11 @@
       </p>
     </div>
     <div class="dash__actions">
+      @if (auth.can('editAppointments')) {
+        <pb-button variant="stroked" icon="calendar-time" (click)="book()">
+          {{ 'appointments.new' | translate }}
+        </pb-button>
+      }
       @if (auth.can('editSurgery')) {
         <pb-button variant="stroked" icon="calendar-check" link="/surgery/new">
           {{ 'spotlight.newFollowUp' | translate }}

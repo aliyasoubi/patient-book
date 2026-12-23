@@ -16,6 +16,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
+import { AppointmentBooking } from '../../features/appointments/appointment-booking';
 import { PatientsService } from '../../features/patients/data/patients.service';
 import { RecentPatientsService } from '../../features/patients/data/recent-patients.service';
 import type { PatientSuggestion } from '../../features/patients/data/patient.model';
@@ -73,6 +74,7 @@ interface SuggestionResult {
 export class Spotlight {
   protected readonly spotlight = inject(SpotlightService);
   private readonly auth = inject(AuthService);
+  private readonly booking = inject(AppointmentBooking);
   private readonly patients = inject(PatientsService);
   private readonly recent = inject(RecentPatientsService);
   private readonly router = inject(Router);
@@ -152,24 +154,30 @@ export class Spotlight {
       });
     }
 
-    const actions: { key: string; icon: LineIconName; path: string; allowed: boolean }[] = [
+    const actions: { key: string; icon: LineIconName; allowed: boolean; run: () => void }[] = [
+      {
+        key: 'appointments.new',
+        icon: 'calendar-time',
+        allowed: this.auth.can('editAppointments'),
+        run: () => this.book(),
+      },
       {
         key: 'spotlight.newPatient',
         icon: 'user-plus',
-        path: '/patients/new',
         allowed: this.auth.can('editPatients'),
+        run: () => this.go(['/patients/new']),
       },
       {
         key: 'spotlight.newFollowUp',
         icon: 'calendar-check',
-        path: '/surgery/new',
         allowed: this.auth.can('editSurgery'),
+        run: () => this.go(['/surgery/new']),
       },
       {
         key: 'spotlight.newLabCase',
         icon: 'dental-lab',
-        path: '/labs/new',
         allowed: this.auth.can('editLabs'),
+        run: () => this.go(['/labs/new']),
       },
     ];
     for (const action of actions) {
@@ -177,11 +185,11 @@ export class Spotlight {
       const label = this.i18n.instant(action.key);
       if (q && !foldPersian(label).includes(folded)) continue;
       rows.push({
-        id: `action:${action.path}`,
+        id: `action:${action.key}`,
         group: 'actions',
         icon: action.icon,
         label,
-        run: () => this.go([action.path]),
+        run: action.run,
       });
     }
     return rows;
@@ -299,6 +307,12 @@ export class Spotlight {
 
   protected searchAll(): void {
     this.go(['/patients'], { q: this.trimmed() });
+  }
+
+  /** Over the page that is open, which stays as it was. */
+  private book(): void {
+    this.spotlight.close();
+    this.booking.book({}).subscribe();
   }
 
   private go(commands: unknown[], queryParams?: Record<string, string>): void {

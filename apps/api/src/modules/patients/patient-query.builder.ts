@@ -8,6 +8,7 @@ import {
   searchKey,
   toLatinDigits,
 } from '../../domain';
+import { todayIso } from '../labs/lab-stage';
 import { Patient } from './patient.entity';
 import { QueryPatientsDto } from './dto/query-patients.dto';
 import type { DuplicateCriteria } from './possible-duplicates';
@@ -32,25 +33,46 @@ const SORTABLE: Readonly<Record<string, string>> = {
 };
 
 /**
+ * SQL for a patient's last visit, over `patients` aliased as `alias`: the one
+ * on file, or a later one marked «آمد» in the appointment book. Worked out
+ * here rather than written to the file, so a visit marked back as booked
+ * takes its day back with it. {@link toPatientResponse} says the same.
+ */
+export function lastVisitSql(alias: string): string {
+  return `GREATEST(${alias}."lastVisitAt",
+    (SELECT max(came.day) FROM appointments came
+      WHERE came."patientId" = ${alias}.id AND came.status = 'arrived'))`;
+}
+
+/**
  * SQL for the last day a patient was at the clinic, over `patients` aliased
- * as `alias`: the last visit on file, else the first. A record registered
- * here rather than imported was made the day they came in, so that day
- * counts when neither is filled in. Null only for an imported record that
- * names no visit at all.
+ * as `alias`: the last visit, else the first. A record registered here rather
+ * than imported was made the day they came in, so that day counts when
+ * neither is filled in. Null only for an imported record that names no visit
+ * at all.
  */
 export function lastSeenSql(alias: string): string {
-  return `COALESCE(${alias}."lastVisitAt", ${alias}."firstVisitAt",
+  return `COALESCE(${lastVisitSql(alias)}, ${alias}."firstVisitAt",
     CASE WHEN NOT ${alias}."isImported" THEN ${alias}."createdAt"::date END)`;
 }
 
 /**
  * SQL for "not seen since `since`" (a SQL timestamp), a record with no visit
- * on file included. Shared so the list's filter and the dashboard's tile,
- * which opens it, count the same patients.
+ * on file included, and one booked from `today` on (the parameter holding
+ * {@link todayIso}) left out: they are coming, so there is nobody to call.
+ * Shared so the list's filter and the dashboard's tile, which opens it, count
+ * the same patients.
  */
-export function inactiveSql(alias: string, since: string): string {
-  const seen = lastSeenSql(alias);
-  return `(${seen} IS NULL OR ${seen} < ${since})`;
+export function inactiveSql(
+  alias: string,
+  since: string,
+  today: string,
+): string {
+  // `IS NOT FALSE`: never seen is as long ago as it gets.
+  return `((${lastSeenSql(alias)} < ${since}) IS NOT FALSE
+    AND NOT EXISTS (SELECT 1 FROM appointments due
+                     WHERE due."patientId" = ${alias}.id
+                       AND due.status = 'booked' AND due.day >= ${today}))`;
 }
 
 /** Which identifier a search matched exactly. */
@@ -302,8 +324,8 @@ export class PatientQueryBuilder {
 
     if (dto.inactiveMonths) {
       qb.andWhere(
-        inactiveSql('p', `now() - (:months || ' months')::interval`),
-        { months: dto.inactiveMonths },
+        inactiveSql('p', `now() - (:months || ' months')::interval`, ':today'),
+        { months: dto.inactiveMonths, today: todayIso() },
       );
     }
 
@@ -315,7 +337,7 @@ export class PatientQueryBuilder {
       if (!raw) continue;
       // Throws a DomainError carrying the exact reason; the filter turns it
       // into a 400 the client renders in its own language.
-      qb.andWhere(`p."lastVisitAt" ${op} :${key}`, {
+      qb.andWhere(`${lastVisitSql('p')} ${op} :${key}`, {
         [key]: JalaliDate.parse(raw).toIsoDate(),
       });
     }
@@ -353,6 +375,11 @@ export class PatientQueryBuilder {
         `NULLIF(regexp_replace(p."fileNo", '\\D', '', 'g'), '')::bigint`,
         'file_num',
       ).orderBy('file_num', dto.sortDir, 'NULLS LAST');
+    } else if (column === SORTABLE.lastVisitAt) {
+      // By the day the list shows, which may be the appointment book's.
+      qb.addSelect(lastVisitSql('p'), 'last_visit')
+        .orderBy('last_visit', dto.sortDir, 'NULLS LAST')
+        .addOrderBy('p.fileNo', 'ASC');
     } else {
       qb.orderBy(column, dto.sortDir, 'NULLS LAST');
       qb.addOrderBy('p.fileNo', 'ASC');

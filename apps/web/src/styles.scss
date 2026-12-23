@@ -429,6 +429,12 @@ body:has(.bottom-nav) {
   --pb-toast-offset: calc(72px + env(safe-area-inset-bottom));
 }
 
+/* And above the schedule's floating «new visit»: the next one is often booked
+   while the last one's Undo still shows. */
+body:has(.add--floating) pb-toast-host {
+  margin-block-end: 68px;
+}
+
 /* ── Buttons ───────────────────────────────────────────────────────── */
 /**
  * `pb-button` puts its icon and label in one face (button.html) inside

@@ -604,6 +604,8 @@ export class AppointmentsService {
             id: a.patient.id,
             fileNo: a.patient.fileNo,
             fullName: fullName(a.patient),
+            // What a dentist must not miss, on the visit as on the file.
+            medicalHistory: a.patient.medicalHistory?.trim() || null,
           }
         : null,
       labCase: a.labCase

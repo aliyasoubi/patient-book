@@ -41,7 +41,12 @@ interface AppointmentBody {
   minutes: number;
   recordedName: string;
   mobile: string | null;
-  patient: { id: string; fileNo: string; fullName: string } | null;
+  patient: {
+    id: string;
+    fileNo: string;
+    fullName: string;
+    medicalHistory: string | null;
+  } | null;
   labCase: { id: string; labName: string } | null;
   followUp: { id: string; kind: string } | null;
   dentist: { id: string; name: string } | null;
@@ -261,6 +266,120 @@ describeIfWritable('appointment flows (e2e)', () => {
         .expect(200)
     ).body as RangeBody;
     expect(range.appointments.map((x) => x.id)).toContain(a.id);
+  });
+
+  it('shows on the visit the medical history on their file', async () => {
+    const file = await asStaff(http().post('/api/patients'))
+      .send({
+        fileNo: `8${Date.now().toString().slice(-9)}`,
+        firstName: 'هما',
+        lastName: 'آزمون',
+        medicalHistory: 'دیابت',
+      })
+      .expect(201);
+    const { id } = file.body as { id: string };
+    patientIds.push(id);
+
+    const day = inDays(4);
+    const warned = await book({
+      patientId: id,
+      day,
+      time: '09:00',
+      minutes: 30,
+    });
+    const healthy = await book({ patientId, day, time: '09:30', minutes: 30 });
+    const { appointments } = (
+      await asStaff(http().get('/api/appointments'))
+        .query({ from: day, to: day })
+        .expect(200)
+    ).body as RangeBody;
+    const history = (a: AppointmentBody) =>
+      appointments.find((x) => x.id === a.id)?.patient?.medicalHistory;
+    expect(history(warned)).toBe('دیابت');
+    expect(history(healthy)).toBeNull();
+  });
+
+  it('takes a visit marked «آمد» as their last, and leaves out of recall who is booked', async () => {
+    // A name of this run's own, so the list holds only its two patients.
+    const lastName = `فراخوان${runId}`;
+    const register = async (firstName: string, lastVisitAt: string) => {
+      const res = await asStaff(http().post('/api/patients'))
+        .send({
+          fileNo: `7${Date.now().toString().slice(-9)}`,
+          firstName,
+          lastName,
+          lastVisitAt,
+        })
+        .expect(201);
+      const { id } = res.body as { id: string };
+      patientIds.push(id);
+      return id;
+    };
+    const away = await register('دیرآمده', '1400/01/15');
+    const other = await register('همراه', '1401/02/20');
+
+    type Row = { id: string; lastVisitAt: { jalali: string } | null };
+    const list = async (query: Record<string, unknown>) =>
+      (
+        (
+          await asStaff(http().get('/api/patients'))
+            .query({ q: lastName, ...query })
+            .expect(200)
+        ).body as { items: Row[] }
+      ).items;
+    const recall = async () =>
+      (await list({ inactiveMonths: 12 })).map((p) => p.id);
+    const lastVisit = async () =>
+      (
+        (await asStaff(http().get(`/api/patients/${away}`)).expect(200))
+          .body as Row
+      ).lastVisitAt?.jalali;
+    expect(await recall()).toContain(away);
+
+    // Coming tomorrow: nobody to call. Called off: call them again.
+    const planned = await book({
+      patientId: away,
+      day: inDays(1),
+      time: '09:00',
+      minutes: 30,
+    });
+    expect(await recall()).not.toContain(away);
+    await setStatus(planned, 'cancelled');
+    expect(await recall()).toContain(away);
+
+    // Came today: the file, the list and its order all say so.
+    const today = await book({
+      patientId: away,
+      day: inDays(0),
+      time: '09:00',
+      minutes: 30,
+    });
+    expect(await lastVisit()).toBe('1400/01/15');
+    const came = await setStatus(today, 'arrived');
+    expect(await lastVisit()).toBe(inDays(0));
+    expect(await recall()).toEqual([other]);
+    const sorted = await list({ sortBy: 'lastVisitAt', sortDir: 'DESC' });
+    expect(sorted.map((p) => [p.id, p.lastVisitAt?.jalali])).toEqual([
+      [away, inDays(0)],
+      [other, '1401/02/20'],
+    ]);
+
+    // Marked by mistake: undone, the file is as it was.
+    const undone = await setStatus(came, 'booked');
+    expect(await lastVisit()).toBe('1400/01/15');
+    await setStatus(undone, 'missed');
+    expect(await recall()).toContain(away);
+
+    // The dashboard's tile counts the list it opens.
+    const everyone = (
+      await asStaff(http().get('/api/patients'))
+        .query({ inactiveMonths: 12, limit: 1 })
+        .expect(200)
+    ).body as { total: number };
+    const tiles = (
+      await asStaff(http().get('/api/stats/dashboard')).expect(200)
+    ).body as { inactiveOverYear: number };
+    expect(tiles.inactiveOverYear).toBe(everyone.total);
   });
 
   it('refuses a visit past midnight, a nameless booking and a viewer', async () => {

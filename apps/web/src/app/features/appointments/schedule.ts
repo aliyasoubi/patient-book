@@ -31,18 +31,23 @@ import {
   startOfWeek,
 } from 'date-fns-jalali';
 import {
+  EMPTY,
+  Observable,
   catchError,
   combineLatest,
   filter,
   finalize,
   fromEvent,
+  interval,
   map,
   merge,
   of,
+  retry,
   startWith,
   switchMap,
   take,
   takeUntil,
+  tap,
 } from 'rxjs';
 
 import { JALALI_MONTH_KEYS, JALALI_WEEKDAY_KEYS } from '../../core/jalali/jalali-date-adapter';
@@ -476,8 +481,16 @@ export class Schedule {
   private scrolledToNow = false;
 
   constructor() {
-    const id = setInterval(() => this.now.set(new Date()), 60_000);
-    this.destroyRef.onDestroy(() => clearInterval(id));
+    // Every minute, and on coming back to the page: the line for now moves on,
+    // and the book is read again, as others write in it too.
+    merge(interval(60_000), fromEvent(document, 'visibilitychange'))
+      .pipe(
+        filter(() => !document.hidden),
+        tap(() => this.now.set(new Date())),
+        switchMap(() => this.readAgain()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((range) => this.shown.set(range));
 
     // Keep the last week on screen until the next has come.
     effect(() => {
@@ -527,6 +540,27 @@ export class Schedule {
 
   protected reload(): void {
     this.reloads.update((n) => n + 1);
+  }
+
+  /**
+   * The week read again under what is on screen: nothing dims, and what a
+   * colleague booked appears in its place. It gives way to a load, and to a
+   * visit being dragged. A server restarting is given a moment; after that the
+   * bookings stay, under the line saying they could not be read.
+   */
+  private readAgain(): Observable<AppointmentRange> {
+    const start = this.weekStart();
+    const settled = () => !this.loading() && !this.drag() && this.weekStart() === start;
+    if (!settled()) return EMPTY;
+    return this.api.range(keyOf(start), keyOf(addDays(start, 6)), true).pipe(
+      retry({ count: 2, delay: 5_000 }),
+      catchError(() => {
+        if (settled()) this.failed.set(true);
+        return EMPTY;
+      }),
+      filter(settled),
+      tap(() => this.failed.set(false)),
+    );
   }
 
   protected setView(view: string): void {
@@ -676,7 +710,13 @@ export class Schedule {
       from: formatPersianNumber(b.a.time),
       to: formatPersianNumber(b.a.end),
     });
-    return b.dentist ? visit + this.i18n.instant('list.separator') + b.dentist : visit;
+    return [
+      visit,
+      b.dentist,
+      b.a.patient?.medicalHistory && this.i18n.instant('appointments.hasMedicalHistory'),
+    ]
+      .filter(Boolean)
+      .join(this.i18n.instant('list.separator'));
   }
 
   private minutesAt(event: MouseEvent): number {

@@ -2,7 +2,16 @@ import { PatientGlance, PatientGlanceSkeleton } from './patient-glance';
 import { PatientHistory } from './patient-history';
 import { PatientProfile } from './patient-profile';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -10,7 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTabsModule } from '@angular/material/tabs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { catchError, finalize, map, of, Subject, switchMap } from 'rxjs';
+import { catchError, EMPTY, finalize, map, of, Subject, switchMap } from 'rxjs';
 
 import { PatientsService } from './data/patients.service';
 import { RecentPatientsService } from './data/recent-patients.service';
@@ -118,9 +127,11 @@ export class PatientDetail {
   private readonly lettersService = inject(InsuranceLettersService);
   private readonly listContext = inject(PatientListContext);
   private readonly router = inject(Router);
+  private readonly booking = inject(AppointmentBooking);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly breakpoints = inject(BreakpointObserver);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
   private readonly errors = inject(ApiErrorTranslator);
   private readonly i18n = inject(TranslateService);
@@ -296,13 +307,13 @@ export class PatientDetail {
   private readonly letters$ = new Subject<string>();
 
   constructor() {
-    // A fitting or follow-up booked from this page changes its row in the other tabs.
-    inject(AppointmentBooking)
-      .changed.pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        this.loadFollowUps();
-        this.loadLabCases();
-      });
+    // A fitting or follow-up booked from this page changes its row in the other
+    // tabs, and a visit marked as come is the last visit at the top.
+    this.booking.changed.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.loadFollowUps();
+      this.loadLabCases();
+      this.refreshPatient();
+    });
 
     this.load$
       .pipe(
@@ -431,6 +442,19 @@ export class PatientDetail {
     this.loadLetters();
   }
 
+  /** The record read again under what is on screen; if that fails, it stays as it is. */
+  private refreshPatient(): void {
+    this.service
+      .get(this.id())
+      .pipe(
+        catchError(() => EMPTY),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((patient) => {
+        if (this.stillShowing(patient.id)) this.patient.set(patient);
+      });
+  }
+
   protected loadPurchases(): void {
     this.purchases.set([]);
     this.purchasesFailed.set(false);
@@ -495,6 +519,10 @@ export class PatientDetail {
       this.patient.set(patient);
       this.toast.success(this.i18n.instant('patient.issueResolved'));
     });
+  }
+
+  protected book(patient: Patient): void {
+    this.booking.book({ patient }).subscribe();
   }
 
   protected archive(): void {

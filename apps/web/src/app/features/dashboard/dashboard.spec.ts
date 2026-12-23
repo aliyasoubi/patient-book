@@ -2,12 +2,13 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Subject } from 'rxjs';
+import { EMPTY, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../../core/services/auth.service';
 import { RegistryService } from '../../core/services/registry.service';
 import type { DashboardSummary, FollowUpDue } from '../../core/models/common.model';
+import { AppointmentBooking } from '../appointments/appointment-booking';
 import { Dashboard } from './dashboard';
 
 const summary = (over: Partial<DashboardSummary> = {}): DashboardSummary => ({
@@ -38,17 +39,23 @@ describe('Dashboard', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  function render() {
+  function render(may: string[] = []) {
+    const registry = {
+      dashboard: vi.fn(() => dashboard$),
+      followUpsThisWeek: vi.fn(() => followUps$),
+    };
+    const booking = { changed: new Subject<void>(), book: vi.fn(() => EMPTY) };
     TestBed.configureTestingModule({
       imports: [Dashboard],
       providers: [
         provideRouter([]),
         provideTranslateService(),
+        { provide: RegistryService, useValue: registry },
+        { provide: AppointmentBooking, useValue: booking },
         {
-          provide: RegistryService,
-          useValue: { dashboard: () => dashboard$, followUpsThisWeek: () => followUps$ },
+          provide: AuthService,
+          useValue: { can: (what: string) => may.includes(what), user: signal(null) },
         },
-        { provide: AuthService, useValue: { can: () => false, user: signal(null) } },
       ],
     });
     const fixture = TestBed.createComponent(Dashboard);
@@ -62,7 +69,7 @@ describe('Dashboard', () => {
         href: a.getAttribute('href'),
         clear: a.classList.contains('is-clear'),
       }));
-    return { fixture, el, followUpsPanel, counts };
+    return { fixture, el, followUpsPanel, counts, registry, booking };
   }
 
   it('keeps the follow-ups up when the counts fail, and the counts away', () => {
@@ -119,6 +126,26 @@ describe('Dashboard', () => {
     const byLabel = (label: string) => counts().find((c) => c.label === label);
     expect(byLabel('tile.needsReview')?.clear).toBe(true);
     expect(byLabel('tile.labsOverdue')?.clear).toBe(false);
+  });
+
+  it('books a visit from here, and counts the day again', () => {
+    const { fixture, el, registry, booking } = render(['editAppointments']);
+    dashboard$.next(summary({ appointmentsToday: 4 }));
+    followUps$.next([]);
+    fixture.detectChanges();
+
+    const book = [...el.querySelectorAll<HTMLButtonElement>('.dash__actions button')].find((b) =>
+      b.textContent?.includes('appointments.new'),
+    );
+    book?.click();
+    expect(booking.book).toHaveBeenCalledOnce();
+
+    booking.changed.next();
+    fixture.detectChanges();
+    expect(registry.dashboard).toHaveBeenCalledTimes(2);
+    // Only the counts, and under what is on screen: no skeleton, no second agenda.
+    expect(registry.followUpsThisWeek).toHaveBeenCalledOnce();
+    expect(el.querySelector('.skeleton')).toBeNull();
   });
 
   it('turns the greeting over on a dashboard left open', () => {
