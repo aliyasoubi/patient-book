@@ -13,6 +13,7 @@ import { PbButton, PbCountUp, PbIcon, type LineIconName } from '../../shared/ui'
 import type { DashboardSummary, FollowUpDue } from '../../core/models/common.model';
 import { AppointmentBooking } from '../appointments/appointment-booking';
 import { DashboardAgenda } from './dashboard-agenda';
+import { DashboardBackup } from './dashboard-backup';
 import { DashboardDay } from './dashboard-day';
 import { DashboardRecent } from './dashboard-recent';
 
@@ -52,6 +53,7 @@ export interface WorkItem {
     TranslatePipe,
     LoadError,
     DashboardAgenda,
+    DashboardBackup,
     DashboardDay,
     DashboardRecent,
     PbButton,

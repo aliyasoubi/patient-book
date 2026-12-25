@@ -43,6 +43,7 @@ describe('Dashboard', () => {
     const registry = {
       dashboard: vi.fn(() => dashboard$),
       followUpsThisWeek: vi.fn(() => followUps$),
+      backupStatus: vi.fn(() => EMPTY),
     };
     const booking = { changed: new Subject<void>(), book: vi.fn(() => EMPTY) };
     TestBed.configureTestingModule({
@@ -146,6 +147,12 @@ describe('Dashboard', () => {
     // Only the counts, and under what is on screen: no skeleton, no second agenda.
     expect(registry.followUpsThisWeek).toHaveBeenCalledOnce();
     expect(el.querySelector('.skeleton')).toBeNull();
+  });
+
+  it('asks about the nightly backup for administrators only', () => {
+    expect(render(['editAppointments']).registry.backupStatus).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    expect(render(['manageUsers']).registry.backupStatus).toHaveBeenCalledOnce();
   });
 
   it('turns the greeting over on a dashboard left open', () => {

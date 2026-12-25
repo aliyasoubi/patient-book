@@ -281,6 +281,18 @@ date '+%Y-%m-%d %H:%M:%S' >"$BACKUP_DIR/last-success"
 chmod 644 "$BACKUP_DIR/last-success"
 rm -f "$BACKUP_DIR/last-failure"
 
+# The same, where the app can see it: the dashboard tells an administrator
+# once this is over a day old, whatever stopped the backups. Not being able to
+# write it down does not make tonight's dump any worse, so it only warns.
+docker compose -f "$COMPOSE_FILE" exec -T db \
+  psql --username="$DB_USER" --dbname="$DB_NAME" -v ON_ERROR_STOP=1 -qc \
+  'INSERT INTO backup_status ("id", "lastGoodAt") VALUES (1, now())
+   ON CONFLICT ("id") DO UPDATE SET "lastGoodAt" = EXCLUDED."lastGoodAt"' \
+  2>>"$LOG_FILE" || {
+  log "WARNING: could not record this backup in $DB_NAME, so the app will report it as late"
+  echo "warning: could not record this backup in $DB_NAME, so the app will report it as late" >&2
+}
+
 log "OK  daily=$(ls -1 "$DAILY_DIR"/*.enc 2>/dev/null | wc -l | tr -d ' ')" \
     "weekly=$(ls -1 "$WEEKLY_DIR"/*.enc 2>/dev/null | wc -l | tr -d ' ')"
 

@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
@@ -11,6 +12,7 @@ import { addDays, addMonths, format as formatJalali } from 'date-fns-jalali';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { BCRYPT_COST, User } from '../src/modules/users/user.entity';
+import { HealthController } from '../src/presentation/http/health.controller';
 import { ErrorCode, UserRole } from '../src/domain';
 
 /**
@@ -237,6 +239,54 @@ describeIfWritable('clinic flows (e2e)', () => {
       expect(anonymous.headers).not.toHaveProperty('x-app-version');
       const health = await http().get('/api/health').expect(200);
       expect(health.headers).not.toHaveProperty('x-app-version');
+    });
+  });
+
+  // ── Backups ──────────────────────────────────────────────────────
+
+  describe('the nightly backup', () => {
+    it('is shown to administrators and nobody else', async () => {
+      const seen = await asAdmin(http().get('/api/health/backup')).expect(200);
+      expect(seen.body).toHaveProperty('lastGoodAt');
+      // Not a server, so there is no nightly run to be late.
+      expect(seen.body).toMatchObject({ late: false });
+
+      await asReceptionist(http().get('/api/health/backup')).expect(403);
+      await http().get('/api/health/backup').expect(401);
+    });
+
+    it('is late over 26 hours after the last good one, or after none came', async () => {
+      const runner = db.createQueryRunner();
+      const server = { get: () => 'production' } as unknown as ConfigService;
+      const lateAfter = async (
+        lastGoodHours: number | null,
+        watchedHours: number,
+      ): Promise<boolean> => {
+        await runner.query(
+          `UPDATE backup_status
+              SET "lastGoodAt" = now() - make_interval(hours => $1::int),
+                  "watchedSince" = now() - make_interval(hours => $2::int)`,
+          [lastGoodHours, watchedHours],
+        );
+        const health = new HealthController(
+          runner as unknown as DataSource,
+          server,
+        );
+        return (await health.backup()).late;
+      };
+
+      // Rolled back, so the row is left as the other suites found it.
+      await runner.startTransaction();
+      try {
+        expect(await lateAfter(25, 900)).toBe(false);
+        expect(await lateAfter(27, 900)).toBe(true);
+        // Never a good one: a night's grace after the upgrade, then late.
+        expect(await lateAfter(null, 25)).toBe(false);
+        expect(await lateAfter(null, 27)).toBe(true);
+      } finally {
+        await runner.rollbackTransaction();
+        await runner.release();
+      }
     });
   });
 

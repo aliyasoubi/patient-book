@@ -369,6 +369,16 @@ more to `predeploy/` (see [Rolling back a release](#rolling-back-a-release)).
 Every good nightly run is then restore-tested
 ([Prove a backup restores](#prove-a-backup-restores)).
 
+**The app says so when backups stop.** Each good nightly run is also written
+to the database (`backup_status`), and an administrator's dashboard shows a
+red notice once the last one is over 26 hours old, whatever the reason: a
+dump that failed, a timer that is off, a server that was down at night. The
+status script below says which. Only the nightly run counts, not the dump a
+deploy takes, and only the backup itself: a restore test or an off-server
+copy that keeps failing shows in the status script alone. Right after a
+recovery the notice can show until that night's run, because the restored
+database carries the time of the backup before it.
+
 Everything at a glance — the last backup, the last restore test, the
 off-server copy and the key — exiting non-zero when something needs
 attention:
