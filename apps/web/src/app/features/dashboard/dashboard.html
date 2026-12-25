@@ -32,6 +32,10 @@
     </div>
   </header>
 
+  @if (auth.can('manageUsers')) {
+    <pb-dashboard-backup />
+  }
+
   @if (failed()) {
     <pb-load-error [message]="'dashboard.loadFailed' | translate" (retry)="load()" />
   }

@@ -490,6 +490,13 @@ export interface PatientPurchase {
   at: string;
 }
 
+/** The server's nightly backup, as an administrator is told of it. */
+export interface BackupStatus {
+  /** ISO moment of the last good one; null until one is recorded. */
+  lastGoodAt: string | null;
+  late: boolean;
+}
+
 /** The front desk's work: each count is a list the dashboard links to. */
 export interface DashboardSummary {
   needsReview: number;

@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
+  BackupStatus,
   DashboardSummary,
   FollowUpDue,
   FollowUpFilter,
@@ -15,6 +16,7 @@ import {
   ContactOutcome,
   FollowUpContact,
 } from '../models/common.model';
+import { QUIET } from '../interceptors/error.interceptor';
 import { toParams } from './http-params.util';
 
 export interface RegistryQuery {
@@ -150,6 +152,13 @@ export class RegistryService {
   /** The dashboard's work counts — what needs attention, not how the practice looks. */
   dashboard(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(`${environment.apiUrl}/stats/dashboard`);
+  }
+
+  /** Whether the server's nightly backup has stopped; administrators only. */
+  backupStatus(): Observable<BackupStatus> {
+    return this.http.get<BackupStatus>(`${environment.apiUrl}/health/backup`, {
+      context: new HttpContext().set(QUIET, true),
+    });
   }
 
   /** Totals and breakdowns for the statistics page. */
