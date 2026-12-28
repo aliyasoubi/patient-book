@@ -15,6 +15,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { AuthSession, ChangePasswordDto, LoginDto } from './dto/auth.dto';
 import { Public } from '../../presentation/http/decorators/public.decorator';
+import { SignInLimit } from '../../presentation/http/sign-in-limit';
 import { CurrentUser } from '../../presentation/http/decorators/current-user.decorator';
 import type { RequestUser } from './strategies/jwt.strategy';
 import type { AppConfig } from '../../config/configuration';
@@ -30,9 +31,8 @@ export class AuthController {
   ) {}
 
   @Public()
-  // Password guessing is the realistic attack on a clinic's public URL. The
-  // same limit holds an authenticator code to five tries a minute.
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  // Holds an authenticator code to five tries a minute too.
+  @SignInLimit()
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ summary: 'Sign in' })

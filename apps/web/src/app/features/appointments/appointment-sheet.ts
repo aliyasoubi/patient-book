@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -15,21 +15,23 @@ import {
   labPurpose,
 } from './appointment-labels';
 import type { Appointment, AppointmentStatus } from './data/appointment.model';
+import { VisitWork } from './visit-work';
 
 export interface AppointmentSheetData {
   appointment: Appointment;
   canEdit: boolean;
 }
 
-/** What the sheet closes with: a status to set, or the booking to change. */
-export type AppointmentSheetAction = AppointmentStatus | 'edit';
+/** What the sheet closes with: a status to set, the booking to change, or the next one to make. */
+export type AppointmentSheetAction = AppointmentStatus | 'edit' | 'next';
 
 /**
  * One booking, opened from the schedule: when, who, what for — with the
  * way to their file and to the lab case or follow-up it holds — and the
- * front desk's buttons: came, did not come, call off, change. A visit
- * already marked offers only to put it back as booked. One booked without a
- * file has a button that makes it.
+ * front desk's buttons: came, did not come, call off, change. Once they came
+ * it is where the visit is finished: what was done, and the next one booked.
+ * A visit marked by mistake is put back as booked, until work is recorded on
+ * it. One booked without a file has a button that makes it.
  */
 @Component({
   selector: 'pb-appointment-sheet',
@@ -43,6 +45,7 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
     PbButton,
     PbIcon,
     PbStatusChip,
+    VisitWork,
   ],
   template: `
     <mat-dialog-content class="sheet">
@@ -119,6 +122,10 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
       @if (a.reason) {
         <p class="reason">{{ a.reason }}</p>
       }
+
+      @if (finishing || treatments().length) {
+        <pb-visit-work [appointment]="a" [canEdit]="finishing" [(treatments)]="treatments" />
+      }
     </mat-dialog-content>
 
     <mat-dialog-actions class="sheet__actions">
@@ -140,10 +147,23 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
             </pb-button>
           }
         } @else {
+          @if (!treatments().length) {
+            <pb-button
+              [variant]="finishing ? 'text' : 'stroked'"
+              tone="neutral"
+              type="button"
+              icon="undo"
+              (click)="ref.close('booked')"
+            >
+              {{ 'appointments.backToBooked' | translate }}
+            </pb-button>
+          }
           <span class="spacer"></span>
-          <pb-button variant="stroked" type="button" icon="undo" (click)="ref.close('booked')">
-            {{ 'appointments.backToBooked' | translate }}
-          </pb-button>
+          @if (finishing) {
+            <pb-button variant="stroked" type="button" icon="event" (click)="ref.close('next')">
+              {{ 'appointments.nextVisit' | translate }}
+            </pb-button>
+          }
         }
       } @else {
         <span class="spacer"></span>
@@ -318,6 +338,11 @@ export class AppointmentSheet {
     !this.a.followUp &&
     (this.a.status === 'booked' || this.a.status === 'arrived');
 
+  /** They came, and have a file to record the work in. */
+  protected readonly finishing =
+    this.data.canEdit && this.a.status === 'arrived' && !!this.a.patient;
+  protected readonly treatments = signal(this.a.treatments);
+
   protected readonly initial = (this.a.recordedName || '').trim().charAt(0);
   protected readonly tone = computed(() => APPOINTMENT_STATUS_TONES[this.a.status]);
   protected readonly statusLabel = computed(() => APPOINTMENT_STATUS_LABELS[this.a.status]);
@@ -363,12 +388,22 @@ export function openAppointmentSheet(
   dialog
     .open<AppointmentSheet, AppointmentSheetData, AppointmentSheetAction | undefined>(
       AppointmentSheet,
-      { data: { appointment, canEdit }, width: '460px', maxWidth: '94vw' },
+      {
+        data: { appointment, canEdit },
+        // Room for the tooth chart once there is work to record.
+        width: canEdit && appointment.status === 'arrived' ? '640px' : '460px',
+        maxWidth: '94vw',
+      },
     )
     .afterClosed()
     .subscribe((action) => {
       if (!action) return;
       if (action === 'edit') booking.book({ appointmentId: appointment.id }).subscribe();
+      else if (action === 'next') {
+        booking
+          .book({ patient: appointment.patient, dentistId: appointment.dentist?.id })
+          .subscribe();
+      }
       else booking.setStatus(appointment, action).subscribe();
     });
 }

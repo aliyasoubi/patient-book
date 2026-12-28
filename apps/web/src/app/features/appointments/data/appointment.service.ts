@@ -10,6 +10,7 @@ import type {
   AppointmentLinks,
   AppointmentRange,
   AppointmentStatus,
+  VisitTreatmentInput,
 } from './appointment.model';
 
 /**
@@ -57,6 +58,15 @@ export class AppointmentService {
 
   setStatus(id: string, status: AppointmentStatus, expectedVersion: number): Observable<Appointment> {
     return this.http.post<Appointment>(`${this.base}/${id}/status`, { status, expectedVersion });
+  }
+
+  /** Work done at a visit the patient came to; answers with the visit as it now is. */
+  addTreatment(id: string, body: VisitTreatmentInput): Observable<Appointment> {
+    return this.http.post<Appointment>(`${this.base}/${id}/treatments`, body);
+  }
+
+  removeTreatment(id: string, treatmentId: string): Observable<Appointment> {
+    return this.http.delete<Appointment>(`${this.base}/${id}/treatments/${treatmentId}`);
   }
 
   /** The undo of a booking just made: gone, as if never made. */

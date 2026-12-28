@@ -42,6 +42,7 @@ const visit: Appointment = {
   labCase: null,
   followUp: null,
   dentist: null,
+  treatments: [],
   version: 1,
 };
 

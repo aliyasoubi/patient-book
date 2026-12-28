@@ -42,6 +42,12 @@ const PERMISSIONS = {
   editInsuranceLetters: ['admin', 'dentist'],
   /** Issuing one when a patient asks: front-desk work. */
   printInsuranceLetters: ['admin', 'dentist', 'receptionist'],
+  /** Text messages to patients: seeing who is due, sending, leaving a number out. */
+  sendSms: ['admin', 'dentist', 'receptionist'],
+  /** Their wording: it goes out in the clinic's name. */
+  editSmsTexts: ['admin', 'dentist'],
+  /** The provider and its token, which spends the clinic's credit. */
+  manageSms: ['admin'],
   manageUsers: ['admin'],
   viewHistory: ['admin', 'dentist'],
 } as const satisfies Record<string, readonly UserRole[]>;

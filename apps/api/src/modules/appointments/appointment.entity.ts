@@ -5,12 +5,14 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
   VersionColumn,
 } from 'typeorm';
 
 import { Dentist } from './dentist.entity';
+import { VisitTreatment } from './visit-treatment.entity';
 import { AppointmentStatus } from '../../domain';
 import { LabCase } from '../labs/lab-case.entity';
 import { Patient } from '../patients/patient.entity';
@@ -102,6 +104,10 @@ export class Appointment {
   @ManyToOne(() => Dentist, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'dentistId' })
   dentist!: Dentist | null;
+
+  /** What was done, once the patient came; written only by its own routes. */
+  @OneToMany(() => VisitTreatment, (t) => t.appointment)
+  treatments!: VisitTreatment[];
 
   @Column({ type: 'uuid', nullable: true })
   createdById!: string | null;

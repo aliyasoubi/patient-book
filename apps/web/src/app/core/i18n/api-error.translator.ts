@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 
+import { formatJalaliLong } from '../../shared/pipes/jalali.pipe';
+import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { ApiErrorBody, ApiErrorCode, ApiErrorParams } from './api-error-code';
 
 /**
@@ -169,8 +171,29 @@ export class ApiErrorTranslator {
         return this.t('error.appointmentPastMidnight');
       case 'ERR_APPOINTMENT_LINK_UNAVAILABLE':
         return this.t('error.appointmentLinkUnavailable');
+      case 'ERR_APPOINTMENT_PATIENT_BUSY':
+        return this.t('error.appointmentPatientBusy', {
+          time: formatPersianNumber(String(params['time'])),
+        });
+      case 'ERR_APPOINTMENT_NOT_ARRIVED':
+        return this.t('error.appointmentNotArrived');
+      case 'ERR_APPOINTMENT_HAS_TREATMENTS':
+        return this.t('error.appointmentHasTreatments');
+      case 'ERR_PATIENT_HAS_APPOINTMENTS':
+        return this.t('error.patientHasAppointments', {
+          day: formatJalaliLong(String(params['day']), this.i18n),
+          time: formatPersianNumber(String(params['time'])),
+        });
       case 'ERR_DENTIST_NAME_TAKEN':
         return this.t('error.dentistNameTaken', params);
+      case 'ERR_SMS_NOT_CONFIGURED':
+        return this.t('error.smsNotConfigured');
+      case 'ERR_SMS_TOKEN_REQUIRED':
+        return this.t('error.smsTokenRequired');
+      case 'ERR_SMS_TOKEN_REFUSED':
+        return this.t('error.smsTokenRefused');
+      case 'ERR_SMS_TEXT_INVALID':
+        return this.t('error.smsTextInvalid');
       case 'ERR_NOT_FOUND':
         return this.t('error.notFound');
 

@@ -539,10 +539,16 @@ export class PatientDetail {
       .afterClosed()
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.service.archive(p.id).subscribe(() => {
-          if (!this.stillShowing(p.id)) return;
-          this.toast.success(this.i18n.instant('archive.done'));
-          void this.router.navigate(['/patients']);
+        this.service.archive(p.id).subscribe({
+          next: () => {
+            if (!this.stillShowing(p.id)) return;
+            this.toast.success(this.i18n.instant('archive.done'));
+            void this.router.navigate(['/patients']);
+          },
+          // Refused while they are booked; other failures are already said.
+          error: (error: unknown) => {
+            if (isHandledByCaller(error)) this.toast.error(this.errors.translate(error));
+          },
         });
       });
   }

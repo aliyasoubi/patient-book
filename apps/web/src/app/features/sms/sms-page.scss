@@ -1,0 +1,172 @@
+:host {
+  display: block;
+}
+
+.pb-form--alone {
+  display: block;
+}
+
+/* The message comes before the list where they share one column: what is
+   about to be sent is read first, and the send button stays at the foot. */
+@media (max-width: 1099.98px) {
+  .aside {
+    order: -1;
+  }
+}
+
+.list {
+  min-inline-size: 0;
+  padding: var(--pb-space-4);
+  border: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
+  border-radius: 20px;
+  background: var(--pb-surface);
+  box-shadow: var(--pb-shadow-sm);
+}
+
+.list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pb-space-2) var(--pb-space-3);
+  margin-block-end: var(--pb-space-3);
+}
+
+.list__label {
+  color: var(--pb-neutral-500);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.list__out {
+  margin-inline-start: auto;
+}
+
+.all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pb-space-3);
+  padding-block-end: var(--pb-space-2);
+  border-block-end: 1px solid var(--pb-neutral-200);
+}
+
+.all__heading {
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
+
+  &.is-loading {
+    opacity: 0.6;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--pb-space-2) var(--pb-space-3);
+  padding-block: var(--pb-space-2);
+
+  & + & {
+    border-block-start: 1px solid var(--pb-neutral-100);
+  }
+}
+
+.row--skel {
+  block-size: 60px;
+  padding-inline: var(--pb-space-2);
+}
+
+.row__who {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Lined up with the names that have a box before them. */
+.row__who--plain {
+  padding: var(--pb-space-2);
+}
+
+.row__file {
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--mat-sys-primary);
+    text-decoration: underline;
+  }
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.who__name {
+  color: var(--pb-graphite);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.who__detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--pb-space-3);
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.who__body {
+  margin-block-start: var(--pb-space-1);
+  font-size: 0.875rem;
+  line-height: 1.9;
+  white-space: pre-line;
+}
+
+.aside__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aside__title {
+  margin: 0;
+  color: var(--pb-graphite);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+/* The message as it lands on the patient's phone. */
+.aside__text {
+  margin: 0;
+  padding: var(--pb-space-3) var(--pb-space-4);
+  border-radius: 18px;
+  border-end-start-radius: 6px;
+  background: var(--pb-neutral-100);
+  color: var(--pb-graphite);
+  font-size: 0.875rem;
+  line-height: 2;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.aside__note {
+  margin: 0;
+  color: var(--pb-neutral-500);
+  font-size: 0.8125rem;
+}
+
+.send {
+  flex: 1;
+}

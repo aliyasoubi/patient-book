@@ -50,6 +50,12 @@ interface AppointmentBody {
   labCase: { id: string; labName: string } | null;
   followUp: { id: string; kind: string } | null;
   dentist: { id: string; name: string } | null;
+  treatments: Array<{
+    id: string;
+    name: string;
+    teethFdi: number[];
+    dentist: { id: string; name: string } | null;
+  }>;
 }
 interface SetupBody {
   units: number;
@@ -79,11 +85,13 @@ describeIfWritable('appointment flows (e2e)', () => {
   let db: DataSource;
   let staffToken: string;
   let viewerToken: string;
+  let dentistToken: string;
   let labId: string;
   let patientId: string;
 
   const staffUsername = `e2e-appt-reception-${runId}`;
   const viewerUsername = `e2e-appt-viewer-${runId}`;
+  const dentistUsername = `e2e-appt-dentist-${runId}`;
   // Fixture credentials for this run only; never a real account's.
   const password = `E2e!${runId}Pass`;
   const userIds: string[] = [];
@@ -97,6 +105,9 @@ describeIfWritable('appointment flows (e2e)', () => {
     req.set('Authorization', `Bearer ${staffToken}`);
   const asViewer = (req: request.Test) =>
     req.set('Authorization', `Bearer ${viewerToken}`);
+
+  const asDentist = (req: request.Test) =>
+    req.set('Authorization', `Bearer ${dentistToken}`);
 
   async function login(username: string): Promise<string> {
     const res = await http()
@@ -175,6 +186,7 @@ describeIfWritable('appointment flows (e2e)', () => {
     for (const [username, role] of [
       [staffUsername, UserRole.Receptionist],
       [viewerUsername, UserRole.Viewer],
+      [dentistUsername, UserRole.Dentist],
     ] as const) {
       const saved = await users.save(
         users.create({
@@ -190,6 +202,7 @@ describeIfWritable('appointment flows (e2e)', () => {
     }
     staffToken = await login(staffUsername);
     viewerToken = await login(viewerUsername);
+    dentistToken = await login(dentistUsername);
 
     const lab = await asStaff(http().post('/api/labs'))
       .send({ name: `لابراتوار نوبت ${runId}` })
@@ -210,6 +223,11 @@ describeIfWritable('appointment flows (e2e)', () => {
   });
 
   afterAll(async () => {
+    await db.query(
+      `DELETE FROM visit_treatments WHERE "appointmentId" IN
+         (SELECT id FROM appointments WHERE "patientId" = ANY($1))`,
+      [patientIds],
+    );
     await db.query(
       `DELETE FROM appointments WHERE "createdById" = ANY($1) OR "patientId" = ANY($2)`,
       [userIds, patientIds],
@@ -392,6 +410,83 @@ describeIfWritable('appointment flows (e2e)', () => {
     await asViewer(http().post('/api/appointments'))
       .send({ recordedName: 'x', day: inDays(1), time: '10:00', minutes: 30 })
       .expect(403);
+  });
+
+  it('refuses one patient two visits at once, and takes one straight after the other', async () => {
+    const day = inDays(33);
+    const first = await book({ patientId, day, time: '10:00', minutes: 60 });
+
+    const clash = await book(
+      { patientId, day, time: '10:30', minutes: 60 },
+      409,
+    );
+    expect(clash).toMatchObject({
+      code: ErrorCode.AppointmentPatientBusy,
+      params: { time: '10:00' },
+    });
+    // Someone else at the same hour is the clinic's to decide.
+    await book({
+      recordedName: 'هم‌زمان',
+      day,
+      time: '10:30',
+      minutes: 60,
+    });
+
+    const next = await book({ patientId, day, time: '11:00', minutes: 30 });
+    // Longer in its own hour is no clash with itself; into the next one it is.
+    const patch = (body: Record<string, unknown>) =>
+      asStaff(http().patch(`/api/appointments/${first.id}`)).send({
+        ...body,
+        expectedVersion: first.version,
+      });
+    await patch({ minutes: 90 }).expect(409);
+
+    // Called off, its hour is free; put back, it is refused once taken.
+    const off = await setStatus(first, 'cancelled');
+    await book({ patientId, day, time: '10:00', minutes: 30 });
+    await asStaff(http().post(`/api/appointments/${first.id}/status`))
+      .send({ status: 'booked', expectedVersion: off.version })
+      .expect(409);
+    expect(next.status).toBe('booked');
+  });
+
+  it('refuses two desks booking one patient at the same moment', async () => {
+    const body = { patientId, day: inDays(34), time: '10:00', minutes: 60 };
+    const answers = await Promise.all([
+      asStaff(http().post('/api/appointments')).send(body),
+      asStaff(http().post('/api/appointments')).send(body),
+    ]);
+    expect(answers.map((r) => r.status).sort()).toEqual([201, 409]);
+  });
+
+  it('does not archive a patient who is still booked', async () => {
+    const file = await asStaff(http().post('/api/patients'))
+      .send({
+        fileNo: `7${Date.now().toString().slice(-9)}`,
+        firstName: 'آرش',
+        lastName: 'آزمون',
+      })
+      .expect(201);
+    const { id } = file.body as { id: string };
+    patientIds.push(id);
+    const day = inDays(5);
+    const visit = await book({
+      patientId: id,
+      day,
+      time: '09:00',
+      minutes: 30,
+    });
+
+    const refused = await asDentist(
+      http().delete(`/api/patients/${id}`),
+    ).expect(409);
+    expect(refused.body).toMatchObject({
+      code: ErrorCode.PatientHasAppointments,
+      params: { day, time: '09:00' },
+    });
+
+    await setStatus(visit, 'cancelled');
+    await asDentist(http().delete(`/api/patients/${id}`)).expect(204);
   });
 
   it('takes the name from the file, and refuses a change made from an old copy', async () => {
@@ -718,6 +813,70 @@ describeIfWritable('appointment flows (e2e)', () => {
 
     const cleared = await change({ dentistId: null }, kept.version);
     expect(cleared.dentist).toBeNull();
+  });
+
+  it('records what was done at a visit the patient came to, and only then', async () => {
+    const [type] = await db.query<Array<{ id: string; nameFa: string }>>(
+      `INSERT INTO treatment_types (code, "nameFa", "nameEn")
+       VALUES ('composite', 'کامپوزیت', 'Composite')
+       ON CONFLICT (code) DO UPDATE SET code = EXCLUDED.code
+       RETURNING id, "nameFa"`,
+    );
+    const visit = await book({
+      patientId,
+      day: inDays(35),
+      time: '10:00',
+      minutes: 30,
+    });
+    const add = (id: string, body: Record<string, unknown>) =>
+      asStaff(http().post(`/api/appointments/${id}/treatments`)).send(body);
+    const work = { treatmentTypeId: type.id, teethFdi: [21, 11] };
+
+    const early = await add(visit.id, work).expect(409);
+    expect((early.body as { code: string }).code).toBe(
+      ErrorCode.AppointmentNotArrived,
+    );
+
+    const arrived = await setStatus(visit, 'arrived');
+    await add(visit.id, { ...work, teethFdi: [99] }).expect(400);
+    await asViewer(http().post(`/api/appointments/${visit.id}/treatments`))
+      .send(work)
+      .expect(403);
+    const recorded = (await add(visit.id, work).expect(201))
+      .body as AppointmentBody;
+    expect(recorded.treatments).toMatchObject([
+      { name: type.nameFa, teethFdi: [11, 21], dentist: null },
+    ]);
+    // The booking itself did not change: a sheet already open still works.
+    expect(recorded.version).toBe(arrived.version);
+
+    // It is on the patient's page, on its day.
+    const visits = (
+      await asStaff(http().get(`/api/appointments/patients/${patientId}`))
+    ).body as AppointmentBody[];
+    expect(visits.find((a) => a.id === visit.id)?.treatments).toHaveLength(1);
+
+    // Not unmarked, nor deleted, from under the work done at it.
+    const kept = await asStaff(
+      http().post(`/api/appointments/${visit.id}/status`),
+    )
+      .send({ status: 'booked', expectedVersion: arrived.version })
+      .expect(409);
+    expect((kept.body as { code: string }).code).toBe(
+      ErrorCode.AppointmentHasTreatments,
+    );
+    await asStaff(http().delete(`/api/appointments/${visit.id}`))
+      .query({ expectedVersion: arrived.version })
+      .expect(409);
+
+    const [{ id: workId }] = recorded.treatments;
+    const path = `/api/appointments/${visit.id}/treatments/${workId}`;
+    const cleared = (await asStaff(http().delete(path)).expect(200))
+      .body as AppointmentBody;
+    expect(cleared.treatments).toEqual([]);
+    // Taken back at another desk already: still what was asked for.
+    await asStaff(http().delete(path)).expect(200);
+    await setStatus(arrived, 'booked');
   });
 
   it('counts today’s bookings on the dashboard', async () => {

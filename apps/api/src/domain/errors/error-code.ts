@@ -46,6 +46,12 @@ export enum ErrorCode {
    * client keeps the user's draft, reloads, and lets them decide.
    */
   PatientModified = 'ERR_PATIENT_MODIFIED',
+  /**
+   * The file cannot be archived while its patient is booked: the visit would
+   * stay on the schedule with nobody's file behind it. `params.day` and
+   * `params.time` are the next one, for staff to cancel or move first.
+   */
+  PatientHasAppointments = 'ERR_PATIENT_HAS_APPOINTMENTS',
 
   // -- Registries -------------------------------------------------------
   RegistryCaseNotFound = 'ERR_REGISTRY_CASE_NOT_FOUND',
@@ -165,8 +171,23 @@ export enum ErrorCode {
    * already has an appointment: there is nothing for this booking to hold.
    */
   AppointmentLinkUnavailable = 'ERR_APPOINTMENT_LINK_UNAVAILABLE',
+  /** The patient has another visit at that hour, from `params.time`. */
+  AppointmentPatientBusy = 'ERR_APPOINTMENT_PATIENT_BUSY',
+  /** Work is recorded only on a visit the patient came to, and that has their file. */
+  AppointmentNotArrived = 'ERR_APPOINTMENT_NOT_ARRIVED',
+  /** The visit has work recorded on it, to be taken back before it is unmarked. */
+  AppointmentHasTreatments = 'ERR_APPOINTMENT_HAS_TREATMENTS',
   /** Another dentist is already listed under this name. `params.name`. */
   DentistNameTaken = 'ERR_DENTIST_NAME_TAKEN',
+
+  // -- Text messages ----------------------------------------------------
+  /** No provider is connected yet, or its token no longer opens. */
+  SmsNotConfigured = 'ERR_SMS_NOT_CONFIGURED',
+  SmsTokenRequired = 'ERR_SMS_TOKEN_REQUIRED',
+  /** The provider does not accept the token. */
+  SmsTokenRefused = 'ERR_SMS_TOKEN_REFUSED',
+  /** The text has a `{…}` that nothing fills in, or an invitation names a visit's day or hour. */
+  SmsTextInvalid = 'ERR_SMS_TEXT_INVALID',
 
   // -- Value objects ----------------------------------------------------
   NationalIdLength = 'ERR_NATIONAL_ID_LENGTH',

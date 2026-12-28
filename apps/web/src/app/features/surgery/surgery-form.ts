@@ -19,6 +19,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } fr
 
 import { RegistryService } from '../../core/services/registry.service';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../core/guards/unsaved-changes.guard';
+import { MedicalNote } from '../../shared/components/medical-note';
 import {
   ABUTMENT_TYPES,
   FOLLOW_UP_MONTHS,
@@ -107,6 +108,7 @@ export function changedSurgeryFields(before: SurgeryQueueItem, after: SurgeryQue
   selector: 'pb-surgery-form',
   standalone: true,
   imports: [
+    MedicalNote,
     NgTemplateOutlet,
     PbFormSkeleton,
     ReactiveFormsModule,

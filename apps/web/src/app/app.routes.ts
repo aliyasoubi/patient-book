@@ -175,6 +175,12 @@ export const routes: Routes = [
         title: translatedTitle('route.insuranceLetterIssued'),
       },
       {
+        path: 'sms',
+        canActivate: [permissionGuard('sendSms')],
+        loadComponent: () => import('./features/sms/sms-page').then((m) => m.SmsPage),
+        title: translatedTitle('route.sms'),
+      },
+      {
         path: 'stats',
         loadComponent: () => import('./features/stats/stats').then((m) => m.Stats),
         title: translatedTitle('route.stats'),

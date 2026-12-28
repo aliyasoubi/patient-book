@@ -1,0 +1,222 @@
+<pb-page width="wide">
+  <pb-page-header [title]="'sms.title' | translate">
+    @if (canManage() && setup()) {
+      <pb-button variant="stroked" icon="settings" (click)="openSettings()" [collapseBelow]="560">
+        {{ 'sms.settings' | translate }}
+      </pb-button>
+    }
+  </pb-page-header>
+
+  @if (setup(); as s) {
+    @if (!s.configured) {
+      <pb-banner
+        tone="warning"
+        icon="info-circle"
+        role="note"
+        animate.enter="pb-enter"
+        animate.leave="pb-leave"
+      >
+        {{ (canManage() ? 'sms.notConfigured' : 'sms.notConfiguredStaff') | translate }}
+        @if (canManage()) {
+          <pb-button pbBannerAction (click)="openSettings()">
+            {{ 'sms.connect' | translate }}
+          </pb-button>
+        }
+      </pb-banner>
+    }
+  }
+
+  <div class="bar">
+    <pb-segmented-button
+      [options]="tabs"
+      [value]="tab()"
+      (valueChange)="show($event)"
+      [ariaLabel]="'sms.title' | translate"
+    />
+  </div>
+
+  @if (problem(); as message) {
+    <pb-banner tone="error" icon="alert-circle" role="alert" animate.enter="pb-enter">
+      {{ message }}
+    </pb-banner>
+  }
+
+  @if (failed()) {
+    <pb-load-error [message]="'sms.loadFailed' | translate" (retry)="start()" />
+  } @else {
+    <div class="pb-form" [class.pb-form--alone]="tab() === 'sent'">
+      <section class="list" [attr.aria-busy]="loading()">
+        @if (tab() !== 'sent') {
+          <header class="list__head">
+            @if (tab() === 'reminder') {
+              <pb-segmented-button
+                [options]="days"
+                [value]="inDays()"
+                (valueChange)="showDay($event)"
+                [ariaLabel]="'sms.dayAria' | translate"
+              />
+            } @else {
+              <span class="list__label">{{ 'sms.spanLabel' | translate }}</span>
+              <pb-segmented-button
+                [options]="spans"
+                [value]="months()"
+                (valueChange)="showSpan($event)"
+                [ariaLabel]="'sms.spanAria' | translate"
+              />
+              <pb-button
+                class="list__out"
+                variant="text"
+                icon="block"
+                (click)="showOptOuts()"
+                [collapseBelow]="700"
+              >
+                {{ 'sms.optOuts' | translate }}
+              </pb-button>
+            }
+          </header>
+        }
+
+        @if (rows(); as list) {
+          @if (list.length) {
+            @if (openRows().length > 1) {
+              <div class="all">
+                <pb-checkbox-field [checked]="allPicked()" (checkedChange)="tickAll($event)">
+                  {{ 'sms.all' | translate }}
+                </pb-checkbox-field>
+                <span class="all__heading">{{ heading() }}</span>
+              </div>
+            }
+            <ul class="rows" [class.is-loading]="loading()">
+              @for (row of list; track row.id) {
+                <li class="row" [class.row--open]="row.open" animate.leave="pb-leave">
+                  @if (row.open) {
+                    <pb-checkbox-field
+                      class="row__who"
+                      [checked]="isTicked(row.id)"
+                      (checkedChange)="tick(row.id, $event)"
+                    >
+                      <ng-container [ngTemplateOutlet]="who" [ngTemplateOutletContext]="{ row }" />
+                    </pb-checkbox-field>
+                  } @else {
+                    <div class="row__who row__who--plain">
+                      <ng-container [ngTemplateOutlet]="who" [ngTemplateOutletContext]="{ row }" />
+                    </div>
+                  }
+                  @if (row.mark; as mark) {
+                    <pb-status-chip [tone]="mark.tone">{{ mark.label }}</pb-status-chip>
+                  }
+                  @if (row.fileNo && row.patientId) {
+                    <a class="row__file" [routerLink]="['/patients', row.patientId]" dir="ltr">{{
+                      row.fileNo
+                    }}</a>
+                  }
+                  @if (tab() === 'recall') {
+                    <pb-icon-button
+                      icon="block"
+                      size="compact"
+                      (click)="optOut(row)"
+                      [ariaLabel]="'sms.optOutOne' | translate: { name: row.name }"
+                      [tooltip]="'sms.optOut' | translate"
+                    />
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <pb-empty-state
+              icon="inbox"
+              [title]="
+                (tab() === 'reminder'
+                  ? 'sms.emptyReminder'
+                  : tab() === 'recall'
+                    ? 'sms.emptyRecall'
+                    : 'sms.emptySent'
+                ) | translate
+              "
+            />
+          }
+        } @else {
+          <div class="pb-skeleton rows" aria-hidden="true">
+            @for (i of [0, 1, 2, 3, 4]; track i) {
+              <div class="row row--skel" [style.--skel-i]="i">
+                <span class="pb-skel" style="--w: 22px; --h: 22px"></span>
+                <span class="pb-skel" style="--w: 38%"></span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      @if (tab() !== 'sent') {
+        <aside class="pb-form__aside aside">
+          <div class="pb-aside-card">
+            <header class="aside__head">
+              <h2 class="aside__title">{{ 'sms.message' | translate }}</h2>
+              @if (canWord() && template()) {
+                <pb-icon-button
+                  icon="edit"
+                  size="compact"
+                  (click)="editText()"
+                  [ariaLabel]="'sms.editText' | translate"
+                  [tooltip]="'sms.editText' | translate"
+                />
+              }
+            </header>
+            @if (tab() === 'recall') {
+              <pb-filter-chips
+                [options]="recallTexts()"
+                [selected]="template() ? [template()!.id] : []"
+                (selectedChange)="useText($event[0])"
+                [ariaLabel]="'sms.message' | translate"
+              />
+            }
+            <!-- With no one to send to, the wording itself, its fields still open. -->
+            <p class="aside__text" dir="auto">{{ preview()?.body ?? template()?.body }}</p>
+            @if (preview() && parts() > 1) {
+              <p class="aside__note">{{ 'sms.parts' | translate: { n: (parts() | faNum) } }}</p>
+            }
+            <div class="pb-aside-card__actions">
+              <ng-container [ngTemplateOutlet]="action" />
+            </div>
+          </div>
+        </aside>
+        <div class="pb-form__bar">
+          <ng-container [ngTemplateOutlet]="action" />
+        </div>
+      }
+    </div>
+  }
+</pb-page>
+
+<ng-template #who let-row="row">
+  <span class="who">
+    <strong class="who__name">{{ row.name }}</strong>
+    <span class="who__detail">
+      {{ row.detail }}
+      @if (row.mobile) {
+        <bdi dir="ltr">{{ row.mobile | phone }}</bdi>
+      }
+    </span>
+    @if (tab() === 'sent') {
+      <span class="who__body" dir="auto">{{ row.body }}</span>
+    }
+  </span>
+</ng-template>
+
+<ng-template #action>
+  <pb-button
+    class="send"
+    icon="send"
+    [fullWidth]="true"
+    [disabled]="!setup()?.configured || !picked().length"
+    [loading]="sending()"
+    [loadingText]="'sms.sending' | translate"
+    (click)="send()"
+  >
+    {{
+      picked().length
+        ? ('sms.send' | translate: { n: (picked().length | faNum) })
+        : ('sms.sendNone' | translate)
+    }}
+  </pb-button>
+</ng-template>

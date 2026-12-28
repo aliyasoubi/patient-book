@@ -29,6 +29,7 @@ const visit = (name: string, time: string, end: string): Appointment => ({
   labCase: null,
   followUp: null,
   dentist: null,
+  treatments: [],
   version: 1,
 });
 const mina = visit('mina', '12:00', '12:30');

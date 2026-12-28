@@ -2,6 +2,7 @@ import { EntityManager, In, Not } from 'typeorm';
 
 import { Appointment } from './appointment.entity';
 import { formatClock, clockMinutes } from './appointment-time';
+import { assertPatientFree } from './patient-free';
 import { LabCase } from '../labs/lab-case.entity';
 import { labStage } from '../labs/lab-stage';
 import { LabTrip } from '../labs/lab-trip.entity';
@@ -326,6 +327,7 @@ export async function moveHeldAppointment(
   });
   if (!held || iso(held.day) === iso(day)) return null;
   held.day = day;
+  await assertPatientFree(manager, held);
   await repo.save(held);
   return held.id;
 }

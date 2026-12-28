@@ -2,6 +2,7 @@ add
 archive
 arrow_forward
 assignment_return
+block
 box
 cake
 calendar_month
@@ -115,6 +116,7 @@ print
 radio
 receipt_long
 refresh
+reminder
 remove
 remove_shopping_cart
 reorder
@@ -134,6 +136,7 @@ shield
 shopping_bag
 shopping_cart
 skeleton
+sms
 sort
 speed
 star_shine
@@ -154,6 +157,7 @@ target
 title
 toast
 today
+token
 trip
 unarchive
 undo

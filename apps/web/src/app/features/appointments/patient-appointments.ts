@@ -10,6 +10,7 @@ import { LoadError } from '../../shared/components/load-error';
 import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { PbButton, PbIcon, PbStatusChip, PbSurface } from '../../shared/ui';
 import type { StatusTone } from '../../shared/ui';
+import { teethSummary } from '../../shared/ui/tooth-picker/teeth';
 import { AppointmentBooking } from './appointment-booking';
 import {
   APPOINTMENT_STATUS_LABELS,
@@ -29,6 +30,8 @@ interface Row {
   when: string;
   range: string;
   what: string;
+  /** What was done, each with its teeth. */
+  done: string[];
   tone: StatusTone;
   /** The status's i18n key. */
   label: string;
@@ -98,6 +101,12 @@ interface Row {
           <span class="row__body">
             <strong>{{ r.when }}</strong>
             <small>{{ r.range }}@if (r.what) { · {{ r.what }} }</small>
+            @for (line of r.done; track $index) {
+              <span class="row__done">
+                <pb-icon name="check" [size]="14" [stroke]="2.4" />
+                {{ line }}
+              </span>
+            }
           </span>
           <pb-status-chip [tone]="r.tone">{{ r.label | translate }}</pb-status-chip>
         </button>
@@ -179,6 +188,21 @@ interface Row {
         font-feature-settings: var(--pb-font-numeric);
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+    }
+
+    .row__done {
+      display: flex;
+      align-items: center;
+      gap: var(--pb-space-1);
+      margin-block-start: var(--pb-space-1);
+      color: var(--pb-graphite);
+      font-size: 0.8125rem;
+      font-weight: 600;
+
+      pb-icon {
+        flex: 0 0 auto;
+        color: var(--pb-brand-strong);
       }
     }
   `,
@@ -285,6 +309,9 @@ export class PatientAppointments {
         to: formatPersianNumber(a.end),
       }),
       what: [purpose?.label ?? a.reason, a.dentist?.name].filter(Boolean).join(' · '),
+      done: a.treatments.map((t) =>
+        [t.name, teethSummary(t.teethFdi, this.i18n)].filter(Boolean).join(' · '),
+      ),
       tone: APPOINTMENT_STATUS_TONES[a.status],
       label: APPOINTMENT_STATUS_LABELS[a.status],
     };

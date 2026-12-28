@@ -53,6 +53,14 @@ export const SHELL_NAV: readonly NavItem[] = [
   },
   { path: '/ortho', label: 'nav.ortho', icon: 'tooth-braces', group: 'files', primary: false },
   {
+    path: '/sms',
+    label: 'nav.sms',
+    icon: 'message',
+    group: 'practice',
+    primary: false,
+    roles: ['admin', 'dentist', 'receptionist'],
+  },
+  {
     path: '/inventory',
     label: 'nav.inventory',
     icon: 'packages',

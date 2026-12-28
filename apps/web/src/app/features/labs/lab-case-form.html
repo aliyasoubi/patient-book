@@ -94,6 +94,7 @@
             [label]="'labs.lab' | translate"
           />
         </div>
+        <pb-medical-note class="medical" [patientId]="linkedPatient()?.id ?? null" />
       </section>
 
       <!-- ── 2. What is made, on which teeth ──────────────────────── -->

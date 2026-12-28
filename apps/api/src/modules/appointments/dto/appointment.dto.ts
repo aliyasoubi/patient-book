@@ -1,7 +1,11 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -17,6 +21,7 @@ import {
 
 import {
   AppointmentStatus,
+  LAB_TOOTH_NUMBERS,
   MobileNumber,
   normalizeForDisplay,
   toLatinDigits,
@@ -159,4 +164,25 @@ export class RemoveAppointmentDto {
   @IsInt()
   @Min(1)
   expectedVersion!: number;
+}
+
+/** Work done at a visit the patient came to. */
+export class AddVisitTreatmentDto {
+  @ApiProperty()
+  @IsUUID()
+  treatmentTypeId!: string;
+
+  /** The teeth, as FDI numbers; none for work on the whole mouth. */
+  @ApiPropertyOptional({ type: [Number], example: [11, 21] })
+  @IsArray()
+  @ArrayMaxSize(LAB_TOOTH_NUMBERS.length)
+  @ArrayUnique()
+  @IsIn(LAB_TOOTH_NUMBERS, { each: true })
+  @IsOptional()
+  teethFdi?: number[];
+
+  @ApiPropertyOptional()
+  @IsUUID()
+  @IsOptional()
+  dentistId?: string | null;
 }

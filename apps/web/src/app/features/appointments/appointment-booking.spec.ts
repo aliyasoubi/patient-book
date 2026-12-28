@@ -25,6 +25,7 @@ const visit = (over: Partial<Appointment> = {}): Appointment => ({
   labCase: null,
   followUp: null,
   dentist: null,
+  treatments: [],
   version: 1,
   ...over,
 });

@@ -34,7 +34,25 @@ export interface Appointment {
   followUp: { id: string; kind: SurgeryKind; implantRegistryNo: string | null } | null;
   /** Who the visit is with, when staff said. */
   dentist: { id: string; name: string } | null;
+  /** What was done, once the patient came, in the order it was recorded. */
+  treatments: VisitTreatment[];
   version: number;
+}
+
+/** One piece of work done at a visit; its patient and day are the visit's. */
+export interface VisitTreatment {
+  id: string;
+  treatmentTypeId: string;
+  name: string;
+  /** FDI numbers, sorted; empty for work on the whole mouth. */
+  teethFdi: number[];
+  dentist: { id: string; name: string } | null;
+}
+
+export interface VisitTreatmentInput {
+  treatmentTypeId: string;
+  teethFdi: number[];
+  dentistId: string | null;
 }
 
 /** A dentist visits are booked with; switched off, only their old visits name them. */

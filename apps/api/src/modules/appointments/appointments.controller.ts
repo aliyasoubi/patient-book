@@ -14,6 +14,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { AppointmentsService } from './appointments.service';
 import {
+  AddVisitTreatmentDto,
   AppointmentStatusDto,
   CreateAppointmentDto,
   QueryAppointmentsDto,
@@ -87,6 +88,28 @@ export class AppointmentsController {
     @CurrentUser('id') userId: string,
   ) {
     return this.appointments.setStatus(id, dto, userId);
+  }
+
+  @Post(':id/treatments')
+  @Roles(...STAFF)
+  @ApiOperation({ summary: 'Record work done at a visit; returns the visit' })
+  addTreatment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddVisitTreatmentDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.appointments.addTreatment(id, dto, userId);
+  }
+
+  @Delete(':id/treatments/:treatmentId')
+  @Roles(...STAFF)
+  @ApiOperation({ summary: 'Take back recorded work; returns the visit' })
+  removeTreatment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('treatmentId', ParseUUIDPipe) treatmentId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.appointments.removeTreatment(id, treatmentId, userId);
   }
 
   @Delete(':id')

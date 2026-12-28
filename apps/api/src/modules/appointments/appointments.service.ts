@@ -11,9 +11,12 @@ import {
   releaseFollowUp,
   releaseLabCase,
 } from './appointment-links';
+import { assertPatientFree } from './patient-free';
 import { clockMinutes, endsByMidnight, formatClock } from './appointment-time';
 import { Dentist } from './dentist.entity';
+import { VisitTreatment } from './visit-treatment.entity';
 import {
+  AddVisitTreatmentDto,
   AppointmentStatusDto,
   CreateAppointmentDto,
   MAX_RANGE_DAYS,
@@ -21,6 +24,7 @@ import {
   UpdateAppointmentDto,
 } from './dto/appointment.dto';
 import { Patient } from '../patients/patient.entity';
+import { TreatmentType } from '../treatments/treatment-type.entity';
 import { AuditService } from '../../application/services/audit.service';
 import { AppException } from '../../application/errors/app.exception';
 import {
@@ -257,6 +261,7 @@ export class AppointmentsService {
       const held = await this.hold(manager, a);
       await this.assignWho(manager, a, dto, held?.owner);
       await this.assignDentist(manager, a, dto.dentistId);
+      await assertPatientFree(manager, a);
       const saved = await repo.save(a);
       await this.audit.recordRequired(
         {
@@ -319,6 +324,17 @@ export class AppointmentsService {
       if (held?.changes) linkChanges.push(held.changes);
       await this.assignWho(manager, a, dto, held?.owner);
       await this.assignDentist(manager, a, dto.dentistId);
+      // Only a change of hour or person: a new note on a visit from before
+      // this rule is not the time to refuse it.
+      const after = this.content(a);
+      if (
+        stands(a.status) &&
+        (['patientId', 'day', 'time', 'minutes'] as const).some(
+          (key) => before[key] !== after[key],
+        )
+      ) {
+        await assertPatientFree(manager, a);
+      }
       // Drop the loaded relations: save() would take their ids over the new ones.
       const saved = await manager
         .getRepository(Appointment)
@@ -355,10 +371,14 @@ export class AppointmentsService {
       const from = a.status;
       if (from === status) return this.findOne(id, manager);
       let linkChanges: Record<string, unknown> | null = null;
+      if (from === AppointmentStatus.Arrived) {
+        await this.assertNothingDone(manager, id);
+      }
       if (stands(from) && !stands(status)) {
         linkChanges = await this.release(manager, a);
       } else if (!stands(from) && stands(status)) {
         linkChanges = (await this.hold(manager, a))?.changes ?? null;
+        await assertPatientFree(manager, a);
       }
       a.status = status;
       const saved = await manager
@@ -391,6 +411,7 @@ export class AppointmentsService {
   ): Promise<void> {
     await this.appointments.manager.transaction(async (manager) => {
       const a = await this.lock(manager, id, expectedVersion);
+      await this.assertNothingDone(manager, id);
       const linkChanges = stands(a.status)
         ? await this.release(manager, a)
         : null;
@@ -409,6 +430,110 @@ export class AppointmentsService {
     });
   }
 
+  /**
+   * Work done at a visit. Only one the patient came to, and only with a
+   * file: a first visit is given its file before anything is recorded on it.
+   */
+  async addTreatment(
+    id: string,
+    dto: AddVisitTreatmentDto,
+    userId: string | null,
+  ) {
+    return this.appointments.manager.transaction(async (manager) => {
+      const a = await this.lock(manager, id);
+      if (a.status !== AppointmentStatus.Arrived || !a.patientId) {
+        throw AppException.conflict(ErrorCode.AppointmentNotArrived);
+      }
+      const type = await manager.getRepository(TreatmentType).findOne({
+        where: { id: dto.treatmentTypeId, isActive: true },
+      });
+      if (!type) {
+        throw AppException.notFound(ErrorCode.NotFound, {
+          entity: 'treatment_type',
+        });
+      }
+      // The visit's own dentist is theirs to name even once switched off.
+      if (dto.dentistId && dto.dentistId !== a.dentistId) {
+        await this.assertDentistActive(manager, dto.dentistId);
+      }
+      const repo = manager.getRepository(VisitTreatment);
+      const saved = await repo.save(
+        repo.create({
+          appointmentId: id,
+          treatmentTypeId: type.id,
+          teethFdi: [...(dto.teethFdi ?? [])].sort((x, y) => x - y),
+          dentistId: dto.dentistId ?? null,
+          createdById: userId,
+        }),
+      );
+      await this.audit.recordRequired(
+        {
+          userId,
+          action: 'update',
+          entity: 'appointment',
+          entityId: id,
+          changes: { treatmentAdded: this.treatmentContent(saved, type.code) },
+        },
+        manager,
+      );
+      return this.findOne(id, manager);
+    });
+  }
+
+  /** Recorded by mistake. The audit entry keeps what it said. */
+  async removeTreatment(
+    id: string,
+    treatmentId: string,
+    userId: string | null,
+  ) {
+    return this.appointments.manager.transaction(async (manager) => {
+      await this.lock(manager, id);
+      const repo = manager.getRepository(VisitTreatment);
+      const t = await repo.findOne({
+        where: { id: treatmentId, appointmentId: id },
+        relations: { treatmentType: true },
+      });
+      // Already taken back from another desk: what was asked for is so.
+      if (t) {
+        await repo.delete(t.id);
+        await this.audit.recordRequired(
+          {
+            userId,
+            action: 'update',
+            entity: 'appointment',
+            entityId: id,
+            changes: {
+              treatmentRemoved: this.treatmentContent(t, t.treatmentType.code),
+            },
+          },
+          manager,
+        );
+      }
+      return this.findOne(id, manager);
+    });
+  }
+
+  private treatmentContent(
+    t: VisitTreatment,
+    code: string,
+  ): Record<string, unknown> {
+    return { code, teethFdi: t.teethFdi, dentistId: t.dentistId };
+  }
+
+  /** A visit with work recorded on it was kept: it is not unmarked or deleted until that is taken back. */
+  private async assertNothingDone(
+    manager: EntityManager,
+    appointmentId: string,
+  ): Promise<void> {
+    if (
+      await manager
+        .getRepository(VisitTreatment)
+        .exists({ where: { appointmentId } })
+    ) {
+      throw AppException.conflict(ErrorCode.AppointmentHasTreatments);
+    }
+  }
+
   private query(manager: EntityManager = this.appointments.manager) {
     return manager
       .getRepository(Appointment)
@@ -417,19 +542,23 @@ export class AppointmentsService {
       .leftJoinAndSelect('a.labCase', 'lc')
       .leftJoinAndSelect('lc.lab', 'l')
       .leftJoinAndSelect('a.surgery', 's')
-      .leftJoinAndSelect('a.dentist', 'd');
+      .leftJoinAndSelect('a.dentist', 'd')
+      .leftJoinAndSelect('a.treatments', 'vt')
+      .leftJoinAndSelect('vt.treatmentType', 'tt')
+      .leftJoinAndSelect('vt.dentist', 'vd');
   }
 
   private async lock(
     manager: EntityManager,
     id: string,
-    expectedVersion: number,
+    /** Left out where nothing of the booking itself changes. */
+    expectedVersion?: number,
   ): Promise<Appointment> {
     const a = await manager
       .getRepository(Appointment)
       .findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
     if (!a) throw AppException.notFound(ErrorCode.AppointmentNotFound);
-    if (a.version !== expectedVersion) {
+    if (expectedVersion !== undefined && a.version !== expectedVersion) {
       throw AppException.conflict(ErrorCode.AppointmentModified);
     }
     return a;
@@ -502,15 +631,21 @@ export class AppointmentsService {
     dentistId: string | null | undefined,
   ): Promise<void> {
     if (dentistId === undefined || dentistId === a.dentistId) return;
+    if (dentistId) await this.assertDentistActive(manager, dentistId);
+    a.dentistId = dentistId;
+  }
+
+  private async assertDentistActive(
+    manager: EntityManager,
+    id: string,
+  ): Promise<void> {
     if (
-      dentistId &&
       !(await manager
         .getRepository(Dentist)
-        .exists({ where: { id: dentistId, isActive: true } }))
+        .exists({ where: { id, isActive: true } }))
     ) {
       throw AppException.notFound(ErrorCode.NotFound, { entity: 'dentist' });
     }
-    a.dentistId = dentistId;
   }
 
   /** Book what the appointment is for on its day; nothing for a plain visit. */
@@ -559,11 +694,20 @@ export class AppointmentsService {
 
   /** A copy without the loaded relations, so save() writes the ids as set. */
   private detached(a: Appointment): Appointment {
-    const { patient, labCase, surgery, dentist, createdBy, ...row } = a;
+    const {
+      patient,
+      labCase,
+      surgery,
+      dentist,
+      treatments,
+      createdBy,
+      ...row
+    } = a;
     void patient;
     void labCase;
     void surgery;
     void dentist;
+    void treatments;
     void createdBy;
     return Object.assign(new Appointment(), row);
   }
@@ -624,6 +768,18 @@ export class AppointmentsService {
           }
         : null,
       dentist: a.dentist ? { id: a.dentist.id, name: a.dentist.name } : null,
+      // What was done, in the order it was recorded.
+      treatments: [...(a.treatments ?? [])]
+        .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
+        .map((t) => ({
+          id: t.id,
+          treatmentTypeId: t.treatmentTypeId,
+          name: t.treatmentType.nameFa,
+          teethFdi: t.teethFdi,
+          dentist: t.dentist
+            ? { id: t.dentist.id, name: t.dentist.name }
+            : null,
+        })),
       /** Optimistic-concurrency token; send back as `expectedVersion` on every change. */
       version: a.version,
     };
