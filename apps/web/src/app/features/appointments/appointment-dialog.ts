@@ -101,6 +101,7 @@ interface Booked {
   end: number;
   name: string;
   dentistId: string | null;
+  patientId: string | null;
 }
 
 /** The common reasons, one tap each; anything else is typed. Literal keys for the i18n check. */
@@ -303,6 +304,7 @@ export class AppointmentDialog {
   private readonly room = computed<Room>(() => ({
     units: this.setup.units(),
     dentistId: this.dentistOptions().length ? this.dentistId() : null,
+    patientId: this.linkedPatient()?.id ?? null,
   }));
 
   // -- When -----------------------------------------------------------------
@@ -351,13 +353,22 @@ export class AppointmentDialog {
     return rows;
   });
 
-  /** What to say of the hour picked: no unit free for it, or else its dentist busy then. */
+  /** What to say of the hour picked: its patient booked then already, no unit free, or its dentist busy. */
   protected readonly warning = computed<{ text: string; light: boolean } | null>(() => {
     this.i18n.currentLang();
     const start = this.time();
     if (start === null) return null;
     const room = this.room();
-    const { full, sameDentist } = fitOf(this.booked(), start, this.minutes(), room);
+    const { full, sameDentist, samePatient } = fitOf(this.booked(), start, this.minutes(), room);
+    if (samePatient.length) {
+      return {
+        light: false,
+        text: this.i18n.instant('appointments.patientClash', {
+          from: formatPersianNumber(minutesToClock(samePatient[0].start)),
+          to: formatPersianNumber(minutesToClock(samePatient[0].end)),
+        }),
+      };
+    }
     if (full.length) {
       const names = this.namesOf(full);
       return {
@@ -492,6 +503,7 @@ export class AppointmentDialog {
 
   protected slotLabel(slot: Slot): string {
     const time = formatPersianNumber(slot.time);
+    if (slot.patientBusy) return this.i18n.instant('appointments.slotPatientBusy', { time });
     if (slot.busy) return this.i18n.instant('appointments.slotBusy', { time });
     return slot.dentistBusy ? this.i18n.instant('appointments.slotDentistBusy', { time }) : time;
   }
@@ -598,6 +610,7 @@ export class AppointmentDialog {
               end: clockToMinutes(a.time) + a.minutes,
               name: a.recordedName,
               dentistId: a.dentist?.id ?? null,
+              patientId: a.patient?.id ?? null,
             })),
         );
         this.revealPicked();

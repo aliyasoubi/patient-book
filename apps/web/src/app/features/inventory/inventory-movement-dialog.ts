@@ -23,6 +23,7 @@ import type {
 } from '../../core/models/common.model';
 import { PatientsService } from '../patients/data/patients.service';
 import type { PatientSuggestion } from '../patients/data/patient.model';
+import { MedicalNote } from '../../shared/components/medical-note';
 import { dropPickOnRetype } from '../../shared/form-sync';
 import { formatPersianCount, formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { inventoryUnitLabel, TRACEABLE_CATEGORIES } from '../../shared/labels';
@@ -109,6 +110,7 @@ const COPY: Record<
   selector: 'pb-inventory-movement-dialog',
   standalone: true,
   imports: [
+    MedicalNote,
     InventoryExpiryField,
     ReactiveFormsModule,
     ScrollEdges,
@@ -234,6 +236,7 @@ const COPY: Record<
               />
             </div>
           }
+          <pb-medical-note [patientId]="linkedPatient()?.id ?? null" />
           @if (isImplant) {
             <!-- The teeth, picked on the chart the follow-ups and the lab use. -->
             <div class="form__teeth">

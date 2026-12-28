@@ -101,7 +101,13 @@ function open(id?: string, update?: () => Observable<LabCase>) {
       { provide: DateAdapter, useClass: JalaliDateAdapter },
       { provide: MAT_DATE_FORMATS, useValue: JALALI_DATE_FORMATS },
       { provide: LabService, useValue: labs },
-      { provide: PatientsService, useValue: { suggest: () => of([first, second]) } },
+      {
+        provide: PatientsService,
+        useValue: {
+          suggest: () => of([first, second]),
+          get: (id: string) => of({ id, medicalHistory: null }),
+        },
+      },
       { provide: ListReturn, useValue: { urlFor: (path: string) => path } },
     ],
   });

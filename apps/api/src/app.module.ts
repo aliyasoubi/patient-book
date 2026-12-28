@@ -26,6 +26,7 @@ import { PasswordChangeGuard } from './modules/auth/guards/password-change.guard
 import { AllExceptionsFilter } from './presentation/http/filters/all-exceptions.filter';
 import { HealthController } from './presentation/http/health.controller';
 import { AppVersionInterceptor } from './presentation/http/app-version.interceptor';
+import { THROTTLERS } from './presentation/http/sign-in-limit';
 
 @Module({
   imports: [
@@ -34,7 +35,7 @@ import { AppVersionInterceptor } from './presentation/http/app-version.intercept
       load: [configuration],
       envFilePath: [join(__dirname, '../../../.env'), '.env'],
     }),
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
+    ThrottlerModule.forRoot(THROTTLERS),
     DatabaseModule,
     ApplicationModule,
     AuthModule,

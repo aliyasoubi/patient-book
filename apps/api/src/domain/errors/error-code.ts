@@ -46,6 +46,12 @@ export enum ErrorCode {
    * client keeps the user's draft, reloads, and lets them decide.
    */
   PatientModified = 'ERR_PATIENT_MODIFIED',
+  /**
+   * The file cannot be archived while its patient is booked: the visit would
+   * stay on the schedule with nobody's file behind it. `params.day` and
+   * `params.time` are the next one, for staff to cancel or move first.
+   */
+  PatientHasAppointments = 'ERR_PATIENT_HAS_APPOINTMENTS',
 
   // -- Registries -------------------------------------------------------
   RegistryCaseNotFound = 'ERR_REGISTRY_CASE_NOT_FOUND',

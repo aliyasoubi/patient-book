@@ -496,10 +496,12 @@ export class Schedule {
         start: clockToMinutes(o.time),
         end: clockToMinutes(o.time) + o.minutes,
         dentistId: o.dentist?.id,
+        patientId: o.patient?.id,
       }));
-    const { full, sameDentist } = fitOf(others, minutes, a.minutes, {
+    const { full, sameDentist, samePatient } = fitOf(others, minutes, a.minutes, {
       units: this.setup.units(),
       dentistId: a.dentist?.id ?? null,
+      patientId: a.patient?.id ?? null,
     });
     return {
       key,
@@ -507,12 +509,14 @@ export class Schedule {
       time: formatPersianNumber(minutesToClock(minutes)),
       top: (minutes - this.hours().start) * PPM,
       height: Math.max(a.minutes, SLOT_MINUTES) * PPM,
-      clash: full.length > 0,
-      note: full.length
-        ? 'appointments.landingFull'
-        : sameDentist.length
-          ? 'appointments.landingDentistBusy'
-          : null,
+      clash: full.length > 0 || samePatient.length > 0,
+      note: samePatient.length
+        ? 'appointments.landingPatientBusy'
+        : full.length
+          ? 'appointments.landingFull'
+          : sameDentist.length
+            ? 'appointments.landingDentistBusy'
+            : null,
     };
   });
 

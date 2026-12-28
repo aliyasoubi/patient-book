@@ -144,8 +144,8 @@
             <button
               type="button"
               class="slot"
-              [class.is-busy]="slot.busy"
-              [class.is-dentist-busy]="slot.dentistBusy && !slot.busy"
+              [class.is-busy]="slot.busy || slot.patientBusy"
+              [class.is-dentist-busy]="slot.dentistBusy && !slot.busy && !slot.patientBusy"
               [class.is-past]="slot.past"
               [class.is-picked]="time() === slot.minutes"
               [class.is-covered]="covered(slot.minutes)"
