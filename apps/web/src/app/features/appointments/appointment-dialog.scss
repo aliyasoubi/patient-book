@@ -193,6 +193,7 @@
   background: var(--pb-well);
   overscroll-behavior: contain;
   transition:
+    box-shadow 200ms var(--pb-ease-standard),
     border-color var(--pb-duration-short) var(--pb-ease-standard),
     opacity var(--pb-duration-short) var(--pb-ease-standard);
 

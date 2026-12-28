@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -36,6 +37,7 @@ export function suggestedTripKind(c: Pick<LabCase, 'workTypes' | 'trips'>): LabT
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    ScrollEdges,
     MatDialogModule,
     TranslatePipe,
     PbButton,

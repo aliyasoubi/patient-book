@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../ui/scroll-edges';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Signal, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -78,6 +79,7 @@ const MIN_PATIENT_QUERY = 2;
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    ScrollEdges,
     MatDialogModule,
     MatIconModule,
     PbTextField,

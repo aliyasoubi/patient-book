@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../ui/scroll-edges';
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -20,7 +21,7 @@ export interface ConfirmData {
 @Component({
   selector: 'pb-confirm-dialog',
   standalone: true,
-  imports: [MatDialogModule, PbButton, TranslatePipe],
+  imports: [ScrollEdges, MatDialogModule, PbButton, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>

@@ -1,4 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, contentChild, inject, input } from '@angular/core';
+
+import { watchScrollEdges } from '../scroll-edges';
 
 export type PageWidth = 'wide' | 'content' | 'form' | 'narrow';
 
@@ -56,4 +58,26 @@ export type PageWidth = 'wide' | 'content' | 'form' | 'narrow';
 })
 export class PbPage {
   readonly width = input<PageWidth>('content');
+  private readonly scrollArea = contentChild<ElementRef<HTMLElement>>('scrollArea');
+
+  constructor() {
+    const page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect((onCleanup) => {
+      const area = this.scrollArea()?.nativeElement;
+      if (!area) return;
+
+      const stop = watchScrollEdges(area, () => {
+        // Layout offsets exclude entrance animations on the result panels.
+        let top = area.offsetTop;
+        let parent = area.offsetParent;
+        while (parent instanceof HTMLElement && parent !== page) {
+          top += parent.offsetTop;
+          parent = parent.offsetParent;
+        }
+        page.style.setProperty('--scroll-top-edge', `${top}px`);
+        page.style.setProperty('--scroll-bottom-edge', `${top + area.offsetHeight}px`);
+      });
+      onCleanup(stop);
+    });
+  }
 }

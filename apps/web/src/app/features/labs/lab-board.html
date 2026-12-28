@@ -64,32 +64,34 @@
     @if (!loading() && !failed() && archived().length === 0) {
       <pb-empty-state icon="inventory_2" [title]="'labs.archiveEmpty' | translate" />
     } @else {
-      <pb-auto-height>
-      <ul class="archive">
-        @for (c of archived(); track c.id) {
-          <li>
-            <pb-lab-case-card
-              [labCase]="c"
-              [canEdit]="canEdit"
-              [archived]="true"
-              (restore)="restore(c)"
-            />
-          </li>
-        } @empty {
-          @if (loading()) {
-            @for (n of [0, 1, 2, 3, 4, 5]; track n) {
-              <li><pb-lab-case-card-skeleton class="pb-skeleton" [style.--skel-i]="n % 3" /></li>
+      <div #scrollArea class="pb-list-scroll">
+        <pb-auto-height>
+          <ul class="archive">
+            @for (c of archived(); track c.id) {
+              <li>
+                <pb-lab-case-card
+                  [labCase]="c"
+                  [canEdit]="canEdit"
+                  [archived]="true"
+                  (restore)="restore(c)"
+                />
+              </li>
+            } @empty {
+              @if (loading()) {
+                @for (n of [0, 1, 2, 3, 4, 5]; track n) {
+                  <li><pb-lab-case-card-skeleton class="pb-skeleton" [style.--skel-i]="n % 3" /></li>
+                }
+              }
             }
-          }
-        }
-      </ul>
-      </pb-auto-height>
+          </ul>
+        </pb-auto-height>
+      </div>
       @if (archivedTotal() > 0) {
         <pb-paginator
           [length]="archivedTotal()"
           [page]="page()"
           [pageSize]="limit()"
-          (pageChange)="onPage($event)"
+          (pageChange)="onPage($event, scrollArea)"
         />
       }
     }
@@ -112,11 +114,16 @@
       />
     }
 
-    <div class="board" cdkDropListGroup [class.is-busy]="loading() && !isEmpty()">
+    <div
+      #scrollArea class="board pb-list-scroll"
+      cdkScrollable
+      cdkDropListGroup
+      [class.is-busy]="loading() && !isEmpty()"
+    >
       @for (column of columns(); track column.stage) {
         @let drop = dropState(column.stage);
         <pb-surface
-          class="pb-surface--low pb-surface--fill column"
+          class="pb-surface--low pb-surface--fill pb-surface--sticky-header column"
           [class.column--hidden]="!wide() && shownColumn() !== column.stage"
           [class.column--target]="drop === 'target'"
           [class.column--blocked]="drop === 'blocked'"
@@ -170,6 +177,7 @@
               } @else {
               <!-- Under the overdue filter the other columns are not empty, only not asked about. -->
               <p class="column__empty">
+                <span aria-hidden="true"><pb-icon [name]="column.icon" [size]="28" /></span>
                 {{
                   (focus() === 'overdue' && column.stage !== 'at_lab'
                     ? 'labs.overdueOnlyHint'

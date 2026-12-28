@@ -16,11 +16,13 @@
 
 /**
  * Four columns side by side; one at a time below the width drag needs. Side by
- * side they are all as tall as the longest and scroll together with the page,
+ * side they are all as tall as the longest and share one scroll area,
  * so wherever the pointer is, the column under it takes the drop.
  */
 .board {
   display: grid;
+  flex: 1 1 0;
+  scroll-padding-block-start: 4rem;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--pb-space-4);
 
@@ -37,6 +39,10 @@
 .board {
   transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
 
+  &.is-scrolled {
+    --column-header-shadow: var(--pb-shadow-sticky);
+  }
+
   /* A reload over cards already shown: they step back until the answer is in. */
   &.is-busy {
     opacity: 0.55;
@@ -49,7 +55,6 @@
     flex: 1 1 auto;
     flex-direction: column;
     gap: var(--pb-space-3);
-    min-block-size: max(240px, calc(100dvh - 260px));
   }
 
   /* The place a dragged card left, held while it is over another column. */
@@ -80,9 +85,25 @@
   &__empty {
     @include type.supporting-text;
 
+    position: sticky;
+    inset-block-start: calc(var(--header-inset) + var(--pb-space-3) + 24px);
+    display: grid;
+    justify-items: center;
+    gap: var(--pb-space-3);
+    pointer-events: none;
     margin: 0;
-    padding: var(--pb-space-5) var(--pb-space-3);
+    padding: clamp(24px, 8vh, 80px) var(--pb-space-3) var(--pb-space-4);
     text-align: center;
+
+    > span {
+      display: grid;
+      place-items: center;
+      inline-size: 56px;
+      block-size: 56px;
+      border-radius: 50%;
+      color: var(--pb-brand);
+      background: color-mix(in srgb, currentColor 9%, transparent);
+    }
   }
 }
 

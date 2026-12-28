@@ -11,7 +11,7 @@
 }
 
 /* The page is what the split measures: a container cannot query itself. */
-pb-page {
+:host {
   container: settings / inline-size;
 }
 
@@ -24,6 +24,10 @@ pb-page {
     display: grid;
     grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
     align-items: start;
+
+    > .set:only-child {
+      grid-column: 1 / -1;
+    }
   }
 }
 

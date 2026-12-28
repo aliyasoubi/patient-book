@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import {
   Component,
   ElementRef,
@@ -69,6 +70,7 @@ export interface AppointmentDialogData {
   /** A new booking's day, Jalali `yyyy/MM/dd`, and hour, `HH:mm`, when picked on the grid. */
   day?: string;
   time?: string;
+  minutes?: number;
   /** Booked for this file, which the form then does not change. */
   patient?: { id: string; fileNo: string; fullName: string; mobile?: string | null } | null;
   /** The name to book under when there is no file. */
@@ -140,7 +142,7 @@ const NAMES_SHOWN = 3;
 @Component({
   selector: 'pb-appointment-dialog',
   standalone: true,
-  imports: [
+  imports: [ScrollEdges,
     ReactiveFormsModule,
     MatDialogModule,
     TranslatePipe,
@@ -182,7 +184,7 @@ export class AppointmentDialog {
   protected readonly loadingOriginal = signal(!!this.data.appointmentId);
   protected readonly editing = !!this.data.appointmentId;
 
-  protected readonly minutes = signal<number>(DEFAULT_DURATION);
+  protected readonly minutes = signal<number>(this.data.minutes ?? DEFAULT_DURATION);
   protected readonly time = signal<number | null>(
     this.data.time ? clockToMinutes(this.data.time) : null,
   );

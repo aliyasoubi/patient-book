@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -32,6 +33,7 @@ const ROLES: UserRole[] = ['receptionist', 'dentist', 'admin', 'viewer'];
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    ScrollEdges,
     MatDialogModule,
     TranslatePipe,
     PbBanner,

@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, computed, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
@@ -35,6 +36,7 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
   selector: 'pb-appointment-sheet',
   standalone: true,
   imports: [
+    ScrollEdges,
     MatDialogModule,
     RouterLink,
     TranslatePipe,

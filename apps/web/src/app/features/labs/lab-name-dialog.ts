@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +15,7 @@ import { markSubmitted } from '../../shared/ui/form-submitted';
 @Component({
   selector: 'pb-lab-name-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, TranslatePipe, PbButton, PbTextField],
+  imports: [ReactiveFormsModule, ScrollEdges, MatDialogModule, TranslatePipe, PbButton, PbTextField],
   template: `
     <h2 mat-dialog-title>
       {{ (data ? 'labs.renameLab' : 'labs.addLab') | translate }}

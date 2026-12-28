@@ -45,14 +45,19 @@ export class AppointmentBooking {
    * The booking form. Emits once if it closed with a booking saved — already
    * announced, with its Undo — or with «no day yet»; nothing if dismissed.
    */
-  book(data: AppointmentDialogData): Observable<AppointmentDialogResult> {
+  book(
+    data: AppointmentDialogData,
+    gridTrigger?: HTMLElement,
+  ): Observable<AppointmentDialogResult> {
     return this.dialog
       .open<AppointmentDialog, AppointmentDialogData, AppointmentDialogResult | undefined>(
         AppointmentDialog,
-        { data, width: '580px', maxWidth: '94vw', autoFocus: false },
+        { data, width: '580px', maxWidth: '94vw', autoFocus: false, restoreFocus: !gridTrigger },
       )
       .afterClosed()
       .pipe(
+        // Focusing a day-high grid button normally scrolls to the middle of the day.
+        tap(() => gridTrigger?.focus({ preventScroll: true })),
         filter((result): result is AppointmentDialogResult => !!result),
         tap((result) => {
           if (result.kind === 'saved') this.saved(result.appointment, result.before);
@@ -84,9 +89,9 @@ export class AppointmentBooking {
   }
 
   /** Dragged to another hour or day on the book: saved there, with the same Undo as a change made in the form. */
-  move(a: Appointment, day: string, time: string): Observable<Appointment> {
+  move(a: Appointment, day: string, time: string, onUndo?: (visit: Appointment) => void): Observable<Appointment> {
     return this.api.update(a.id, { day, time, expectedVersion: a.version }).pipe(
-      tap((saved) => this.saved(saved, a)),
+      tap((saved) => this.saved(saved, a, onUndo)),
       catchError((error: unknown) => {
         this.failed(error);
         return EMPTY;
@@ -134,7 +139,7 @@ export class AppointmentBooking {
     return jalaliInWords(parseJalali(day, 'yyyy/MM/dd', new Date()), this.i18n, { year });
   }
 
-  private saved(a: Appointment, before: Appointment | null): void {
+  private saved(a: Appointment, before: Appointment | null, onUndo?: (visit: Appointment) => void): void {
     this.changed.next();
     const sameHour = before?.day === a.day && before.time === a.time;
     const done = !before
@@ -165,7 +170,7 @@ export class AppointmentBooking {
             surgeryId: before.followUp?.id ?? null,
             dentistId: before.dentist?.id ?? null,
             expectedVersion: a.version,
-          })
+          }).pipe(tap(restored => onUndo?.(restored)))
         : this.api.remove(a.id, a.version);
       undo.subscribe({
         next: () => this.undone(),

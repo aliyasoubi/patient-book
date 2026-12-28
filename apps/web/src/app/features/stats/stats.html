@@ -7,187 +7,186 @@
     class="stats__switch"
     [options]="tabs"
     [value]="tabNames[tabIndex()]"
-    (valueChange)="selectTab(tabNames.indexOf($any($event)))"
+    (valueChange)="scrollArea.scrollTop = 0; selectTab(tabNames.indexOf($any($event)))"
     [ariaLabel]="'stats.tabsAria' | translate"
   />
 
-  @if (tabIndex() === 0) {
-    <div class="stats__body" role="tabpanel">
-      @if (failed()) {
-        <pb-load-error [message]="'stats.loadFailed' | translate" (retry)="load()" />
-      } @else if (loading() && !stats()) {
-        <!-- The page's shape while the figures are on their way. -->
-        <div class="kpis" aria-hidden="true">
-          @for (i of [1, 2, 3, 4]; track i) {
-            <div class="kpi">
-              <span class="skeleton skeleton--icon"></span>
-              <span class="skeleton skeleton--number"></span>
-              <span class="skeleton skeleton--text"></span>
-            </div>
-          }
-        </div>
-        <div class="stats__grid" aria-hidden="true">
-          <div class="panel stats__wide"><span class="skeleton skeleton--block"></span></div>
-          <div class="panel"><span class="skeleton skeleton--block"></span></div>
-        </div>
-      } @else if (stats(); as s) {
-        <!-- ── Totals ─────────────────────────────────────────────── -->
-        <section class="kpis" [attr.aria-label]="'stats.totalsAria' | translate">
-          @for (tile of tiles(); track tile.label; let i = $index) {
-            @if (tile.link; as link) {
-              <a class="kpi kpi--link" [routerLink]="link" [style.--_i]="i">
-                <ng-container
-                  [ngTemplateOutlet]="kpiBody"
-                  [ngTemplateOutletContext]="{ $implicit: tile }"
-                />
-              </a>
-            } @else {
-              <div class="kpi" [style.--_i]="i">
-                <ng-container
-                  [ngTemplateOutlet]="kpiBody"
-                  [ngTemplateOutletContext]="{ $implicit: tile }"
-                />
+  <div #scrollArea class="pb-list-scroll pb-list-scroll--rounded pb-list-scroll--corners" role="tabpanel">
+    @if (tabIndex() === 0) {
+      <div class="stats__body">
+        @if (failed()) {
+          <pb-load-error [message]="'stats.loadFailed' | translate" (retry)="load()" />
+        } @else if (loading() && !stats()) {
+          <!-- The page's shape while the figures are on their way. -->
+          <div class="kpis" aria-hidden="true">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="kpi">
+                <span class="skeleton skeleton--icon"></span>
+                <span class="skeleton skeleton--number"></span>
+                <span class="skeleton skeleton--text"></span>
               </div>
             }
-          }
-        </section>
-
-        <div class="stats__grid">
-          <!-- ── Growth ──────────────────────────────────────────── -->
-          <section class="panel stats__wide stats__panel--growth">
-            <header class="panel__head">
-              <h2 class="panel__title">{{ 'stats.newPatientsTitle' | translate }}</h2>
-              <span class="panel__hint">{{ 'stats.lastTwelveMonths' | translate }}</span>
-            </header>
-            @if (trend(); as t) {
-              <pb-stats-trend [trend]="t" />
-            } @else {
-              <p class="panel__empty">{{ 'stats.noChartData' | translate }}</p>
-            }
-          </section>
-
-          <!-- ── Gender: a ring, with the records that have none ───── -->
-          <section class="panel stats__panel--gender">
-            <header class="panel__head">
-              <h2 class="panel__title">{{ 'stats.genderTitle' | translate }}</h2>
-            </header>
-            <pb-stats-donut
-              role="group"
-              [attr.aria-label]="'stats.genderAria' | translate"
-              [parts]="genderParts()"
-              totalLabel="stats.patientsWord"
-            />
-          </section>
-
-          <!-- ── Age ─────────────────────────────────────────────── -->
-          <section class="panel stats__panel--age">
-            <header class="panel__head">
-              <h2 class="panel__title">{{ 'stats.ageGroups' | translate }}</h2>
-            </header>
-            @if (ageBars().length) {
-              <pb-stats-columns [items]="ageColumns()" />
-            } @else {
-              <p class="panel__empty">{{ 'stats.noData' | translate }}</p>
-            }
-          </section>
-
-          <!-- ── Treatments: the six most common, the rest on request ── -->
-          <section class="panel stats__panel--treatments">
-            <header class="panel__head">
-              <h2 class="panel__title">{{ 'stats.treatmentsTitle' | translate }}</h2>
-              <span class="panel__hint">{{ 'stats.treatmentsHint' | translate }}</span>
-            </header>
-            @if (treatmentBars().length) {
-              <ul class="bars">
-                @for (t of treatmentBars().slice(0, 6); track t.code; let first = $first) {
+          </div>
+          <div class="stats__grid" aria-hidden="true">
+            <div class="panel stats__wide"><span class="skeleton skeleton--block"></span></div>
+            <div class="panel"><span class="skeleton skeleton--block"></span></div>
+          </div>
+        } @else if (stats(); as s) {
+          <!-- ── Totals ─────────────────────────────────────────────── -->
+          <section class="kpis" [attr.aria-label]="'stats.totalsAria' | translate">
+            @for (tile of tiles(); track tile.label; let i = $index) {
+              @if (tile.link; as link) {
+                <a class="kpi kpi--link" [routerLink]="link" [style.--_i]="i">
                   <ng-container
-                    [ngTemplateOutlet]="bar"
-                    [ngTemplateOutletContext]="{
-                      label: t.nameFa,
-                      count: t.count,
-                      percent: t.percent,
-                      lead: first,
-                    }"
+                    [ngTemplateOutlet]="kpiBody"
+                    [ngTemplateOutletContext]="{ $implicit: tile }"
                   />
-                }
-              </ul>
-              @if (treatmentBars().length > 6) {
-                <div class="more" [class.is-open]="allTreatments()">
-                  <ul class="bars more__inner">
-                    @for (t of treatmentBars().slice(6); track t.code) {
-                      <ng-container
-                        [ngTemplateOutlet]="bar"
-                        [ngTemplateOutletContext]="{
-                          label: t.nameFa,
-                          count: t.count,
-                          percent: allTreatments() ? t.percent : 0,
-                          lead: false,
-                        }"
-                      />
-                    }
-                  </ul>
+                </a>
+              } @else {
+                <div class="kpi" [style.--_i]="i">
+                  <ng-container
+                    [ngTemplateOutlet]="kpiBody"
+                    [ngTemplateOutletContext]="{ $implicit: tile }"
+                  />
                 </div>
-                <button
-                  class="panel__toggle"
-                  type="button"
-                  [attr.aria-expanded]="allTreatments()"
-                  (click)="allTreatments.set(!allTreatments())"
-                >
-                  {{
-                    allTreatments()
-                      ? ('stats.showFewer' | translate)
-                      : ('stats.showAllTreatments'
-                        | translate: { count: (treatmentBars().length | faCount) })
-                  }}
-                  <pb-icon name="chevron-down" [size]="16" [class.is-flipped]="allTreatments()" />
-                </button>
               }
-            } @else {
-              <p class="panel__empty">{{ 'stats.noData' | translate }}</p>
             }
           </section>
 
-          <!-- ── Referrals ───────────────────────────────────────── -->
-          <section class="panel stats__panel--referrals">
-            <header class="panel__head">
-              <h2 class="panel__title">{{ 'stats.referralsTitle' | translate }}</h2>
-              <span class="panel__hint">{{ 'stats.topTen' | translate }}</span>
-            </header>
-            <ol class="ranks">
-              @for (r of s.topReferrals; track r.id; let i = $index) {
-                <li>
-                  <a
-                    class="ranks__row"
-                    [routerLink]="['/patients']"
-                    [queryParams]="{ referralSourceId: r.id }"
-                  >
-                    <span class="ranks__place">{{ i + 1 | faNum }}</span>
-                    <span class="ranks__name">{{ r.name }}</span>
-                    <span class="ranks__count">{{ r.count | faCount }}</span>
-                    <pb-icon class="ranks__go" name="chevron-left" [size]="16" />
-                  </a>
-                </li>
-              } @empty {
-                <li class="panel__empty">{{ 'stats.noData' | translate }}</li>
+          <div class="stats__grid">
+            <!-- ── Growth ──────────────────────────────────────────── -->
+            <section class="panel stats__wide stats__panel--growth">
+              <header class="panel__head">
+                <h2 class="panel__title">{{ 'stats.newPatientsTitle' | translate }}</h2>
+                <span class="panel__hint">{{ 'stats.lastTwelveMonths' | translate }}</span>
+              </header>
+              @if (trend(); as t) {
+                <pb-stats-trend [trend]="t" />
+              } @else {
+                <p class="panel__empty">{{ 'stats.noChartData' | translate }}</p>
               }
-            </ol>
-          </section>
-        </div>
-      }
+            </section>
 
-      <!-- ── Treatment catalogue ──────────────────────────────────
-           Every treatment a patient file can record: reference, not a
-           figure, so it stays folded until asked for. -->
-      @if (catalogue().length) {
-        <pb-stats-catalogue [types]="catalogue()" />
-      }
-    </div>
-  } @else {
-    <!-- Loaded the first time the tab is opened, not with the page. -->
-    <div class="stats__body" role="tabpanel">
+            <!-- ── Gender: a ring, with the records that have none ───── -->
+            <section class="panel stats__panel--gender">
+              <header class="panel__head">
+                <h2 class="panel__title">{{ 'stats.genderTitle' | translate }}</h2>
+              </header>
+              <pb-stats-donut
+                role="group"
+                [attr.aria-label]="'stats.genderAria' | translate"
+                [parts]="genderParts()"
+                totalLabel="stats.patientsWord"
+              />
+            </section>
+
+            <!-- ── Age ─────────────────────────────────────────────── -->
+            <section class="panel stats__panel--age">
+              <header class="panel__head">
+                <h2 class="panel__title">{{ 'stats.ageGroups' | translate }}</h2>
+              </header>
+              @if (ageBars().length) {
+                <pb-stats-columns [items]="ageColumns()" />
+              } @else {
+                <p class="panel__empty">{{ 'stats.noData' | translate }}</p>
+              }
+            </section>
+
+            <!-- ── Treatments: the six most common, the rest on request ── -->
+            <section class="panel stats__panel--treatments">
+              <header class="panel__head">
+                <h2 class="panel__title">{{ 'stats.treatmentsTitle' | translate }}</h2>
+                <span class="panel__hint">{{ 'stats.treatmentsHint' | translate }}</span>
+              </header>
+              @if (treatmentBars().length) {
+                <ul class="bars">
+                  @for (t of treatmentBars().slice(0, 6); track t.code; let first = $first) {
+                    <ng-container
+                      [ngTemplateOutlet]="bar"
+                      [ngTemplateOutletContext]="{
+                        label: t.nameFa,
+                        count: t.count,
+                        percent: t.percent,
+                        lead: first,
+                      }"
+                    />
+                  }
+                </ul>
+                @if (treatmentBars().length > 6) {
+                  <div class="more" [class.is-open]="allTreatments()">
+                    <ul class="bars more__inner">
+                      @for (t of treatmentBars().slice(6); track t.code) {
+                        <ng-container
+                          [ngTemplateOutlet]="bar"
+                          [ngTemplateOutletContext]="{
+                            label: t.nameFa,
+                            count: t.count,
+                            percent: allTreatments() ? t.percent : 0,
+                            lead: false,
+                          }"
+                        />
+                      }
+                    </ul>
+                  </div>
+                  <button
+                    class="panel__toggle"
+                    type="button"
+                    [attr.aria-expanded]="allTreatments()"
+                    (click)="allTreatments.set(!allTreatments())"
+                  >
+                    {{
+                      allTreatments()
+                        ? ('stats.showFewer' | translate)
+                        : ('stats.showAllTreatments'
+                          | translate: { count: (treatmentBars().length | faCount) })
+                    }}
+                    <pb-icon name="chevron-down" [size]="16" [class.is-flipped]="allTreatments()" />
+                  </button>
+                }
+              } @else {
+                <p class="panel__empty">{{ 'stats.noData' | translate }}</p>
+              }
+            </section>
+
+            <!-- ── Referrals ───────────────────────────────────────── -->
+            <section class="panel stats__panel--referrals">
+              <header class="panel__head">
+                <h2 class="panel__title">{{ 'stats.referralsTitle' | translate }}</h2>
+                <span class="panel__hint">{{ 'stats.topTen' | translate }}</span>
+              </header>
+              <ol class="ranks">
+                @for (r of s.topReferrals; track r.id; let i = $index) {
+                  <li>
+                    <a
+                      class="ranks__row"
+                      [routerLink]="['/patients']"
+                      [queryParams]="{ referralSourceId: r.id }"
+                    >
+                      <span class="ranks__place">{{ i + 1 | faNum }}</span>
+                      <span class="ranks__name">{{ r.name }}</span>
+                      <span class="ranks__count">{{ r.count | faCount }}</span>
+                      <pb-icon class="ranks__go" name="chevron-left" [size]="16" />
+                    </a>
+                  </li>
+                } @empty {
+                  <li class="panel__empty">{{ 'stats.noData' | translate }}</li>
+                }
+              </ol>
+            </section>
+          </div>
+        }
+
+        <!-- ── Treatment catalogue ──────────────────────────────────
+             Every treatment a patient file can record: reference, not a
+             figure, so it stays folded until asked for. -->
+        @if (catalogue().length) {
+          <pb-stats-catalogue [types]="catalogue()" />
+        }
+      </div>
+    } @else {
       <pb-material-consumption />
-    </div>
-  }
+    }
+  </div>
 </pb-page>
 
 <ng-template #kpiBody let-tile>

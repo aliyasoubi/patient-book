@@ -1,0 +1,19 @@
+/**
+ * Where a page is fitted to the window: its list scrolls, and the title,
+ * filters and pager round it stay put. Only with room for both — on a phone,
+ * or in a short window, what stays would leave the list a few lines, so there
+ * the whole page scrolls instead.
+ */
+$_fits: '(min-width: 701px) and (min-height: 700px)';
+
+@mixin fitted {
+  @media #{$_fits} {
+    @content;
+  }
+}
+
+@mixin flowing {
+  @media not all and #{$_fits} {
+    @content;
+  }
+}

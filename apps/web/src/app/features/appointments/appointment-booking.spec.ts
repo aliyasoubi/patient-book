@@ -32,13 +32,14 @@ const visit = (over: Partial<Appointment> = {}): Appointment => ({
 const file = { id: 'p1', fileNo: '1001', fullName: 'On File', medicalHistory: null };
 
 describe('AppointmentBooking', () => {
-  const undo = new Subject<void>();
+  let undo: Subject<void>;
   const toast = { success: vi.fn(() => ({ onAction: () => undo })), error: vi.fn() };
   const api = { update: vi.fn(), get: vi.fn() };
   const dialog = { open: vi.fn() };
   let booking: AppointmentBooking;
 
   beforeEach(() => {
+    undo = new Subject<void>();
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       providers: [
@@ -50,6 +51,19 @@ describe('AppointmentBooking', () => {
       ],
     });
     booking = TestBed.inject(AppointmentBooking);
+  });
+
+  it('returns a dragged visit only after the server confirms the toast undo', () => {
+    const restored = visit({ version: 3 });
+    const response = new Subject<Appointment>();
+    const onUndo = vi.fn();
+    api.update.mockReturnValueOnce(of(visit({ time: '12:00', version: 2 })))
+      .mockReturnValueOnce(response);
+    booking.move(visit(), restored.day, '12:00', onUndo).subscribe();
+    undo.next();
+    expect(onUndo).not.toHaveBeenCalled();
+    response.next(restored);
+    expect(onUndo).toHaveBeenCalledExactlyOnceWith(restored);
   });
 
   /** The form closed having changed `before` into `after`; then its Undo pressed. */

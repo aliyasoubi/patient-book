@@ -1,11 +1,11 @@
 <!-- Every treatment a patient file can record: reference, not a figure, so
      it stays folded until asked for. -->
-<section class="catalogue" [class.is-open]="open()">
+<section #catalogue class="catalogue" [class.is-open]="open()">
   <button
     class="catalogue__head"
     type="button"
     [attr.aria-expanded]="open()"
-    (click)="open.set(!open())"
+    (click)="toggle(catalogue)"
   >
     <span class="catalogue__titles">
       <span class="catalogue__title">{{ 'stats.catalogueTitle' | translate }}</span>

@@ -41,6 +41,7 @@ import {
   PbSwitcher,
   ToastService,
 } from '../../shared/ui';
+import { toListTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, SwitcherOption } from '../../shared/ui';
 import { FollowUpRow, FollowUpRowSkeleton } from './follow-up-row';
 import type {
@@ -615,7 +616,8 @@ export class SurgeryList {
     });
   }
 
-  protected onPage(event: PageEvent): void {
+  protected onPage(event: PageEvent, area: HTMLElement): void {
+    toListTop(area);
     this.page.set(event.pageIndex + 1);
     this.limit.set(event.pageSize);
   }

@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -21,6 +22,7 @@ const UNITS = [1, 2, 3, 4, 5, 6];
   selector: 'pb-appointment-setup-dialog',
   standalone: true,
   imports: [
+    ScrollEdges,
     MatDialogModule,
     TranslatePipe,
     PbButton,
