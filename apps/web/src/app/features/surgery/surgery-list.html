@@ -1,4 +1,4 @@
-<pb-page class="surgery" width="wide">
+<pb-page class="surgery pb-no-scroll-shadows" width="wide">
   <pb-page-header
     [title]="'surgery.title' | translate"
     [count]="countLabel()"
@@ -74,89 +74,91 @@
   </div>
 
   <!-- ── The sheet: grouped by urgency, read from the top down ──────── -->
-  <section class="sheet" [class.is-busy]="loading() && items().length > 0">
-    <!-- A new page, view or page size: the sheet eases to its new height. -->
-    <pb-auto-height>
-    @if (failed()) {
-      <!-- The previous rows stay under the banner: "nothing to follow up" and
-           "the list could not be loaded" are different facts. -->
-      <pb-load-error
-        [message]="
-          (items().length > 0 ? 'surgery.loadFailedStale' : 'surgery.loadFailed') | translate
-        "
-        (retry)="retry()"
-      />
-    } @else if (loading() && items().length === 0) {
-      <!-- The sheet to come: its header, a group line and rows on the real grid. -->
-      <div class="pb-skeleton" aria-hidden="true">
-        <div class="sheet__head">
-          <span>{{ 'surgery.colWhen' | translate }}</span>
-          <span>{{ 'surgery.colWho' | translate }}</span>
-          <span>{{ 'surgery.colWork' | translate }}</span>
-          <span>{{ 'surgery.colContact' | translate }}</span>
-          <span></span>
-        </div>
-        <div class="group">
-          <div class="group__head">
-            <span class="pb-skel" style="--w: 110px; --h: 12px"></span>
+  <div #scrollArea class="pb-list-scroll pb-list-scroll--rounded">
+    <section class="sheet" [class.is-busy]="loading() && items().length > 0">
+      <!-- A new page, view or page size: the sheet eases to its new height. -->
+      <pb-auto-height>
+        @if (failed()) {
+          <!-- The previous rows stay under the banner: "nothing to follow up" and
+               "the list could not be loaded" are different facts. -->
+          <pb-load-error
+            [message]="
+              (items().length > 0 ? 'surgery.loadFailedStale' : 'surgery.loadFailed') | translate
+            "
+            (retry)="retry()"
+          />
+        } @else if (loading() && items().length === 0) {
+          <!-- The sheet to come: its header, a group line and rows on the real grid. -->
+          <div class="pb-skeleton" aria-hidden="true">
+            <div class="sheet__head">
+              <span>{{ 'surgery.colWhen' | translate }}</span>
+              <span>{{ 'surgery.colWho' | translate }}</span>
+              <span>{{ 'surgery.colWork' | translate }}</span>
+              <span>{{ 'surgery.colContact' | translate }}</span>
+              <span></span>
+            </div>
+            <div class="group">
+              <div class="group__head">
+                <span class="pb-skel" style="--w: 110px; --h: 12px"></span>
+              </div>
+              @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                <pb-follow-up-row-skeleton [style.--skel-i]="i" />
+              }
+            </div>
           </div>
-          @for (i of [0, 1, 2, 3, 4, 5]; track i) {
-            <pb-follow-up-row-skeleton [style.--skel-i]="i" />
-          }
-        </div>
-      </div>
-    } @else if (items().length === 0) {
-      <pb-empty-state
-        icon="event_busy"
-        [title]="'surgery.emptyTitle' | translate"
-        [hint]="emptyHint()"
-      />
-    } @else {
-      <div class="sheet__head" aria-hidden="true">
-        <span>{{ 'surgery.colWhen' | translate }}</span>
-        <span>{{ 'surgery.colWho' | translate }}</span>
-        <span>{{ 'surgery.colWork' | translate }}</span>
-        <span>{{ 'surgery.colContact' | translate }}</span>
-        <span></span>
-      </div>
-      @for (group of groups(); track group.key) {
-        <div class="group" role="list" [attr.aria-label]="group.label | translate">
-          <div class="group__head" [attr.data-state]="group.key" role="presentation">
-            <span class="group__dot" aria-hidden="true"></span>
-            <span class="group__label">{{ group.label | translate }}</span>
-            <span class="group__count">{{ group.rows.length | faNum }}</span>
+        } @else if (items().length === 0) {
+          <pb-empty-state
+            icon="event_busy"
+            [title]="'surgery.emptyTitle' | translate"
+            [hint]="emptyHint()"
+          />
+        } @else {
+          <div class="sheet__head" aria-hidden="true">
+            <span>{{ 'surgery.colWhen' | translate }}</span>
+            <span>{{ 'surgery.colWho' | translate }}</span>
+            <span>{{ 'surgery.colWork' | translate }}</span>
+            <span>{{ 'surgery.colContact' | translate }}</span>
+            <span></span>
           </div>
-          @for (row of group.rows; track row.item.id; let i = $index) {
-            <pb-follow-up-row
-              [item]="row.item"
-              [when]="row.when"
-              [position]="row.position"
-              [callDue]="row.callDue"
-              [canEdit]="canChangeStatus()"
-              [canArchive]="auth.can('archiveSurgery')"
-              [archived]="archivedOnly()"
-              [busy]="updating() === row.item.id"
-              [locked]="updating() !== null"
-              [style.--_i]="i"
-              (recordCall)="recordCall(row.item)"
-              (book)="bookAppointment(row.item)"
-              (setStatus)="setStatus(row.item, $event)"
-              (archive)="delete(row.item)"
-              (restore)="restore(row.item)"
-            />
+          @for (group of groups(); track group.key) {
+            <div class="group" role="list" [attr.aria-label]="group.label | translate">
+              <div class="group__head" [attr.data-state]="group.key" role="presentation">
+                <span class="group__dot" aria-hidden="true"></span>
+                <span class="group__label">{{ group.label | translate }}</span>
+                <span class="group__count">{{ group.rows.length | faNum }}</span>
+              </div>
+              @for (row of group.rows; track row.item.id; let i = $index) {
+                <pb-follow-up-row
+                  [item]="row.item"
+                  [when]="row.when"
+                  [position]="row.position"
+                  [callDue]="row.callDue"
+                  [canEdit]="canChangeStatus()"
+                  [canArchive]="auth.can('archiveSurgery')"
+                  [archived]="archivedOnly()"
+                  [busy]="updating() === row.item.id"
+                  [locked]="updating() !== null"
+                  [style.--_i]="i"
+                  (recordCall)="recordCall(row.item)"
+                  (book)="bookAppointment(row.item)"
+                  (setStatus)="setStatus(row.item, $event)"
+                  (archive)="delete(row.item)"
+                  (restore)="restore(row.item)"
+                />
+              }
+            </div>
           }
-        </div>
-      }
-    }
-    </pb-auto-height>
-  </section>
+        }
+      </pb-auto-height>
+    </section>
+  </div>
 
   @if (total() > 0) {
     <pb-paginator
       [length]="total()"
       [page]="page()"
       [pageSize]="limit()"
-      (pageChange)="onPage($event)"
+      (pageChange)="scrollArea.scrollTop = 0; onPage($event)"
     />
   }
 </pb-page>

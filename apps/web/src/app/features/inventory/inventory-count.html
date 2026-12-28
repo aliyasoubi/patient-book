@@ -41,11 +41,11 @@
   @if (!loading() && !failed() && items().length === 0) {
     <pb-empty-state icon="inventory" [title]="'inventoryCount.empty' | translate" />
   } @else if (items().length) {
-    <section class="shelf">
-      <h2 class="shelf__title">
-        <pb-icon [name]="categoryIcons[category()]" size="1em" />
-        {{ categoryLabel(category()) | translate }}
-      </h2>
+    <h2 class="shelf__title">
+      <pb-icon [name]="categoryIcons[category()]" size="1em" />
+      {{ categoryLabel(category()) | translate }}
+    </h2>
+    <div #scrollArea class="count__rows pb-list-scroll pb-list-scroll--rounded">
       <ul class="sheet">
         @for (item of items(); track item.id) {
           <li class="sheet__row" [class.sheet__row--changed]="changedIds().has(item.id)">
@@ -95,7 +95,7 @@
           </li>
         }
       </ul>
-    </section>
+    </div>
 
     <!-- Always in reach at the foot of a long shelf. -->
     <div class="count__bar">

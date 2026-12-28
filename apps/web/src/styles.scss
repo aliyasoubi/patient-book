@@ -309,6 +309,18 @@ mat-icon.material-symbols-rounded {
  * `scrollbar-color` there would switch those off for the system bar, so the
  * standard pair is given to Firefox alone.
  */
+@property --pb-thumb-alpha {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
+// Keep each scroll container independent, including nested dialogs and lists.
+* {
+  --pb-thumb-alpha: 0%;
+  --pb-thumb-color: color-mix(in srgb, var(--pb-graphite, #2f2f33) var(--pb-thumb-alpha), transparent);
+}
+
 ::-webkit-scrollbar {
   inline-size: 12px;
   block-size: 12px;
@@ -322,8 +334,7 @@ mat-icon.material-symbols-rounded {
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--pb-graphite, #2f2f33) 18%, transparent) padding-box;
-  transition: background-color var(--pb-duration-medium);
+  background: var(--pb-thumb-color) padding-box;
 
   &:hover {
     background-color: color-mix(in srgb, var(--pb-graphite, #2f2f33) 32%, transparent);
@@ -333,7 +344,7 @@ mat-icon.material-symbols-rounded {
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--pb-graphite, #2f2f33) 22%, transparent) transparent;
+    scrollbar-color: var(--pb-thumb-color) transparent;
   }
 }
 
@@ -638,5 +649,270 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
   :is(.case__file, .who__file, .card__file, .patient__file) {
     padding-block: 6px;
     margin-block: -6px;
+  }
+}
+
+// Paint above opaque fields and rows from the fixed dialog bars.
+[mat-dialog-title]:has(+ mat-dialog-content),
+mat-dialog-content + mat-dialog-actions {
+  position: relative;
+  z-index: 1;
+  transition: box-shadow 200ms var(--pb-ease-standard);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+[mat-dialog-title]:has(+ mat-dialog-content.is-scrolled) {
+  box-shadow: var(--pb-shadow-sticky);
+}
+
+mat-dialog-content.has-more-below + mat-dialog-actions {
+  box-shadow: 0 -8px 16px -8px light-dark(rgb(16 24 40 / 16%), rgb(0 0 0 / 42%));
+}
+
+[pbScrollEdges] {
+  --edge-color: light-dark(rgb(16 24 40 / 15%), rgb(0 0 0 / 40%));
+  --edge-top: transparent;
+  --edge-bottom: transparent;
+
+  box-shadow:
+    inset 0 12px 14px -14px var(--edge-top),
+    inset 0 -12px 14px -14px var(--edge-bottom);
+  transition: box-shadow 200ms var(--pb-ease-standard);
+
+  &.is-scrolled {
+    --edge-top: var(--edge-color);
+  }
+
+  &.has-more-below {
+    --edge-bottom: var(--edge-color);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The toolbar and paginator keep their natural height. The scroll area extends
+   through the page gutters so wheel and touch gestures work beside the rows. */
+main.page > :has(> pb-page .pb-list-scroll) {
+  display: block;
+  block-size: 100%;
+  container-type: inline-size;
+
+  > pb-page {
+    block-size: 100%;
+
+    // Draw both shadows in the gaps outside the paginated results.
+    &:has(> pb-paginator) {
+      &:not(.registry-page) {
+        --scroll-shadow-offset: var(--pb-page-gap);
+      }
+      --scroll-shadow-color: light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 14%));
+    }
+
+    > :not(.pb-list-scroll):not(:has(.pb-list-scroll)) {
+      flex-shrink: 0;
+    }
+
+    position: relative;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      z-index: 4;
+      /* Span the route even when the page content has a smaller max-width. */
+      inset-inline: calc(50% - 50cqi);
+      block-size: 16px;
+      background: linear-gradient(
+        to bottom,
+        var(--scroll-shadow-color, light-dark(rgb(16 24 40 / 10%), rgb(0 0 0 / 28%))),
+        transparent
+      );
+      opacity: 0;
+      transition: opacity 200ms var(--pb-ease-standard);
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &.pb-no-scroll-shadows::before,
+    &.pb-no-scroll-shadows::after {
+      content: none;
+    }
+
+    &::before {
+      top: calc(var(--scroll-top-edge) - var(--scroll-shadow-offset, 0px));
+    }
+
+    &::after {
+      top: calc(var(--scroll-bottom-edge) + var(--scroll-shadow-offset, 0px) - 16px);
+      transform: scaleY(-1);
+    }
+
+    &:has(.pb-list-scroll.is-scrolled):not(:has(.board, .store, .consumption))::before,
+    &:has(.pb-list-scroll.has-more-below):has(> pb-paginator, > .count__bar)::after {
+      opacity: 1;
+    }
+
+    // On narrower screens the sticky save bar carries its own shadow.
+    @media (min-width: 1100px) {
+      &:has(> .pb-form-scroll.has-more-below)::after {
+        opacity: 1;
+      }
+    }
+  }
+
+  .pb-list-scroll {
+    &.store .panel__head,
+    .consumption > pb-list-toolbar::before,
+    .pb-form__bar {
+      transition: box-shadow 200ms var(--pb-ease-standard);
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
+    &.store.is-scrolled .panel__head,
+    &.is-scrolled .consumption > pb-list-toolbar::before {
+      box-shadow: var(--pb-shadow-sticky);
+    }
+
+    .pb-form__bar {
+      box-shadow: none;
+    }
+
+    &.has-more-below .pb-form__bar {
+      box-shadow: 0 -8px 16px -8px light-dark(rgb(16 24 40 / 16%), rgb(0 0 0 / 42%));
+    }
+  }
+
+  .pb-list-scroll {
+    --list-gutter: calc(50cqi - 50%);
+
+    position: relative;
+    margin-inline: calc(-1 * var(--list-gutter));
+    padding-inline: var(--list-gutter);
+    padding-inline-end: max(0px, var(--list-gutter) - var(--page-scrollbar-width, 0px));
+    scrollbar-gutter: stable;
+    min-block-size: 8rem;
+    overflow-y: auto;
+  }
+
+  > pb-page:has(> .pb-form-scroll) > pb-page-header {
+    padding-block-end: var(--pb-space-3);
+  }
+
+  .pb-form-scroll {
+    margin-block-start: calc(-1 * var(--pb-page-gap));
+    padding-block-end: var(--pb-page-gap);
+    scroll-padding-block: var(--pb-page-gap) 5rem;
+
+    .pb-form {
+      margin-block-start: var(--pb-page-gap);
+    }
+  }
+
+  /* Clip paint to the content box while keeping both gutters interactive.
+     The final pair of layers preserves the native scrollbar outside the padding. */
+  .pb-list-scroll:not(.board, :has(> .pb-form), .pb-list-scroll--rounded, :has(> .pb-list-scroll--rounded)) {
+    --radius: 16px;
+    --diameter: calc(2 * var(--radius));
+    --corner: radial-gradient(circle closest-side, #000 calc(100% - 1px), transparent 100%);
+    --solid: linear-gradient(#000 0 0);
+
+    mask:
+      var(--top-corner, var(--corner)) left top / var(--diameter) var(--diameter) content-box,
+      var(--top-corner, var(--corner)) right top / var(--diameter) var(--diameter) content-box,
+      var(--bottom-corner, var(--corner)) left bottom / var(--diameter) var(--diameter) content-box,
+      var(--bottom-corner, var(--corner)) right bottom / var(--diameter) var(--diameter) content-box,
+      var(--solid) center / calc(100% - var(--diameter)) 100% content-box,
+      var(--solid) center / 100% calc(100% - var(--diameter)) content-box,
+      var(--solid) border-box exclude,
+      var(--solid) padding-box;
+    mask-repeat: no-repeat;
+  }
+
+  .pb-list-scroll--rounded {
+    --radius: 20px;
+
+    // Keep sticky borders and corner masks below the full-width scroll shadows.
+    isolation: isolate;
+
+    /* Join the sheet's side borders at the visible edges, even mid-scroll. */
+    &::before,
+    &::after {
+      content: '';
+      display: block;
+      position: sticky;
+      z-index: 110;
+      pointer-events: none;
+      box-sizing: border-box;
+      block-size: var(--radius);
+    }
+
+    &:not(.pb-list-scroll--corners)::before,
+    &:not(.pb-list-scroll--corners)::after {
+      --line: color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
+      --arc: transparent calc(var(--radius) - 1.5px), var(--line) calc(var(--radius) - 0.5px),
+        var(--pb-canvas) calc(var(--radius) + 0.5px);
+
+      /* Draw just the two arcs and the line joining them over the scrolling rows. */
+      background:
+        radial-gradient(circle at 100% 100%, var(--arc)) left,
+        radial-gradient(circle at 0 100%, var(--arc)) right,
+        linear-gradient(var(--line) 0 0) center top;
+      background-size:
+        var(--radius) var(--radius),
+        var(--radius) var(--radius),
+        calc(100% - 2 * var(--radius)) 1px;
+      background-repeat: no-repeat;
+    }
+
+    &::before {
+      inset-block-start: 0;
+      margin-block-end: calc(-1 * var(--radius));
+    }
+
+    &::after {
+      inset-block-end: 0;
+      margin-block-start: calc(-1 * var(--radius));
+      transform: scaleY(-1);
+    }
+  }
+}
+
+/* Cover the shadows in the gutters as well as the card corners. */
+.pb-list-scroll--corners {
+  // Let the full-width header shadow meet the list without a corner mask.
+  &.is-scrolled::before {
+    visibility: hidden;
+  }
+
+  &::before,
+  &::after {
+    --bleed: 12px;
+    --left-bleed: var(--bleed);
+    --edge: transparent calc(var(--radius) - 1px), var(--pb-canvas) var(--radius);
+
+    @media (max-width: 700px) {
+      --left-bleed: max(0px, var(--bleed) - var(--page-scrollbar-width, 0px));
+    }
+
+    margin-left: calc(-1 * var(--left-bleed));
+    margin-right: calc(-1 * var(--bleed));
+    background:
+      radial-gradient(circle at 100% 100%, var(--edge)) left,
+      radial-gradient(circle at 0 100%, var(--edge)) right;
+    background-size:
+      calc(var(--radius) + var(--left-bleed)) var(--radius),
+      calc(var(--radius) + var(--bleed)) var(--radius);
+    background-repeat: no-repeat;
   }
 }

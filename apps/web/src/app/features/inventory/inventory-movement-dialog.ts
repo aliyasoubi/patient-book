@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, DestroyRef, type Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
@@ -110,6 +111,7 @@ const COPY: Record<
   imports: [
     InventoryExpiryField,
     ReactiveFormsModule,
+    ScrollEdges,
     MatDialogModule,
     MatIconModule,
     TranslatePipe,

@@ -17,8 +17,13 @@
   }
 }
 
+:host {
+  display: block;
+  block-size: 100%;
+  container: dashboard-page / inline-size;
+}
+
 .dash {
-  container: dash / inline-size;
   display: flex;
   flex-direction: column;
   /* The page's height, so the agenda can take what is left of it. */
@@ -41,11 +46,36 @@
 /* ── Head ──────────────────────────────────────────────────────────── */
 
 .dash__head {
+  position: sticky;
+  inset-block-start: var(--pb-space-4);
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--pb-space-4);
+  padding-block-end: var(--pb-space-2);
+
+  /* Cover the page padding and card shadows as they pass behind the actions. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--pb-space-4)) 0 0;
+    inset-inline: calc(50% - 50cqi);
+    z-index: -1;
+    background: var(--pb-canvas);
+    pointer-events: none;
+    clip-path: inset(0 0 -24px);
+    transition: box-shadow 200ms var(--pb-ease-standard);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &.is-scrolled::before {
+    box-shadow: var(--pb-shadow-sticky);
+  }
 }
 
 .dash__title {
@@ -257,13 +287,15 @@
  * everything stacks at its own height.
  */
 .dash__body {
+  container: dash / inline-size;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--pb-space-3);
   min-block-size: 0;
 
-  @container dash (min-width: 820px) {
+  // The host includes the two 24px gutters around the 820px grid.
+  @container dashboard-page (min-width: 868px) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(300px, 24%, 380px);
     align-items: stretch;

@@ -86,6 +86,73 @@ import { isLineIcon, type LineIconName } from '../icon/line-icons';
       margin: var(--pb-space-4) var(--pb-space-4) 0;
     }
 
+    :host(.pb-surface--sticky-header) {
+      --header-inset: var(--pb-space-4);
+
+      border-block: 0;
+      padding-block: 0;
+      box-shadow: none;
+
+      @media (max-width: 700px) {
+        --header-inset: var(--pb-space-3);
+      }
+    }
+
+    :host(.pb-surface--sticky-header) .pb-surface__body {
+      isolation: isolate;
+    }
+
+    :host(.pb-surface--sticky-header) .pb-surface__header,
+    :host(.pb-surface--sticky-header)::after {
+      position: sticky;
+      z-index: 1;
+      margin: 0 calc(-1 * var(--header-inset) - 1px);
+    }
+
+    /* Cover only the corners so cards can scroll all the way to the bottom. */
+    :host(.pb-surface--sticky-header)::after {
+      --corner: var(--mat-sys-corner-large);
+      --edge: transparent calc(var(--corner) - 1px), var(--pb-canvas) var(--corner);
+
+      content: '';
+      pointer-events: none;
+      flex: none;
+      inset-block-end: 0;
+      block-size: var(--corner);
+      margin-block-start: calc(-1 * var(--corner));
+      background:
+        radial-gradient(circle at 100% 0, var(--edge)) left,
+        radial-gradient(circle at 0 0, var(--edge)) right;
+      background-size: var(--corner) var(--corner);
+      background-repeat: no-repeat;
+    }
+
+    :host(.pb-surface--sticky-header) .pb-surface__header {
+      inset-block-start: 0;
+      padding: var(--header-inset) calc(var(--header-inset) + 1px) var(--pb-space-3);
+      background-color: inherit;
+      border-radius: inherit;
+      box-shadow: var(--column-header-shadow, none);
+      clip-path: inset(0 0 -24px);
+      transition: box-shadow 200ms var(--pb-ease-standard);
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: 0 0 0 var(--mat-sys-corner-large) var(--pb-canvas);
+        clip-path: inset(0 0 50%);
+        pointer-events: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+
     .pb-surface__icon {
       font-size: var(--pb-icon-sm);
       color: var(--mat-sys-primary);

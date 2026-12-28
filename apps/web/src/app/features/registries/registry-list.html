@@ -48,32 +48,34 @@
 
   <!-- Rows already on screen stay through a reload or a failure; the table's
        own empty state only ever follows a completed, successful fetch. -->
-  @if (!failed() || cases().length > 0) {
-    <!-- A new page or page size: the list eases to its new height. -->
-    <pb-auto-height>
-    <pb-registry-table
-      [loading]="loading()"
-      [class.is-busy]="loading() && cases().length > 0"
-      [cases]="cases()"
-      [icon]="ui().icon"
-      [emptyTitle]="ui().emptyTitle | translate"
-      [emptyHint]="emptyHint()"
-      [canEdit]="auth.can('editRegistry')"
-      [canArchive]="auth.can('archiveRegistry')"
-      [archived]="archivedOnly()"
-      (edit)="edit($event)"
-      (archive)="archive($event)"
-      (restore)="restore($event)"
-    />
-    </pb-auto-height>
-  }
+  <div #scrollArea class="pb-list-scroll">
+    @if (!failed() || cases().length > 0) {
+      <!-- A new page or page size: the list eases to its new height. -->
+      <pb-auto-height>
+        <pb-registry-table
+          [loading]="loading()"
+          [class.is-busy]="loading() && cases().length > 0"
+          [cases]="cases()"
+          [icon]="ui().icon"
+          [emptyTitle]="ui().emptyTitle | translate"
+          [emptyHint]="emptyHint()"
+          [canEdit]="auth.can('editRegistry')"
+          [canArchive]="auth.can('archiveRegistry')"
+          [archived]="archivedOnly()"
+          (edit)="edit($event)"
+          (archive)="archive($event)"
+          (restore)="restore($event)"
+        />
+      </pb-auto-height>
+    }
+  </div>
 
   @if (total() > 0) {
     <pb-paginator
       [length]="total()"
       [page]="page()"
       [pageSize]="limit()"
-      (pageChange)="onPage($event)"
+      (pageChange)="scrollArea.scrollTop = 0; onPage($event)"
     />
   }
 </pb-page>

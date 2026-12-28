@@ -279,13 +279,17 @@
 
   container: stock / inline-size;
   min-inline-size: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
+  border-inline: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
   border-radius: 20px;
   background: var(--pb-surface);
-  box-shadow: var(--pb-shadow-sm);
+
   transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
   animation: store-rise var(--pb-duration-extra-long) 120ms var(--pb-ease-emphasized) backwards;
+
+  &::before,
+  &::after {
+    margin-inline: -1px;
+  }
 
   /* A new answer on its way: the old one stays, dimmed. */
   &.is-busy {
@@ -295,6 +299,10 @@
 
 /* One height for everything in the head row: the search box and the chip beside it. */
 .panel__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--pb-surface);
   --pb-search-height: 40px;
   --pb-chip-height: 40px;
 

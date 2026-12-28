@@ -10,14 +10,18 @@
     min-width: 220px;
   }
 
-  /* The save stays at the foot of the screen while a long shelf scrolls under it. */
+  &__rows {
+    flex: 0 1 auto;
+    margin-block-start: calc(-1 * var(--pb-space-2));
+    scroll-padding-block: var(--pb-space-4);
+  }
+
   &__bar {
-    position: sticky;
-    bottom: 0;
     display: flex;
     justify-content: flex-end;
-    padding: var(--pb-space-3) 0;
-    background: linear-gradient(to top, var(--pb-canvas) 70%, transparent);
+    margin-block-start: auto;
+    padding-block-start: var(--pb-space-3);
+    border-block-start: 1px solid var(--pb-neutral-200);
   }
 }
 
@@ -48,6 +52,11 @@
   list-style: none;
   overflow: hidden;
   @include surface.outlined;
+
+  .count__rows & {
+    border-radius: 20px;
+    box-shadow: none;
+  }
 
   &__row {
     display: flex;

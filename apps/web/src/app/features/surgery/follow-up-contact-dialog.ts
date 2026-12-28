@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -59,6 +60,7 @@ const HISTORY_SHOWN = 5;
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    ScrollEdges,
     MatDialogModule,
     TranslatePipe,
     JalaliPipe,

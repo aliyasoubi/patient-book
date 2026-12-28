@@ -33,6 +33,7 @@
   border-radius: 20px;
   background: var(--pb-neutral-50, var(--mat-sys-surface-container-low));
   scrollbar-width: thin;
+  scrollbar-color: var(--pb-thumb-color) transparent;
 
   /* The midline, down the centre. */
   &::before {

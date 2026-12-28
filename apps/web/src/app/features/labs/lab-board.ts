@@ -6,6 +6,7 @@ import {
   CdkDropList,
   CdkDropListGroup,
 } from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ApplicationRef,
@@ -65,6 +66,8 @@ import {
   PbSearchField,
   PbSegmentedButton,
   PbSelectField,
+  type LineIconName,
+  PbIcon,
   PbSurface,
   ToastService,
 } from '../../shared/ui';
@@ -85,7 +88,7 @@ interface Column {
   stage: LabStage;
   title: string;
   hint: string;
-  icon: string;
+  icon: LineIconName;
   empty: string;
   cases: LabCase[];
 }
@@ -179,6 +182,7 @@ const WIDE_BOARD = '(min-width: 1360px)';
     PbAutoHeight,
     ReactiveFormsModule,
     CdkDropListGroup,
+    CdkScrollable,
     CdkDropList,
     CdkDrag,
     MatIconModule,
@@ -195,6 +199,7 @@ const WIDE_BOARD = '(min-width: 1360px)';
     PbSearchField,
     PbSegmentedButton,
     PbSelectField,
+    PbIcon,
     PbSurface,
     LabCaseCard,
     LabCaseCardSkeleton,

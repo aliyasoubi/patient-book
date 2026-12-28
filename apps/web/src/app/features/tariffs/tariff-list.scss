@@ -213,3 +213,7 @@
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--age) 25%, transparent);
   }
 }
+
+.group + .group {
+  margin-block-start: var(--pb-page-gap);
+}

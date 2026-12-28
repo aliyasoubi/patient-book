@@ -91,6 +91,23 @@ const KINDS: Record<
   ],
   templateUrl: './registry-list.html',
   styles: `
+    /* Let cards scroll up to the fixed bars, with breathing room at both ends. */
+    .registry-page > .pb-list-scroll {
+      --top-corner: var(--solid);
+      --bottom-corner: var(--solid);
+
+      margin-block-start: calc(var(--pb-space-3) - var(--pb-page-gap));
+    }
+
+    .registry-page pb-auto-height {
+      margin-block: var(--pb-space-3) var(--pb-space-4);
+    }
+
+    .registry-page > pb-paginator {
+      margin-block-start: calc(-1 * var(--pb-page-gap));
+      border-block-start: 0;
+    }
+
     /* While a new order or page loads, the cards on screen step back. */
     pb-registry-table {
       display: block;

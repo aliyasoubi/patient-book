@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_END,
   DAY_START,
+  bookingRange,
   clashes,
   clockToMinutes,
   fitOf,
@@ -12,6 +13,19 @@ import {
   minutesToClock,
   slotsFor,
 } from './schedule-layout';
+
+describe('bookingRange', () => {
+  it('snaps the end and includes the pressed quarter when dragging up', () => {
+    expect(bookingRange(600, 659, DAY_END)).toEqual({ minutes: 600, duration: 60 });
+    expect(bookingRange(600, 556, DAY_END)).toEqual({ minutes: 555, duration: 60 });
+  });
+
+  it('keeps the preview within the day and the longest offered duration', () => {
+    expect(bookingRange(600, 900, DAY_END).duration).toBe(240);
+    expect(bookingRange(900, 500, DAY_END)).toEqual({ minutes: 675, duration: 240 });
+    expect(bookingRange(DAY_END - 15, DAY_END + 30, DAY_END).duration).toBe(15);
+  });
+});
 
 const visit = (id: string, from: string, to: string) => ({
   id,

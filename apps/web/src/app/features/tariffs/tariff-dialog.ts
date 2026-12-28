@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -43,6 +44,7 @@ const blank = (raw: string): string | null => raw.trim() || null;
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    ScrollEdges,
     MatDialogModule,
     TranslatePipe,
     PbBanner,

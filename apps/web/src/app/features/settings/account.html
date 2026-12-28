@@ -12,88 +12,90 @@
       (back)="back()"
     />
 
-    <div class="set">
-      <!-- ── The person ─────────────────────────────────────────────── -->
-      <section class="set__card" style="--_i: 0">
-        <div class="who">
-          <span class="who__avatar" aria-hidden="true">{{ initial() }}</span>
-          <span class="who__name">{{ auth.user()?.fullName }}</span>
-        </div>
-        <dl class="facts">
-          <div class="set__row">
-            <dt class="set__label">{{ 'account.username' | translate }}</dt>
-            <dd class="chip chip--latin">{{ auth.user()?.username }}</dd>
+    <div #scrollArea class="pb-list-scroll pb-list-scroll--rounded pb-list-scroll--corners">
+      <div class="set">
+        <!-- ── The person ─────────────────────────────────────────────── -->
+        <section class="set__card" style="--_i: 0">
+          <div class="who">
+            <span class="who__avatar" aria-hidden="true">{{ initial() }}</span>
+            <span class="who__name">{{ auth.user()?.fullName }}</span>
           </div>
-          <div class="set__row">
-            <dt class="set__label">{{ 'account.role' | translate }}</dt>
-            <dd class="chip chip--brand">{{ roleLabel(auth.role()) | translate }}</dd>
-          </div>
-        </dl>
-      </section>
+          <dl class="facts">
+            <div class="set__row">
+              <dt class="set__label">{{ 'account.username' | translate }}</dt>
+              <dd class="chip chip--latin">{{ auth.user()?.username }}</dd>
+            </div>
+            <div class="set__row">
+              <dt class="set__label">{{ 'account.role' | translate }}</dt>
+              <dd class="chip chip--brand">{{ roleLabel(auth.role()) | translate }}</dd>
+            </div>
+          </dl>
+        </section>
 
-      <!-- ── Security: a new password, its rules ticking off as typed ── -->
-      <section class="set__card" style="--_i: 1">
-        <header class="set__head">
-          <span class="set__tile"><pb-icon name="key" /></span>
-          <div class="set__titles">
-            <h2 class="set__title">{{ 'account.changePassword' | translate }}</h2>
-            <p class="set__hint">{{ 'account.sessionsWarning' | translate }}</p>
-          </div>
-        </header>
+        <!-- ── Security: a new password, its rules ticking off as typed ── -->
+        <section class="set__card" style="--_i: 1">
+          <header class="set__head">
+            <span class="set__tile"><pb-icon name="key" /></span>
+            <div class="set__titles">
+              <h2 class="set__title">{{ 'account.changePassword' | translate }}</h2>
+              <p class="set__hint">{{ 'account.sessionsWarning' | translate }}</p>
+            </div>
+          </header>
 
-        <form [formGroup]="password.form" (ngSubmit)="password.submit()" novalidate class="pw">
-          <pb-input
-            [control]="password.form.controls.currentPassword"
-            [label]="'account.currentPassword' | translate"
-            [invalid]="password.currentInvalid()"
-            type="password"
-            prefixIcon="lock"
-            [ltr]="true"
-            nativeAutocomplete="current-password"
-            [showErrors]="false"
-            [readOnly]="password.saving()"
-          />
-          <pb-input
-            [control]="password.form.controls.newPassword"
-            [label]="'account.newPassword' | translate"
-            type="password"
-            prefixIcon="key"
-            [ltr]="true"
-            nativeAutocomplete="new-password"
-            [showErrors]="false"
-            [readOnly]="password.saving()"
-          />
-          <pb-input
-            [control]="password.form.controls.confirmPassword"
-            [label]="'account.confirmPassword' | translate"
-            type="password"
-            prefixIcon="key"
-            [ltr]="true"
-            nativeAutocomplete="new-password"
-            [showErrors]="false"
-            [readOnly]="password.saving()"
-          />
+          <form [formGroup]="password.form" (ngSubmit)="password.submit()" novalidate class="pw">
+            <pb-input
+              [control]="password.form.controls.currentPassword"
+              [label]="'account.currentPassword' | translate"
+              [invalid]="password.currentInvalid()"
+              type="password"
+              prefixIcon="lock"
+              [ltr]="true"
+              nativeAutocomplete="current-password"
+              [showErrors]="false"
+              [readOnly]="password.saving()"
+            />
+            <pb-input
+              [control]="password.form.controls.newPassword"
+              [label]="'account.newPassword' | translate"
+              type="password"
+              prefixIcon="key"
+              [ltr]="true"
+              nativeAutocomplete="new-password"
+              [showErrors]="false"
+              [readOnly]="password.saving()"
+            />
+            <pb-input
+              [control]="password.form.controls.confirmPassword"
+              [label]="'account.confirmPassword' | translate"
+              type="password"
+              prefixIcon="key"
+              [ltr]="true"
+              nativeAutocomplete="new-password"
+              [showErrors]="false"
+              [readOnly]="password.saving()"
+            />
 
-          <pb-password-rules [rules]="password.rules()" />
+            <pb-password-rules [rules]="password.rules()" />
 
-          <div class="pw__actions">
-            <pb-button
-              variant="flat"
-              type="submit"
-              icon="check"
-              [loading]="password.saving()"
-              [shrinkWhileLoading]="true"
-              [loadingText]="'account.savingLabel' | translate"
-            >
-              {{ 'account.changePassword' | translate }}
-            </pb-button>
-          </div>
-        </form>
-      </section>
-      @if (auth.can('manageUsers')) {
-        <pb-two-step (turnedOn)="sessions.load()" />
-      }
-      <pb-active-sessions #sessions />
+            <div class="pw__actions">
+              <pb-button
+                variant="flat"
+                type="submit"
+                icon="check"
+                [loading]="password.saving()"
+                [shrinkWhileLoading]="true"
+                [loadingText]="'account.savingLabel' | translate"
+              >
+                {{ 'account.changePassword' | translate }}
+              </pb-button>
+            </div>
+          </form>
+        </section>
+        @if (auth.can('manageUsers')) {
+          <pb-two-step (turnedOn)="sessions.load()" />
+        }
+        <pb-active-sessions #sessions />
+      </div>
     </div>
   </pb-page>
 }

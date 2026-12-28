@@ -1,4 +1,4 @@
-<pb-page class="list" width="wide">
+<pb-page class="list pb-no-scroll-shadows" width="wide">
   <!-- ── Header ────────────────────────────────────────────────── -->
   <pb-page-header [title]="'patients.title' | translate" [count]="countLabel()">
     @if (auth.can('editPatients')) {
@@ -162,7 +162,7 @@
       </pb-empty-state>
     } @else if (isCompact()) {
       <!-- Phone / small tablet: cards. A seven-column table is unusable here. -->
-      <ul class="cards">
+      <ul #tableWrap #scrollArea class="cards pb-list-scroll">
         @for (patient of patients(); track patient.id; let i = $index) {
           <li class="card pb-rise-row" [class.card--archived]="patient.isArchived" [style.--_i]="i">
             <a class="card__link" [routerLink]="['/patients', patient.id]">
@@ -248,7 +248,7 @@
       </ul>
     } @else {
       <!-- Desktop: sortable table. -->
-      <div #tableWrap class="table-wrap">
+      <div #tableWrap #scrollArea class="table-wrap pb-list-scroll pb-list-scroll--rounded">
         <table
           mat-table
           [dataSource]="tableRows()"

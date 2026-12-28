@@ -5,6 +5,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { getDate, getDay, getMonth, getYear } from 'date-fns-jalali';
 
 import { RegistryService } from '../../core/services/registry.service';
+import { PageScroll } from '../../core/services/page-scroll.service';
 import { AuthService } from '../../core/services/auth.service';
 import { JALALI_MONTH_KEYS, JALALI_WEEKDAY_KEYS } from '../../core/jalali/jalali-date-adapter';
 import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
@@ -64,6 +65,7 @@ export interface WorkItem {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
+  protected readonly scrolled = inject(PageScroll).scrolled;
   private readonly registry = inject(RegistryService);
   private readonly booking = inject(AppointmentBooking);
   private readonly i18n = inject(TranslateService);

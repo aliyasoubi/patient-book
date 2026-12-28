@@ -84,11 +84,33 @@ describe('Schedule, left open', () => {
         settle();
       },
       settle,
+      hint: () => el.querySelector('.schedule-note .empty'),
+      selectDay: (index: number) => {
+        el.querySelectorAll<HTMLButtonElement>('.strip__day')[index].click();
+        settle();
+      },
       names: () => [...el.querySelectorAll('.appt__name')].map((n) => n.textContent?.trim()),
       busy: () => el.querySelector('.agenda')?.getAttribute('aria-busy'),
       failed: () => !!el.querySelector('pb-load-error'),
     };
   }
+
+  it('keeps the same hint and loaded week when moving between empty days', () => {
+    range.mockReturnValue(of(book()));
+    const { hint, selectDay } = render();
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      const original = hint();
+      expect(original).not.toBeNull();
+      const requests = range.mock.calls.length;
+      selectDay(1);
+      selectDay(2);
+      expect(hint()).toBe(original);
+      expect(range).toHaveBeenCalledTimes(requests);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('shows what a colleague booked within the minute, under what is on screen', () => {
     const { wait, settle, names, busy } = render();

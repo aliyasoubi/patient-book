@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, inject, signal } from '@angular/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ToastService } from '../../shared/ui';
@@ -15,7 +16,7 @@ import { LabNameDialog } from './lab-name-dialog';
 @Component({
   selector: 'pb-lab-list-dialog',
   standalone: true,
-  imports: [MatDialogModule, TranslatePipe, PbButton, PbIconButton, PbSwitch],
+  imports: [ScrollEdges, MatDialogModule, TranslatePipe, PbButton, PbIconButton, PbSwitch],
   template: `
     <h2 mat-dialog-title>{{ 'labs.manage' | translate }}</h2>
     <mat-dialog-content>

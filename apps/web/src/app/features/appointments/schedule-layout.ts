@@ -13,6 +13,15 @@ export const SLOT_MINUTES = 15;
 export const DURATIONS = [30, 60, 90, 120, 150, 180, 210, 240] as const;
 export const DEFAULT_DURATION = 30;
 
+/** The pressed quarter is included, even when extending toward earlier hours. */
+export function bookingRange(anchor: number, cursor: number, end: number) {
+  const limit = DURATIONS[DURATIONS.length - 1];
+  const edge = Math.round(cursor / SLOT_MINUTES) * SLOT_MINUTES;
+  const minutes = Math.max(anchor + SLOT_MINUTES - limit, Math.min(anchor, edge));
+  const until = Math.min(end, minutes + limit, Math.max(anchor + SLOT_MINUTES, edge));
+  return { minutes, duration: until - minutes };
+}
+
 /** Minutes after midnight for `HH:mm`; `NaN` for anything else. */
 export function clockToMinutes(clock: string): number {
   const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());

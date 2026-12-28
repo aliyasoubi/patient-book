@@ -122,6 +122,7 @@ function priceMeta(tariff: Tariff): string | undefined {
           />
           <pb-icon-button
             class="line__remove"
+            [class.is-disabled]="lines().length === 1"
             icon="close"
             size="compact"
             [disabled]="lines().length === 1"
@@ -203,7 +204,20 @@ function priceMeta(tariff: Tariff): string | undefined {
 
     .line__remove {
       grid-area: remove;
-      padding-block-start: var(--pb-space-2);
+      margin-block-start: var(--pb-space-2);
+      border-radius: 50%;
+      transition: background-color var(--pb-duration-medium) var(--pb-ease-standard);
+
+      &:hover,
+      &:focus-within {
+        background-color: color-mix(in srgb, var(--pb-danger) 12%, transparent);
+        --mat-icon-button-icon-color: var(--pb-danger);
+      }
+
+      &.is-disabled:hover {
+        background-color: var(--pb-neutral-100);
+        cursor: not-allowed;
+      }
     }
 
     .foot {

@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <div class="store">
+  <div #scrollArea class="store pb-list-scroll">
     <!-- ── Categories: the shelves, down the side ──────────────────── -->
     <nav class="rail" [attr.aria-label]="'inventory.categoryAria' | translate">
       <span class="rail__title">{{ 'inventory.categoriesTitle' | translate }}</span>
@@ -111,7 +111,7 @@
     </nav>
 
     <!-- ── The items: one panel, a grid with a header ──────────────── -->
-    <section class="panel" [class.is-busy]="loading() && items().length > 0">
+    <section class="panel pb-list-scroll--rounded" [class.is-busy]="loading() && items().length > 0">
       <header class="panel__head">
         <div class="panel__titles">
           <h2 class="panel__title">

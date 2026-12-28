@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -16,7 +17,7 @@ import { PbBanner, PbButton, PbTextField } from '../../shared/ui';
 @Component({
   selector: 'pb-user-password-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, TranslatePipe, PbBanner, PbButton, PbTextField],
+  imports: [ReactiveFormsModule, ScrollEdges, MatDialogModule, TranslatePipe, PbBanner, PbButton, PbTextField],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <h2 mat-dialog-title>{{ 'users.resetTitle' | translate: { name: user.fullName } }}</h2>

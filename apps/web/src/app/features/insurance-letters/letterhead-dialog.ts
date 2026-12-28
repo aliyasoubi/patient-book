@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -37,7 +38,7 @@ function marginField(value: number): FormControl<string> {
 @Component({
   selector: 'pb-letterhead-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, TranslatePipe, PbBanner, PbButton, PbTextField],
+  imports: [ReactiveFormsModule, ScrollEdges, MatDialogModule, TranslatePipe, PbBanner, PbButton, PbTextField],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()">
       <h2 mat-dialog-title>{{ 'letterheadForm.title' | translate }}</h2>

@@ -60,6 +60,26 @@
   flex-direction: column;
   gap: var(--pb-space-4);
 
+  > pb-list-toolbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 111;
+    isolation: isolate;
+
+    // Cover the report and its side shadows as they pass behind the filters.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 calc(-1 * var(--pb-space-4));
+      inset-inline-start: calc(-1 * var(--list-gutter));
+      inset-inline-end: min(0px, var(--page-scrollbar-width, 0px) - var(--list-gutter));
+      z-index: -1;
+      background: var(--pb-canvas);
+      clip-path: inset(0 0 -24px);
+      pointer-events: none;
+    }
+  }
+
   &__note {
     @include type.supporting-text;
 
