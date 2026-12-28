@@ -1,3 +1,4 @@
+@use '../../../styles/page-fit';
 @use '../../../styles/surface';
 
 .count {
@@ -22,6 +23,15 @@
     margin-block-start: auto;
     padding-block-start: var(--pb-space-3);
     border-block-start: 1px solid var(--pb-neutral-200);
+
+    /* The save stays at the foot of the screen while a long shelf scrolls under it. */
+    @include page-fit.flowing {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 2;
+      padding-block: var(--pb-space-3);
+      background: var(--pb-canvas);
+    }
   }
 }
 

@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PersianCountPipe } from '../../shared/pipes/persian-number.pipe';
 import { treatmentIcon } from '../../shared/labels';
 import { PbIcon } from '../../shared/ui';
+import { scrollerOf } from '../../shared/ui/scroll-edges';
 import type { TreatmentType } from '../patients/data/patient.model';
 
 /**
@@ -33,8 +34,9 @@ export class StatsCatalogue {
     this.open.update((open) => !open);
     if (!this.open()) return;
 
-    const viewport = catalogue.closest<HTMLElement>('.pb-list-scroll');
-    if (!viewport) return;
+    const area = catalogue.closest<HTMLElement>('.pb-list-scroll');
+    if (!area) return;
+    const viewport = scrollerOf(area);
 
     // Follow the expanding grid only until the heading reaches the top.
     const reveal = () => {

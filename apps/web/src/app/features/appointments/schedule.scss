@@ -1,3 +1,5 @@
+@use '../../../styles/page-fit';
+
 :host {
   --week-bar: 4.125rem;
 }
@@ -72,6 +74,19 @@
 
 .pinned {
   position: relative;
+
+  /* Where the whole page scrolls, on the page's own ground: the book passes
+     under it and not around its corners. */
+  @include page-fit.flowing {
+    --pinned-gap: var(--pb-space-2);
+
+    position: sticky;
+    z-index: 5;
+    inset-block-start: 0;
+    margin-block-start: calc(-1 * var(--pinned-gap));
+    padding-block-start: var(--pinned-gap);
+    background: var(--pb-canvas);
+  }
 
   .strip-window,
   .nav__bar {
@@ -198,11 +213,12 @@
 
 /* No room for it in a narrower bar: over the foot of the book, by the thumb. */
 .add--floating {
-  position: absolute;
+  position: fixed;
   z-index: 5;
-  inset-block-end: var(--pb-space-5);
+  inset-block-end: calc(var(--pb-space-5) + var(--pb-toast-offset, 0px));
   inset-inline-end: var(--pb-space-5);
   margin: 0;
+  /* Once the page has eased in: until then it is what «fixed» is held by. */
   animation: add-in var(--pb-duration-long) var(--pb-duration-medium) var(--pb-ease-spring)
     backwards;
 }
@@ -328,6 +344,16 @@
 
   > * {
     grid-area: 1 / 1;
+  }
+
+  /* A phone has no room to keep for a note that is not there. */
+  @include page-fit.flowing {
+    block-size: auto;
+    margin-block: 0;
+
+    &:empty {
+      display: none;
+    }
   }
 }
 
@@ -470,8 +496,14 @@
   margin-block-end: -4px;
   overflow: clip;
   display: flex;
-
   background: var(--pb-card);
+
+  /* The day names stay under the bar, which stays too. */
+  @include page-fit.flowing {
+    position: sticky;
+    z-index: 4;
+    inset-block-start: calc(var(--week-bar) + var(--pb-space-2));
+  }
 }
 
 .heads__gutter {
@@ -617,6 +649,8 @@
 .col__book {
   -webkit-touch-callout: none;
   user-select: none;
+  /* Focused only when the form it opened closes; a ring would frame the whole day. */
+  outline: none;
   position: absolute;
   inset: 0;
   padding: 0;
@@ -686,319 +720,9 @@
   }
 }
 
-/* ── A visit ─────────────────────────────────────────────────────── */
-
-.appt {
-  --_tone: var(--pb-brand-strong);
-  --_bg: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-card));
-
-  position: absolute;
-  z-index: 1;
-  inset-inline-start: calc(var(--lane) / var(--lanes) * 100% + 3px);
-  /* The hour and the name on one line, what it is for under them. */
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'time name'
-    'meta meta';
-  align-content: start;
-  column-gap: 6px;
-  row-gap: 1px;
-  inline-size: calc(100% / var(--lanes) - 6px);
-  box-sizing: border-box;
-  /* A visit sharing its hour can be narrow: what it shows goes by its own width. */
-  container-type: inline-size;
-  overflow: hidden;
-  padding: 4px 8px;
-  border: 1px solid color-mix(in srgb, var(--_tone) 18%, transparent);
-  border-inline-start: 3px solid var(--_tone);
-  border-radius: 10px;
-  background: var(--_bg);
-  color: var(--pb-graphite);
-  font: inherit;
-  line-height: 1.4;
-  text-align: start;
-  cursor: pointer;
-  user-select: none;
-  transition:
-    box-shadow var(--pb-duration-short) var(--pb-ease-standard),
-    opacity var(--pb-duration-short) var(--pb-ease-standard),
-    transform var(--pb-duration-short) var(--pb-ease-spring);
-
-  &:hover {
-    z-index: 2;
-    box-shadow: 0 10px 22px -14px var(--_tone);
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  &:focus-visible {
-    z-index: 2;
-    outline: 2px solid var(--_tone);
-    outline-offset: 2px;
-  }
-
-  &[data-kind='labCase'] {
-    --_tone: var(--pb-cat-sky-fg);
-    --_bg: var(--pb-cat-sky-bg);
-  }
-
-  &[data-kind='followUp'] {
-    --_tone: var(--pb-cat-violet-fg);
-    --_bg: var(--pb-cat-violet-bg);
-  }
-
-  &[data-status='arrived'] {
-    --_tone: var(--pb-success-ink);
-    --_bg: var(--pb-success-container);
-  }
-
-  &[data-status='missed'] {
-    --_tone: var(--pb-neutral-400);
-    --_bg: var(--pb-well);
-
-    border-style: dashed;
-    opacity: 0.75;
-
-    .appt__name {
-      text-decoration: line-through;
-    }
-  }
-
-  /* Its hour is over and nobody has said whether they came. */
-  &.is-unmarked {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pb-warn) 55%, transparent);
-
-    .appt__time pb-icon {
-      color: var(--pb-warn-ink);
-    }
-  }
-
-  &.is-shared {
-    padding-inline: 5px;
-  }
-
-  &.is-short {
-    align-content: center;
-    padding-block: 0;
-
-    .appt__meta {
-      display: none;
-    }
-  }
-
-  /* Another dentist's, while one is looked at: still there, and still taking its unit. */
-  &.is-faded {
-    filter: grayscale(0.8);
-    opacity: 0.38;
-
-    &:hover,
-    &:focus-visible {
-      opacity: 0.8;
-    }
-  }
-
-  /* Being dragged: its old place, until it is let go. */
-  &.is-held {
-    opacity: 0.35;
-  }
-}
-
-/* A mouse can move it; a finger scrolls. */
-@media (hover: hover) and (pointer: fine) {
-  .appt.is-movable {
-    cursor: grab;
-  }
-
-  .agenda.is-dragging,
-  .agenda.is-dragging * {
-    cursor: grabbing;
-  }
-}
-
-/* The patient due about now, marked as come without opening the visit. */
-.came {
-  position: absolute;
-  z-index: 2;
-  inset-inline-end: calc((1 - (var(--lane) + 1) / var(--lanes)) * 100% + 10px);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  block-size: 28px;
-  margin-block-start: 7px;
-  padding-inline: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--pb-success-ink) 40%, transparent);
-  border-radius: 999px;
-  background: var(--pb-card);
-  color: var(--pb-success-ink);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition:
-    background-color var(--pb-duration-short) var(--pb-ease-standard),
-    transform var(--pb-duration-short) var(--pb-ease-spring);
-
-  &:hover {
-    background: var(--pb-success-container);
-  }
-
-  &:active {
-    transform: scale(0.94);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--pb-success-ink);
-    outline-offset: 2px;
-  }
-
-  &.is-short {
-    block-size: 19px;
-    margin-block-start: 1px;
-    font-size: 0.6875rem;
-  }
-}
-
-/* Where a dragged visit would land. */
-.landing {
-  position: absolute;
-  z-index: 3;
-  inset-inline: 3px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding-inline: 8px;
-  border: 2px solid var(--pb-brand);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--pb-brand) 22%, var(--pb-card));
-  box-shadow: 0 14px 28px -14px var(--pb-brand);
-  color: var(--pb-graphite);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-  transition:
-    top 110ms var(--pb-ease-standard),
-    border-color var(--pb-duration-short) var(--pb-ease-standard),
-    background-color var(--pb-duration-short) var(--pb-ease-standard);
-
-  b {
-    color: var(--pb-brand-strong);
-    font-weight: 800;
-    font-feature-settings: var(--pb-font-numeric);
-  }
-
-  em {
-    overflow: hidden;
-    margin-inline-start: auto;
-    color: var(--pb-neutral-600);
-    font-size: 0.75rem;
-    font-style: normal;
-    text-overflow: ellipsis;
-  }
-
-  /* No unit free there: allowed, and said. */
-  &.is-clash {
-    border-color: var(--pb-warn);
-    background: color-mix(in srgb, var(--pb-warn) 22%, var(--pb-card));
-    box-shadow: 0 14px 28px -14px var(--pb-warn);
-
-    b {
-      color: var(--pb-warn-ink);
-    }
-  }
-}
-
-.appt__time {
-  grid-area: time;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 3px;
-  color: var(--_tone);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  font-feature-settings: var(--pb-font-numeric);
-}
-
-/* The patient has a medical history to read, on the card behind it. */
-.appt__medical {
-  color: var(--pb-warn-ink);
-}
-
-.appt__name {
-  grid-area: name;
-  overflow: hidden;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.appt__meta {
-  grid-area: meta;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  overflow: hidden;
-  color: var(--pb-neutral-600);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  pb-icon {
-    flex: 0 0 auto;
-    color: var(--_tone);
-  }
-}
-
-.appt__what,
-.appt__dentist {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.appt__what + .appt__dentist::before {
-  content: '· ';
-}
-
-/* Too narrow for it all: the book's own hours say when, so the name says who. */
-@container (max-width: 92px) {
-  .appt__time,
-  .appt__meta {
-    display: none;
-  }
-
-  .appt__name {
-    grid-column: 1 / -1;
-    font-size: 0.6875rem;
-    line-height: 1.3;
-    white-space: normal;
-  }
-}
-
-.appt--in {
-  animation: appt-in var(--pb-duration-medium) var(--pb-ease-emphasized) backwards;
-}
-
-@keyframes appt-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .add--floating,
-  .appt--in,
-  .fade-in,
-  .day-only {
+  .fade-in {
     animation: none;
   }
 }

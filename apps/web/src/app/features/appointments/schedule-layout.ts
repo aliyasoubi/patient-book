@@ -13,13 +13,28 @@ export const SLOT_MINUTES = 15;
 export const DURATIONS = [30, 60, 90, 120, 150, 180, 210, 240] as const;
 export const DEFAULT_DURATION = 30;
 
-/** The pressed quarter is included, even when extending toward earlier hours. */
-export function bookingRange(anchor: number, cursor: number, end: number) {
-  const limit = DURATIONS[DURATIONS.length - 1];
-  const edge = Math.round(cursor / SLOT_MINUTES) * SLOT_MINUTES;
-  const minutes = Math.max(anchor + SLOT_MINUTES - limit, Math.min(anchor, edge));
-  const until = Math.min(end, minutes + limit, Math.max(anchor + SLOT_MINUTES, edge));
-  return { minutes, duration: until - minutes };
+/**
+ * The hours drawn out from the quarter pressed, down or up, that quarter
+ * included. As long as one of the lengths the form offers, so a hand that
+ * slips on a click books what the click would have; shorter only where the
+ * day ends first.
+ */
+export function bookingRange(
+  anchor: number,
+  cursor: number,
+  { start, end }: { start: number; end: number },
+): { minutes: number; duration: number } {
+  const [step] = DURATIONS;
+  const longest = DURATIONS[DURATIONS.length - 1];
+  const up = cursor < anchor;
+  const held = up ? anchor + SLOT_MINUTES : anchor;
+  const room = up ? held - start : end - held;
+  const drawn = Math.round(Math.abs(cursor - held) / step) * step;
+  const duration = Math.min(
+    room,
+    Math.max(step, Math.min(drawn, longest, Math.floor(room / step) * step)),
+  );
+  return { minutes: up ? held - duration : held, duration };
 }
 
 /** Minutes after midnight for `HH:mm`; `NaN` for anything else. */

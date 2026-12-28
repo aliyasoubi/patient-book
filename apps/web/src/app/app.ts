@@ -29,10 +29,11 @@ export class App {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       // Animate the host variable because native scrollbar thumbs don't support transitions.
       fades.set(target, target.animate([
-        { '--pb-thumb-alpha': reduced ? '18%' : '0%', easing: 'ease-out' },
+        // From, and back to, what it shows at rest: nothing, or the thumb under a mouse.
+        reduced ? { '--pb-thumb-alpha': '18%' } : { easing: 'ease-out' },
         { '--pb-thumb-alpha': '18%', offset: 0.08 },
         { '--pb-thumb-alpha': '18%', offset: 0.76, easing: 'ease-in-out' },
-        { '--pb-thumb-alpha': reduced ? '18%' : '0%' },
+        reduced ? { '--pb-thumb-alpha': '18%' } : {},
       ], 1250));
     };
     doc.addEventListener('scroll', reveal, { capture: true, passive: true });

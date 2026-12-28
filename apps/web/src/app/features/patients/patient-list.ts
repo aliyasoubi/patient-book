@@ -66,6 +66,7 @@ import {
   PbSelectField,
   PbSurface,
 } from '../../shared/ui';
+import { toListTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, SelectOption } from '../../shared/ui';
 import type { Patient, ReferralSource, TreatmentType } from './data/patient.model';
 import type { EducationLevel, Gender } from '../../core/models/common.model';
@@ -740,7 +741,8 @@ export class PatientList {
   }
 
   protected onPage(event: PageEvent): void {
-    this.tableWrap()?.nativeElement.scrollTo(0, 0);
+    const wrap = this.tableWrap()?.nativeElement;
+    if (wrap) toListTop(wrap);
     this.page.set(event.pageIndex + 1);
     this.limit.set(event.pageSize);
   }

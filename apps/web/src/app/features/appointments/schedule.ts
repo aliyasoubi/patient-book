@@ -68,6 +68,7 @@ import {
 import type { SwitcherOption } from '../../shared/ui';
 import { AppointmentBooking } from './appointment-booking';
 import { ScheduleTitle } from './schedule-title';
+import { scrollerOf } from '../../shared/ui/scroll-edges';
 import { followUpPurpose, labPurpose, type Purpose } from './appointment-labels';
 import { AppointmentSetupDialog } from './appointment-setup-dialog';
 import { openAppointmentSheet } from './appointment-sheet';
@@ -211,7 +212,7 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
     PbSwitcher,
   ],
   templateUrl: './schedule.html',
-  styleUrl: './schedule.scss',
+  styleUrls: ['./schedule.scss', './schedule-visits.scss'],
 })
 export class Schedule {
   private readonly api = inject(AppointmentService);
@@ -579,8 +580,9 @@ export class Schedule {
   private centerNow(): void {
     const host = this.host.nativeElement;
     const line = host.querySelector<HTMLElement>('.agenda > .grid > .page-track > .col > .now');
-    const page = host.querySelector<HTMLElement>('.calendar-scroll');
-    if (!line || !page) return;
+    const area = host.querySelector<HTMLElement>('.calendar-scroll');
+    if (!line || !area) return;
+    const page = scrollerOf(area);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controller = new AbortController();
     const timer = window.setTimeout(
@@ -859,7 +861,7 @@ export class Schedule {
     const track = this.weekTouch?.track;
     if (track && this.weekOffset()) {
       const transform = track.style.transform;
-      track.style.removeProperty('transform');
+      track.style.transform = '';
       track.animate([{ transform }, { transform: 'translateX(0)' }], {
         duration: 340,
         easing: calendarSpring,
@@ -909,7 +911,7 @@ export class Schedule {
     if (!this.swipeOffset) return;
     for (const track of this.host.nativeElement.querySelectorAll<HTMLElement>('.agenda > .grid')) {
       const transform = track.style.transform;
-      track.style.removeProperty('transform');
+      track.style.transform = '';
       track.animate([{ transform }, { transform: 'translateX(0)' }], {
         duration: 620,
         easing: calendarSpring,
@@ -967,7 +969,7 @@ export class Schedule {
       const interrupted = previous && active.length ? getComputedStyle(track).transform : null;
       const old = track.cloneNode(true) as HTMLElement;
       active.forEach((animation) => animation.cancel());
-      track.style.removeProperty('transform');
+      track.style.transform = '';
       previous?.remove();
       old.style.transform = interrupted ?? '';
       old.inert = true;
@@ -1017,7 +1019,7 @@ export class Schedule {
       const timer = window.setTimeout(() => {
         this.swipe = undefined;
         this.rangeStart = { id: event.pointerId, y: event.clientY, key: col.key, minutes };
-        this.hover.set({ key: col.key, minutes, duration: SLOT_MINUTES });
+        this.hover.set({ key: col.key, ...bookingRange(minutes, minutes, this.hours()) });
       }, 360);
       hold.signal.addEventListener('abort', () => clearTimeout(timer));
       target.addEventListener(
@@ -1071,7 +1073,7 @@ export class Schedule {
       if (!this.hover()?.duration && Math.abs(event.clientY - start.y) < DRAG_SLACK) return;
       const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
       const cursor = this.hours().start + Math.max(0, event.clientY - rect.top) / PPM;
-      const range = bookingRange(start.minutes, cursor, this.hours().end);
+      const range = bookingRange(start.minutes, cursor, this.hours());
       this.hover.set({ key: start.key, ...range });
       return;
     }

@@ -91,7 +91,7 @@
           [length]="archivedTotal()"
           [page]="page()"
           [pageSize]="limit()"
-          (pageChange)="scrollArea.scrollTop = 0; onPage($event)"
+          (pageChange)="onPage($event, scrollArea)"
         />
       }
     }

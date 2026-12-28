@@ -1,3 +1,5 @@
+@use '../../../styles/page-fit';
+
 /*
  * The store, laid out the way a stockroom is kept: four figures across the
  * top that are also the filters, the categories down the side like labelled
@@ -282,13 +284,17 @@
   border-inline: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
   border-radius: 20px;
   background: var(--pb-surface);
-
   transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
   animation: store-rise var(--pb-duration-extra-long) 120ms var(--pb-ease-emphasized) backwards;
 
   &::before,
   &::after {
     margin-inline: -1px;
+  }
+
+  @include page-fit.flowing {
+    overflow: clip;
+    border-block: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
   }
 
   /* A new answer on its way: the old one stays, dimmed. */
@@ -299,10 +305,6 @@
 
 /* One height for everything in the head row: the search box and the chip beside it. */
 .panel__head {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: var(--pb-surface);
   --pb-search-height: 40px;
   --pb-chip-height: 40px;
 
@@ -311,6 +313,13 @@
   align-items: center;
   gap: var(--pb-space-3);
   padding: var(--pb-space-4) var(--pb-space-5);
+  background: var(--pb-surface);
+
+  @include page-fit.fitted {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
 }
 
 .panel__titles {

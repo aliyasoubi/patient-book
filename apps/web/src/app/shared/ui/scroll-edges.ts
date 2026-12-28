@@ -8,6 +8,18 @@ export class ScrollEdges {
   }
 }
 
+/** What scrolls a page's list: the list itself, or the whole page where it is not fitted to the window. */
+export function scrollerOf(area: HTMLElement): HTMLElement {
+  if (getComputedStyle(area).overflowY === 'auto') return area;
+  return area.closest<HTMLElement>('main.page') ?? area;
+}
+
+/** Back to the list's first row, as when its next page comes in. */
+export function toListTop(area: HTMLElement): void {
+  if (scrollerOf(area) === area) area.scrollTop = 0;
+  else area.scrollIntoView({ block: 'start' });
+}
+
 export function watchScrollEdges(area: HTMLElement, onResize?: () => void): () => void {
   const update = () => {
     const maxScroll = area.scrollHeight - area.clientHeight;
