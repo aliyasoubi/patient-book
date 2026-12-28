@@ -13,6 +13,30 @@ export const SLOT_MINUTES = 15;
 export const DURATIONS = [30, 60, 90, 120, 150, 180, 210, 240] as const;
 export const DEFAULT_DURATION = 30;
 
+/**
+ * The hours drawn out from the quarter pressed, down or up, that quarter
+ * included. As long as one of the lengths the form offers, so a hand that
+ * slips on a click books what the click would have; shorter only where the
+ * day ends first.
+ */
+export function bookingRange(
+  anchor: number,
+  cursor: number,
+  { start, end }: { start: number; end: number },
+): { minutes: number; duration: number } {
+  const [step] = DURATIONS;
+  const longest = DURATIONS[DURATIONS.length - 1];
+  const up = cursor < anchor;
+  const held = up ? anchor + SLOT_MINUTES : anchor;
+  const room = up ? held - start : end - held;
+  const drawn = Math.round(Math.abs(cursor - held) / step) * step;
+  const duration = Math.min(
+    room,
+    Math.max(step, Math.min(drawn, longest, Math.floor(room / step) * step)),
+  );
+  return { minutes: up ? held - duration : held, duration };
+}
+
 /** Minutes after midnight for `HH:mm`; `NaN` for anything else. */
 export function clockToMinutes(clock: string): number {
   const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());

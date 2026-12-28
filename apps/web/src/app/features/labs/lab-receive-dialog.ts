@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { Component, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -26,7 +27,7 @@ const DEFAULT_PARTS_DAYS = '7';
 @Component({
   selector: 'pb-lab-receive-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, TranslatePipe, PbButton, PbSelectField],
+  imports: [ReactiveFormsModule, ScrollEdges, MatDialogModule, TranslatePipe, PbButton, PbSelectField],
   template: `
     <h2 mat-dialog-title>{{ 'labReceive.title' | translate }}</h2>
     <mat-dialog-content class="body">

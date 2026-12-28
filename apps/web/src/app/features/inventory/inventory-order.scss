@@ -1,5 +1,9 @@
 @use '../../../styles/surface';
 
+.supplier + .supplier {
+  margin-block-start: var(--pb-page-gap);
+}
+
 .supplier {
   display: flex;
   flex-direction: column;

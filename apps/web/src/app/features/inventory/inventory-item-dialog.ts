@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -110,7 +111,7 @@ export const MAX_SUGGESTIONS = 8;
 @Component({
   selector: 'pb-inventory-item-dialog',
   standalone: true,
-  imports: [
+  imports: [ScrollEdges,
     InventoryExpiryField,
     ReactiveFormsModule,
     MatDialogModule,

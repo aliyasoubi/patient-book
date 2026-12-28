@@ -17,6 +17,7 @@
   @if (loading()) {
     <pb-form-skeleton [steps]="[2, 3, 3]" />
   } @else {
+  <div #scrollArea class="pb-list-scroll pb-form-scroll">
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="pb-form">
     <div class="pb-form__main">
       <!-- ── 1. Who, what, when ───────────────────────────────────── -->
@@ -316,5 +317,6 @@
       </pb-button>
     </ng-template>
   </form>
+  </div>
   }
 </pb-page>

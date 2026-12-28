@@ -1,9 +1,22 @@
 @use '../../../styles/surface';
 @use '../../../styles/type';
 
+.insurance-letters[data-width='wide'] {
+  padding-block-end: 0;
+}
+
+.pb-list-scroll.is-scrolled {
+  --top-corner: var(--solid);
+}
+
 .cards {
   @include surface.card-columns(320px);
   column-count: 3;
+  margin-block-end: var(--pb-page-block-end);
+
+  @media (max-width: 700px) {
+    margin-block-end: var(--pb-page-block-end-compact);
+  }
 }
 
 .card {

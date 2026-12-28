@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -37,7 +38,7 @@ const describe = (i: InventoryItem): string => [i.brand, i.spec].filter(Boolean)
 @Component({
   selector: 'pb-tariff-product-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, TranslatePipe, PbBanner, PbButton, PbTextField],
+  imports: [ReactiveFormsModule, ScrollEdges, MatDialogModule, TranslatePipe, PbBanner, PbButton, PbTextField],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()">
       <h2 mat-dialog-title>

@@ -1,6 +1,6 @@
 <div class="dash">
   <!-- ── Greeting and the day's actions ─────────────────────────── -->
-  <header class="dash__head dash__rise" style="--d: 0">
+  <header class="dash__head dash__rise" [class.is-scrolled]="scrolled()" style="--d: 0">
     <div class="dash__hello">
       <h1 class="dash__title">{{ greeting() }}</h1>
       <p class="dash__date">

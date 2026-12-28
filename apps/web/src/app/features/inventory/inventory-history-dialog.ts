@@ -1,3 +1,4 @@
+import { ScrollEdges } from '../../shared/ui/scroll-edges';
 import { FaDatePipe } from '../../shared/pipes/jalali.pipe';
 import { Component, inject, signal } from '@angular/core';
 import {
@@ -53,6 +54,7 @@ const EXPIRY_TONE: Record<ExpiryState, StatusTone> = {
     FaDatePipe,
     PbLoadingDots,
     InventoryExpiryPipe,
+    ScrollEdges,
     MatDialogModule,
     MatIconModule,
     TranslatePipe,

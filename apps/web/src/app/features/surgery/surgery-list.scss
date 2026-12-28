@@ -43,7 +43,7 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--pb-space-2);
-  block-size: 44px;
+  block-size: var(--pb-search-height);
   padding-inline: var(--pb-space-4) var(--pb-space-3);
   border: 0;
   border-radius: 14px;
@@ -101,11 +101,10 @@
     auto;
 
   container: fu / inline-size;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
   border-radius: 20px;
   background: var(--pb-surface);
-  box-shadow: var(--pb-shadow-sm);
   transition: opacity var(--pb-duration-medium) var(--pb-ease-standard);
   animation: fu-rise var(--pb-duration-extra-long) 120ms var(--pb-ease-emphasized) backwards;
 
@@ -116,6 +115,9 @@
 }
 
 .sheet__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: var(--fu-columns);
   gap: var(--pb-space-4);

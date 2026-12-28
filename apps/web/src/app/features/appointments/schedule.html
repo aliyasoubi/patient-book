@@ -27,7 +27,9 @@
               | translate
           "
         />
-        <h2 class="nav__title" aria-live="polite">{{ title() }}</h2>
+        <h2 class="nav__title" aria-live="polite">
+          <pb-schedule-title [label]="title()" [date]="selected()" />
+        </h2>
         <pb-icon-button
           icon="chevron_left"
           (click)="shift(1)"
@@ -110,7 +112,6 @@
             />
           </div>
         </mat-menu>
-        <!-- Here, not in the page's header: the book opens scrolled past that. -->
         @if (canEdit) {
           <pb-button
             class="add"
@@ -126,26 +127,53 @@
       </div>
 
       @if (view() === 'day') {
-        <div class="strip" role="group" [attr.aria-label]="'appointments.weekAria' | translate">
-          @for (d of strip(); track d.key) {
-            <button
-              type="button"
-              class="strip__day"
-              [class.is-selected]="d.selected"
-              [class.is-today]="d.today"
-              [attr.aria-pressed]="d.selected"
-              [attr.aria-current]="d.today ? 'date' : null"
-              [attr.aria-label]="d.label"
-              (click)="select(d.date)"
-            >
-              <span class="strip__weekday">{{ d.weekday }}</span>
-              <span class="strip__number">{{ d.dayNumber }}</span>
-              <span class="strip__count" [class.is-empty]="!d.count">
-                @if (d.count) {
-                  {{ faNum(d.count) }}
-                }
-              </span>
-            </button>
+        <div
+          class="strip-window"
+          [style.--pb-day-position]="selectedColumn() - 1"
+          (pointerdown)="startWeekSwipe($event)"
+          (pointermove)="moveWeekSwipe($event)"
+          (pointercancel)="cancelWeekSwipe()"
+          (pointerup)="finishWeekSwipe($event)"
+        >
+          <div class="strip" role="group" [attr.aria-label]="'appointments.weekAria' | translate">
+            <span
+              class="strip__indicator"
+              aria-hidden="true"
+              [style.grid-column-start]="selectedColumn()"
+              [style.grid-column-end]="selectedColumn() + 1"
+            ></span>
+            @for (d of strip(); track d.key) {
+              <button
+                type="button"
+                class="strip__day"
+                [style.--day-index]="$index"
+                [class.is-selected]="d.selected"
+                [class.is-today]="d.today"
+                [attr.aria-pressed]="d.selected"
+                [attr.aria-current]="d.today ? 'date' : null"
+                [attr.aria-label]="d.label"
+                (click)="select(d.date)"
+              >
+                <span class="strip__weekday">{{ d.weekday }}</span>
+                <span class="strip__number">{{ d.dayNumber }}</span>
+                <span class="strip__count" [class.is-empty]="!d.count">
+                  @if (d.count) {
+                    {{ faNum(d.count) }}
+                  }
+                </span>
+              </button>
+            }
+          </div>
+          @if (adjacentWeek(); as preview) {
+            <div class="strip adjacent" inert [style.transform]="preview.transform">
+              @for (day of preview.days; track day.key) {
+                <div class="strip__day">
+                  <span class="strip__weekday">{{ day.weekday }}</span>
+                  <span class="strip__number">{{ day.dayNumber }}</span>
+                  <span class="strip__count is-empty"></span>
+                </div>
+              }
+            </div>
           }
         </div>
       }
@@ -156,54 +184,53 @@
     <pb-load-error [message]="'appointments.loadFailed' | translate" (retry)="reload()" />
   }
 
-  @if (dayOnly().length) {
-    <section class="day-only" [attr.aria-label]="'appointments.dayOnlyTitle' | translate">
-      <span class="day-only__title">
-        <pb-icon name="clock" [size]="16" />
-        {{ 'appointments.dayOnlyTitle' | translate }}
-      </span>
-      <div class="day-only__items">
-        @for (item of dayOnly(); track item.d.id) {
-          <button
-            type="button"
-            class="day-only__item"
-            [attr.data-kind]="item.d.kind"
-            [disabled]="!canEdit"
-            (click)="giveHour(item.d)"
-          >
-            <pb-icon [name]="item.purpose.icon" [size]="16" />
-            <strong>{{ item.d.recordedName }}</strong>
-            <span class="day-only__purpose">{{ item.purpose.label }}</span>
-            @if (item.day) {
-              <span class="day-only__day">{{ item.day }}</span>
-            }
-            @if (canEdit) {
-              <span class="day-only__action">{{ 'appointments.giveHour' | translate }}</span>
-            }
-          </button>
-        }
-      </div>
-    </section>
-  }
+  <div class="schedule-note">
+    @if (dayOnly().length) {
+      <section
+        class="day-only"
+        animate.enter="note-in"
+        animate.leave="note-out"
+        [attr.aria-label]="'appointments.dayOnlyTitle' | translate"
+      >
+        <span class="day-only__title">
+          <pb-icon name="clock" [size]="16" />
+          {{ 'appointments.dayOnlyTitle' | translate }}
+        </span>
+        <div class="day-only__items">
+          @for (item of dayOnly(); track item.d.id) {
+            <button
+              type="button"
+              class="day-only__item"
+              [attr.data-kind]="item.d.kind"
+              [disabled]="!canEdit"
+              (click)="giveHour(item.d)"
+            >
+              <pb-icon [name]="item.purpose.icon" [size]="16" />
+              <strong>{{ item.d.recordedName }}</strong>
+              <span class="day-only__purpose">{{ item.purpose.label }}</span>
+              @if (item.day) {
+                <span class="day-only__day">{{ item.day }}</span>
+              }
+              @if (canEdit) {
+                <span class="day-only__action">{{ 'appointments.giveHour' | translate }}</span>
+              }
+            </button>
+          }
+        </div>
+      </section>
+    }
 
-  @if (dayEmpty()) {
-    <p class="empty" animate.enter="fade-in">
-      <pb-icon name="calendar-time" [size]="18" />
-      {{ (canEdit ? 'appointments.dayEmptyBook' : 'appointments.dayEmpty') | translate }}
-    </p>
-  }
-
-  <section
-    class="agenda"
-    [attr.data-view]="view()"
-    [class.is-loading]="loading()"
-    [class.is-dragging]="!!drag()"
-    [style.--ppm]="ppm"
-    [attr.aria-busy]="loading()"
-  >
-    @if (view() === 'week') {
-      <div class="heads">
-        <span class="heads__gutter"></span>
+    @if (dayEmpty()) {
+      <p class="empty" animate.enter="note-in" animate.leave="note-out">
+        <pb-icon name="calendar-time" [size]="18" />
+        {{ (canEdit ? 'appointments.dayEmptyBook' : 'appointments.dayEmpty') | translate }}
+      </p>
+    }
+  </div>
+  @if (view() === 'week') {
+    <div class="heads" (pointerdown)="startWeekSwipe($event)" (pointerup)="finishWeekSwipe($event)">
+      <span class="heads__gutter"></span>
+      <div class="page-track">
         @for (col of columns(); track col.key) {
           <button
             type="button"
@@ -220,135 +247,162 @@
           </button>
         }
       </div>
-    }
+    </div>
+  }
 
-    <div class="grid" [style.height.px]="gridHeight()">
-      <div class="hours" aria-hidden="true">
-        @for (mark of hourMarks(); track mark.top) {
-          <span class="hours__mark" [style.top.px]="mark.top">{{ mark.label }}</span>
-        }
-      </div>
-
-      @for (col of columns(); track col.key) {
-        <div class="col" [class.is-today]="col.today">
-          <!-- A free hour, clicked, is booked. Off the tab order: from the
-               keyboard, «نوبت جدید» books, with the hour picked in its form. -->
-          @if (canEdit) {
-            <button
-              type="button"
-              class="col__book"
-              tabindex="-1"
-              [attr.aria-label]="'appointments.new' | translate"
-              (pointermove)="onPointer($event, col)"
-              (pointerleave)="hover.set(null)"
-              (click)="onGridClick($event, col)"
-            ></button>
-          }
-          @if (hover(); as h) {
-            @if (h.key === col.key) {
-              <span
-                class="ghost"
-                aria-hidden="true"
-                [style.top.px]="(h.minutes - hours().start) * ppm"
-              >
-                <pb-icon name="plus" [size]="14" />
-                {{ faNum(clock(h.minutes)) }}
-              </span>
-            }
-          }
-
-          @if (col.today && nowTop() !== null) {
-            <span class="now" aria-hidden="true" [style.top.px]="nowTop()"></span>
-          }
-
-          @for (b of col.blocks; track b.a.id) {
-            <button
-              type="button"
-              class="appt"
-              animate.enter="appt--in"
-              [attr.data-status]="b.a.status"
-              [attr.data-kind]="b.purpose?.kind ?? 'visit'"
-              [class.is-short]="b.height < roomy"
-              [class.is-shared]="b.lanes > 1"
-              [class.is-unmarked]="b.unmarked"
-              [class.is-movable]="canEdit && b.a.status === 'booked'"
-              [class.is-held]="drag()?.a?.id === b.a.id"
-              [class.is-faded]="b.faded"
-              [style.top.px]="b.top"
-              [style.height.px]="b.height"
-              [style.--lane]="b.lane"
-              [style.--lanes]="b.lanes"
-              [attr.aria-label]="blockLabel(b)"
-              (pointerdown)="grab($event, b.a)"
-              (click)="open(b.a, $event)"
-            >
-              <span class="appt__time">
-                {{ faNum(b.a.time) }}
-                @if (b.a.status === 'arrived') {
-                  <pb-icon name="circle-check" [size]="14" />
-                } @else if (b.a.status === 'missed') {
-                  <pb-icon name="calendar-x" [size]="14" />
-                } @else if (b.unmarked) {
-                  <pb-icon name="alert-circle" [size]="14" />
-                }
-                @if (b.a.patient?.medicalHistory) {
-                  <pb-icon class="appt__medical" name="clipboard-heart" [size]="14" />
-                }
-              </span>
-              <strong class="appt__name">{{ b.a.recordedName }}</strong>
-              @if (b.purpose || b.a.reason || b.dentist) {
-                <span class="appt__meta">
-                  @if (b.purpose; as p) {
-                    <pb-icon [name]="p.icon" [size]="13" />
-                  }
-                  @if (b.purpose?.label || b.a.reason; as what) {
-                    <span class="appt__what">{{ what }}</span>
-                  }
-                  @if (b.dentist) {
-                    <span class="appt__dentist">{{ b.dentist }}</span>
-                  }
-                </span>
-              }
-            </button>
-            @if (b.arriving) {
-              <button
-                type="button"
-                class="came"
-                animate.enter="fade-in"
-                [class.is-short]="b.height < roomy"
-                [style.top.px]="b.top"
-                [style.--lane]="b.lane"
-                [style.--lanes]="b.lanes"
-                [attr.aria-label]="
-                  'appointments.arriveAria' | translate: { name: b.a.recordedName }
-                "
-                (click)="arrive(b.a)"
-              >
-                <pb-icon name="check" [size]="14" />
-                {{ 'appointments.markArrived' | translate }}
-              </button>
-            }
-          }
-
-          @if (landing(); as l) {
-            @if (l.key === col.key) {
-              <span
-                class="landing"
-                aria-hidden="true"
-                [class.is-clash]="l.clash"
-                [style.top.px]="l.top"
-                [style.height.px]="l.height"
-              >
-                <b>{{ l.time }}</b>
-                {{ l.name }}
-                @if (l.note) {
-                  <em>{{ l.note | translate }}</em>
-                }
-              </span>
-            }
+  <div #scrollArea class="pb-list-scroll pb-list-scroll--rounded calendar-scroll">
+    <section
+      class="agenda"
+      (pointerdown)="startSwipe($event)"
+      (pointermove)="moveSwipe($event)"
+      (pointercancel)="resetSwipe()"
+      (pointerup)="endSwipe($event)"
+      [attr.data-view]="view()"
+      [class.is-loading]="loading()"
+      [class.is-dragging]="!!drag()"
+      [style.--ppm]="ppm"
+      [attr.aria-busy]="loading()"
+    >
+      <div class="grid" [style.height.px]="gridHeight()">
+        <div class="hours" aria-hidden="true">
+          @for (mark of hourMarks(); track mark.top) {
+            <span class="hours__mark" [style.top.px]="mark.top">{{ mark.label }}</span>
           }
         </div>
-      }
-    </div>
-  </section>
+
+        <div class="page-track">
+          @for (col of columns(); track col.key) {
+            <div class="col" [class.is-today]="col.today">
+              <!-- A free hour, clicked, is booked. Off the tab order: from the
+               keyboard, «نوبت جدید» books, with the hour picked in its form. -->
+              @if (canEdit) {
+                <button
+                  type="button"
+                  class="col__book"
+                  tabindex="-1"
+                  [attr.aria-label]="'appointments.new' | translate"
+                  (pointermove)="onPointer($event, col)"
+                  (pointerdown)="beginRange($event, col)"
+                  (pointerup)="finishRange($event, col)"
+                  (pointercancel)="cancelRange()"
+                  (lostpointercapture)="cancelRange()"
+                  (pointerleave)="!rangeStart && hover.set(null)"
+                  (click)="onGridClick($event, col)"
+                ></button>
+              }
+              @if (hover(); as h) {
+                @if (h.key === col.key) {
+                  <span
+                    class="ghost"
+                    [class.is-selecting]="h.duration"
+                    [style.height.px]="h.duration ? h.duration * ppm : null"
+                    aria-hidden="true"
+                    [style.top.px]="(h.minutes - hours().start) * ppm"
+                  >
+                    <pb-icon name="plus" [size]="14" />
+                    {{ faNum(clock(h.minutes)) }}
+                    @if (h.duration) {
+                      <span>– {{ faNum(clock(h.minutes + h.duration)) }}</span>
+                    }
+                  </span>
+                }
+              }
+
+              @if (col.today && nowTop() !== null) {
+                <span class="now" aria-hidden="true" [style.top.px]="nowTop()"></span>
+              }
+
+              @for (b of col.blocks; track b.a.id) {
+                <button
+                  type="button"
+                  class="appt"
+                  [attr.data-visit-id]="b.a.id"
+                  animate.enter="appt--in"
+                  [attr.data-status]="b.a.status"
+                  [attr.data-kind]="b.purpose?.kind ?? 'visit'"
+                  [class.is-short]="b.height < roomy"
+                  [class.is-shared]="b.lanes > 1"
+                  [class.is-unmarked]="b.unmarked"
+                  [class.is-movable]="canEdit && b.a.status === 'booked'"
+                  [class.is-held]="drag()?.a?.id === b.a.id"
+                  [class.is-faded]="b.faded"
+                  [style.top.px]="b.top"
+                  [style.height.px]="b.height"
+                  [style.--lane]="b.lane"
+                  [style.--lanes]="b.lanes"
+                  [attr.aria-label]="blockLabel(b)"
+                  (pointerdown)="grab($event, b.a)"
+                  (click)="open(b.a, $event)"
+                >
+                  <span class="appt__time">
+                    {{ faNum(b.a.time) }}
+                    @if (b.a.status === 'arrived') {
+                      <pb-icon name="circle-check" [size]="14" />
+                    } @else if (b.a.status === 'missed') {
+                      <pb-icon name="calendar-x" [size]="14" />
+                    } @else if (b.unmarked) {
+                      <pb-icon name="alert-circle" [size]="14" />
+                    }
+                    @if (b.a.patient?.medicalHistory) {
+                      <pb-icon class="appt__medical" name="clipboard-heart" [size]="14" />
+                    }
+                  </span>
+                  <strong class="appt__name">{{ b.a.recordedName }}</strong>
+                  @if (b.purpose || b.a.reason || b.dentist) {
+                    <span class="appt__meta">
+                      @if (b.purpose; as p) {
+                        <pb-icon [name]="p.icon" [size]="13" />
+                      }
+                      @if (b.purpose?.label || b.a.reason; as what) {
+                        <span class="appt__what">{{ what }}</span>
+                      }
+                      @if (b.dentist) {
+                        <span class="appt__dentist">{{ b.dentist }}</span>
+                      }
+                    </span>
+                  }
+                </button>
+                @if (b.arriving) {
+                  <button
+                    type="button"
+                    class="came"
+                    animate.enter="fade-in"
+                    [class.is-short]="b.height < roomy"
+                    [style.top.px]="b.top"
+                    [style.--lane]="b.lane"
+                    [style.--lanes]="b.lanes"
+                    [attr.aria-label]="
+                      'appointments.arriveAria' | translate: { name: b.a.recordedName }
+                    "
+                    (click)="arrive(b.a)"
+                  >
+                    <pb-icon name="check" [size]="14" />
+                    {{ 'appointments.markArrived' | translate }}
+                  </button>
+                }
+              }
+
+              @if (landing(); as l) {
+                @if (l.key === col.key) {
+                  <span
+                    class="landing"
+                    aria-hidden="true"
+                    [class.is-clash]="l.clash"
+                    [style.top.px]="l.top"
+                    [style.height.px]="l.height"
+                  >
+                    <b>{{ l.time }}</b>
+                    {{ l.name }}
+                    @if (l.note) {
+                      <em>{{ l.note | translate }}</em>
+                    }
+                  </span>
+                }
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
 </pb-page>

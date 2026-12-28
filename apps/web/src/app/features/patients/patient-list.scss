@@ -4,42 +4,7 @@
   display: block;
 }
 
-/*
- * Desktop: the register is fitted to the screen. Header, toolbar and
- * paginator stay where they are and the rows scroll inside the table, so
- * the sticky column header has a scroll container that actually scrolls —
- * inserted into a page that scrolled as a whole, it scrolled away with it.
- * The paginator is always in view for the same reason.
- *
- * The card layout (`.is-compact`, set by the component from its own width)
- * keeps the page-scrolling flow: a phone scrolls its whole screen.
- */
-:host:not(.is-compact) {
-  height: 100%;
-
-  .list {
-    height: 100%;
-    box-sizing: border-box;
-  }
-
-  .list__results,
-  .table-wrap {
-    flex: 0 1 auto;
-    min-height: 0;
-  }
-
-  .table-wrap {
-    overflow: auto;
-    /* Room for the scrollbar always: rows arriving must not narrow the table. */
-    scrollbar-gutter: stable;
-  }
-}
-
 .list {
-  > * {
-    flex: 0 0 auto;
-  }
-
   &__new {
     flex: 0 0 auto;
   }
@@ -47,6 +12,8 @@
   // While any filter is on, the outline and label take the primary colour,
   // so the button reads as "set". Its height comes from pb-list-toolbar.
   &__results {
+    flex: 0 1 auto;
+    min-block-size: 0;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -120,15 +87,15 @@
   // z-index and would otherwise paint over the progress bar laid above.
   position: relative;
   z-index: 0;
-  border: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
-  border-radius: 20px;
-  background: var(--pb-surface);
-  box-shadow: var(--pb-shadow-sm);
+  scroll-padding-block-start: 56px;
 }
 
 .table {
   width: 100%;
-  background: transparent;
+  overflow: clip;
+  border: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
+  border-radius: 20px;
+  background: var(--pb-surface);
 
   th {
     block-size: 48px;

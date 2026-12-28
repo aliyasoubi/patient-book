@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_END,
   DAY_START,
+  DURATIONS,
+  bookingRange,
   clashes,
   clockToMinutes,
   fitOf,
@@ -12,6 +14,35 @@ import {
   minutesToClock,
   slotsFor,
 } from './schedule-layout';
+
+describe('bookingRange', () => {
+  const day = { start: DAY_START, end: DAY_END };
+
+  it('snaps the end and includes the pressed quarter when dragging up', () => {
+    expect(bookingRange(600, 659, day)).toEqual({ minutes: 600, duration: 60 });
+    expect(bookingRange(600, 556, day)).toEqual({ minutes: 555, duration: 60 });
+  });
+
+  it('keeps the preview within the day and the longest offered duration', () => {
+    expect(bookingRange(600, 900, day).duration).toBe(240);
+    expect(bookingRange(900, 500, day)).toEqual({ minutes: 675, duration: 240 });
+    expect(bookingRange(DAY_END - 15, DAY_END + 30, day).duration).toBe(15);
+  });
+
+  it('books the usual half hour when the hand only slips on a click', () => {
+    expect(bookingRange(600, 600, day)).toEqual({ minutes: 600, duration: 30 });
+    expect(bookingRange(600, 606, day)).toEqual({ minutes: 600, duration: 30 });
+    expect(bookingRange(600, 594, day)).toEqual({ minutes: 585, duration: 30 });
+  });
+
+  it('draws only lengths the form offers, and never starts before the day', () => {
+    for (let cursor = DAY_START; cursor <= DAY_END; cursor += 5) {
+      const { minutes, duration } = bookingRange(DAY_START + 30, cursor, day);
+      expect(DURATIONS).toContain(duration);
+      expect(minutes).toBeGreaterThanOrEqual(DAY_START);
+    }
+  });
+});
 
 const visit = (id: string, from: string, to: string) => ({
   id,

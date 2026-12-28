@@ -34,51 +34,53 @@
         "
       />
     } @else {
-      <div class="cards">
-        @for (template of sorted(); track template.id) {
-          <article
-            class="card"
-            [class.card--saved]="savedId() === template.id"
-            animate.enter="pb-enter"
-          >
-            <header class="card__head">
-              <h2 class="card__title" dir="auto">{{ template.title }}</h2>
-              @if (canEdit()) {
-                <pb-icon-button
-                  icon="edit"
-                  [ariaLabel]="'insuranceLetters.editOne' | translate: { name: template.title }"
-                  [tooltip]="'insuranceLetterForm.editTitle' | translate"
-                  (click)="edit(template)"
-                />
+      <div #scrollArea class="pb-list-scroll">
+        <div class="cards">
+          @for (template of sorted(); track template.id) {
+            <article
+              class="card"
+              [class.card--saved]="savedId() === template.id"
+              animate.enter="pb-enter"
+            >
+              <header class="card__head">
+                <h2 class="card__title" dir="auto">{{ template.title }}</h2>
+                @if (canEdit()) {
+                  <pb-icon-button
+                    icon="edit"
+                    [ariaLabel]="'insuranceLetters.editOne' | translate: { name: template.title }"
+                    [tooltip]="'insuranceLetterForm.editTitle' | translate"
+                    (click)="edit(template)"
+                  />
+                }
+              </header>
+              @if (template.kind === 'estimate') {
+                <pb-status-chip class="card__kind" tone="neutral">{{
+                  'insuranceLetters.kindEstimate' | translate
+                }}</pb-status-chip>
               }
-            </header>
-            @if (template.kind === 'estimate') {
-              <pb-status-chip class="card__kind" tone="neutral">{{
-                'insuranceLetters.kindEstimate' | translate
-              }}</pb-status-chip>
-            }
-            <p class="card__body">{{ template.body }}</p>
-            <div class="card__services">
-              <span class="card__services-label">{{
-                'insuranceLetters.services' | translate
-              }}</span>
-              @for (category of template.categories; track category) {
-                <pb-status-chip tone="primary">{{ category }}</pb-status-chip>
+              <p class="card__body">{{ template.body }}</p>
+              <div class="card__services">
+                <span class="card__services-label">{{
+                  'insuranceLetters.services' | translate
+                }}</span>
+                @for (category of template.categories; track category) {
+                  <pb-status-chip tone="primary">{{ category }}</pb-status-chip>
+                }
+              </div>
+              @if (canWrite()) {
+                <pb-button
+                  class="card__write"
+                  variant="text"
+                  icon="print"
+                  [link]="['/insurance-letters', 'new']"
+                  [queryParams]="{ draft: template.id }"
+                >
+                  {{ 'insuranceLetters.write' | translate }}
+                </pb-button>
               }
-            </div>
-            @if (canWrite()) {
-              <pb-button
-                class="card__write"
-                variant="text"
-                icon="print"
-                [link]="['/insurance-letters', 'new']"
-                [queryParams]="{ draft: template.id }"
-              >
-                {{ 'insuranceLetters.write' | translate }}
-              </pb-button>
-            }
-          </article>
-        }
+            </article>
+          }
+        </div>
       </div>
     }
   }

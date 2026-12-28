@@ -18,6 +18,7 @@
       <pb-load-error [message]="'insuranceLetterCompose.loadFailed' | translate" (retry)="load()" />
     }
     @default {
+      <div #scrollArea class="pb-list-scroll pb-form-scroll">
       <form [formGroup]="form" (ngSubmit)="submit('print')" novalidate class="pb-form letter-form">
         <div class="pb-form__main">
           @if (formError(); as message) {
@@ -153,6 +154,7 @@
           </pb-button>
         </ng-template>
       </form>
+      </div>
     }
   }
 </pb-page>

@@ -8,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -66,6 +67,8 @@ import {
 } from '../../shared/ui';
 import type { SwitcherOption } from '../../shared/ui';
 import { AppointmentBooking } from './appointment-booking';
+import { ScheduleTitle } from './schedule-title';
+import { scrollerOf } from '../../shared/ui/scroll-edges';
 import { followUpPurpose, labPurpose, type Purpose } from './appointment-labels';
 import { AppointmentSetupDialog } from './appointment-setup-dialog';
 import { openAppointmentSheet } from './appointment-sheet';
@@ -74,6 +77,7 @@ import { AppointmentService } from './data/appointment.service';
 import { AppointmentSetupService } from './data/appointment-setup.service';
 import {
   SLOT_MINUTES,
+  bookingRange,
   clockToMinutes,
   fitOf,
   gridHours,
@@ -84,8 +88,39 @@ import {
 
 type View = 'day' | 'week';
 
+// Exact underdamped unit step, sampled for the compositor (mass 1, k 400, damping 30).
+// The same displacement drives both pages so they stay joined through overshoot.
+const calendarSpring = (() => {
+  const decay = 15;
+  const frequency = Math.sqrt(400 - decay ** 2);
+  const samples = Array.from({ length: 81 }, (_, index) => {
+    const t = (index / 80) * 0.66;
+    const phase = frequency * t;
+    const displacement =
+      Math.exp(-decay * t) * (Math.cos(phase) + (decay / frequency) * Math.sin(phase));
+    return index === 80 ? 1 : Number((1 - displacement).toFixed(5));
+  });
+  return 'linear(' + samples.join(',') + ')';
+})();
+
+// Normalized travel at 30 Hz. The week follows the initial flick, then settles;
+// the timetable starts five frames later and catches up without overshooting.
+const frameMs = 1000 / 30;
+const weekMotion = {
+  duration: 18 * frameMs,
+  easing:
+    'linear(0, .051, .119, .205, .297, .373, .454, .579, .724, .837, .912, .954, .977, .989, .995, .998, .999, 1, 1)',
+};
+const dayMotion = {
+  duration: 15 * frameMs,
+  easing:
+    'linear(0, .008, .053, .166, .328, .499, .65, .768, .852, .909, .945, .968, .982, .991, .997, 1)',
+};
+const followDelay = 5 * frameMs;
+
 /** Saturday, the first day of the Iranian week, in JavaScript's numbering. */
 const SATURDAY = 6;
+const weekdayIndex = (date: Date) => (getDay(date) + 7 - SATURDAY) % 7;
 /** Pixels a minute takes: a quarter hour is just tall enough for its hour and name. */
 const PPM = 1.4;
 /** From this long before its hour, a visit offers «آمد» on the book itself. */
@@ -160,8 +195,10 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
  */
 @Component({
   selector: 'pb-schedule',
+  host: { '(document:keydown.escape)': 'cancelRange()' },
   standalone: true,
   imports: [
+    ScheduleTitle,
     MatIconModule,
     MatMenuModule,
     TranslatePipe,
@@ -175,7 +212,7 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
     PbSwitcher,
   ],
   templateUrl: './schedule.html',
-  styleUrl: './schedule.scss',
+  styleUrls: ['./schedule.scss', './schedule-visits.scss'],
 })
 export class Schedule {
   private readonly api = inject(AppointmentService);
@@ -194,10 +231,9 @@ export class Schedule {
   protected readonly wide = toSignal(this.breakpoints.observe(WIDE).pipe(map((r) => r.matches)), {
     initialValue: true,
   });
-  private readonly narrow = toSignal(
-    this.breakpoints.observe(NARROW).pipe(map((r) => r.matches)),
-    { initialValue: false },
-  );
+  private readonly narrow = toSignal(this.breakpoints.observe(NARROW).pipe(map((r) => r.matches)), {
+    initialValue: false,
+  });
 
   // -- Where in the book ----------------------------------------------------
 
@@ -212,8 +248,9 @@ export class Schedule {
     { value: 'week', label: 'appointments.viewWeek' },
   ];
 
-  private readonly weekStart = computed(() =>
-    startOfWeek(this.selected(), { weekStartsOn: SATURDAY }),
+  private readonly weekStart = computed(
+    () => startOfWeek(this.selected(), { weekStartsOn: SATURDAY }),
+    { equal: isSameDay },
   );
   private readonly weekDays = computed(() =>
     Array.from({ length: 7 }, (_, i) => addDays(this.weekStart(), i)),
@@ -242,22 +279,19 @@ export class Schedule {
   protected readonly failed = signal(false);
 
   private readonly data = toSignal(
-    combineLatest([
-      toObservable(this.weekStart),
-      toObservable(this.reloads),
-    ]).pipe(
+    combineLatest([toObservable(this.weekStart), toObservable(this.reloads)]).pipe(
       switchMap(([start]) => {
         this.loading.set(true);
         return this.api.range(keyOf(start), keyOf(addDays(start, 6))).pipe(
           map((range) => {
             this.failed.set(false);
             this.loading.set(false);
-            return range;
+            return { range, start };
           }),
           catchError(() => {
             this.failed.set(true);
             this.loading.set(false);
-            return of<AppointmentRange | null>(null);
+            return of(null);
           }),
           startWith(undefined),
         );
@@ -267,6 +301,7 @@ export class Schedule {
   );
   /** The last week that loaded: kept on screen while the next one is in flight. */
   private readonly shown = signal<AppointmentRange>({ appointments: [], dayOnly: [] });
+  private readonly shownWeek = signal<Date | null>(null);
 
   /** Every visit not called off, by day. */
   private readonly byDay = computed(() => {
@@ -299,9 +334,7 @@ export class Schedule {
     return marks;
   });
 
-  protected readonly gridHeight = computed(
-    () => (this.hours().end - this.hours().start) * PPM,
-  );
+  protected readonly gridHeight = computed(() => (this.hours().end - this.hours().start) * PPM);
 
   protected readonly columns = computed<Column[]>(() => {
     this.i18n.currentLang();
@@ -352,6 +385,8 @@ export class Schedule {
     });
   });
 
+  protected readonly selectedColumn = computed(() => weekdayIndex(this.selected()) + 1);
+
   /** The week strip above a day: each day with how many are booked. */
   protected readonly strip = computed(() => {
     this.i18n.currentLang();
@@ -387,14 +422,15 @@ export class Schedule {
       }));
   });
 
-  protected readonly dayEmpty = computed(
-    () =>
-      !this.loading() &&
-      !this.failed() &&
-      this.view() === 'day' &&
-      !this.columns()[0]?.blocks.length &&
-      !this.dayOnly().length,
-  );
+  // Don't flash an empty state while the next week's bookings are in flight.
+  protected readonly dayEmpty = linkedSignal<boolean | undefined, boolean>({
+    source: () => {
+      if (this.failed() || this.view() !== 'day') return false;
+      if (this.shownWeek() !== this.weekStart()) return undefined;
+      return !this.columns()[0]?.blocks.length && !this.dayOnly().length;
+    },
+    computation: (empty, previous) => empty ?? previous?.value ?? false,
+  });
 
   protected readonly title = computed(() => {
     this.i18n.currentLang();
@@ -434,7 +470,13 @@ export class Schedule {
   });
 
   /** The free hour under the pointer, on the column it is over: what a click there books. */
-  protected readonly hover = signal<{ key: string; minutes: number } | null>(null);
+  protected readonly hover = signal<{ key: string; minutes: number; duration?: number } | null>(
+    null,
+  );
+  protected rangeStart?: { id: number; y: number; minutes: number; key: string };
+  private ignoreClick = false;
+  private pressedMinute?: number;
+  private touchHold?: AbortController;
 
   // -- Moving a visit by hand -------------------------------------------------
 
@@ -481,6 +523,7 @@ export class Schedule {
   private scrolledToNow = false;
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.touchHold?.abort());
     // Every minute, and on coming back to the page: the line for now moves on,
     // and the book is read again, as others write in it too.
     merge(interval(60_000), fromEvent(document, 'visibilitychange'))
@@ -495,7 +538,10 @@ export class Schedule {
     // Keep the last week on screen until the next has come.
     effect(() => {
       const data = this.data();
-      if (data) untracked(() => this.shown.set(data));
+      if (data) {
+        this.shown.set(data.range);
+        this.shownWeek.set(data.start);
+      }
     });
 
     this.setup.load();
@@ -523,19 +569,47 @@ export class Schedule {
       );
     });
 
-    // Today, once loaded: open the book at the line for now. At once, not
-    // scrolled to: a page that moves a second later moves under a tap.
+    // Let the page enter first. A user gesture takes priority over centering.
     effect(() => {
       if (this.loading() || this.scrolledToNow || !this.showingToday()) return;
       this.scrolledToNow = true;
-      afterNextRender(
-        () =>
-          this.host.nativeElement
-            .querySelector('.now')
-            ?.scrollIntoView({ block: 'center', behavior: 'instant' }),
-        { injector: this.injector },
-      );
+      afterNextRender(() => this.centerNow(), { injector: this.injector });
     });
+  }
+
+  private centerNow(): void {
+    const host = this.host.nativeElement;
+    const line = host.querySelector<HTMLElement>('.agenda > .grid > .page-track > .col > .now');
+    const area = host.querySelector<HTMLElement>('.calendar-scroll');
+    if (!line || !area) return;
+    const page = scrollerOf(area);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const controller = new AbortController();
+    const timer = window.setTimeout(
+      () => {
+        controller.abort();
+        if (line.isConnected && this.showingToday()) {
+          page.scrollTo({
+            top:
+              page.scrollTop +
+              line.getBoundingClientRect().top -
+              page.getBoundingClientRect().top -
+              page.clientHeight / 2,
+            behavior: reduced ? 'instant' : 'smooth',
+          });
+        }
+      },
+      reduced ? 0 : 260,
+    );
+    const stop = () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    for (const name of ['wheel', 'pointerdown', 'keydown', 'scroll']) {
+      page.addEventListener(name, stop, { passive: true, signal: controller.signal });
+    }
+    const unregister = this.destroyRef.onDestroy(stop);
+    controller.signal.addEventListener('abort', unregister);
   }
 
   protected reload(): void {
@@ -564,7 +638,113 @@ export class Schedule {
   }
 
   protected setView(view: string): void {
-    this.chosenView.set(view === 'week' ? 'week' : 'day');
+    const next = view === 'week' ? 'week' : 'day';
+    if (next === this.view()) return;
+    const host = this.host.nativeElement;
+    const nav = host.querySelector<HTMLElement>('.nav');
+    const row = host.querySelector<HTMLElement>('.nav > .strip-window, .schedule > .heads');
+    const scroll = host.querySelector<HTMLElement>('.calendar-scroll');
+    this.chosenView.set(next);
+    if (!nav || !row || !scroll || !nav.animate ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const before = row.getBoundingClientRect();
+    const navHeight = nav.getBoundingClientRect().height;
+    const scrollTop = scroll.getBoundingClientRect().top;
+    const grid = scroll.querySelector<HTMLElement>('.agenda > .grid');
+    const gridInset = grid && getComputedStyle(grid).marginBlockStart;
+    const outgoing = row.cloneNode(true) as HTMLElement;
+    outgoing.inert = true;
+    outgoing.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    this.clearViewMotion();
+
+    afterNextRender(() => {
+      if (this.view() !== next) return;
+      const incoming = host.querySelector<HTMLElement>('.strip-window, .heads');
+      if (!incoming) return;
+      const after = incoming.getBoundingClientRect();
+      const height = nav.getBoundingClientRect().height;
+      const delta = scrollTop - scroll.getBoundingClientRect().top;
+      const index = this.weekDays().findIndex(day => isSameDay(day, this.selected()));
+      const timing = {
+        duration: 520,
+        easing: 'linear(0, .04, .16, .34, .54, .71, .83, .91, .956, .981, .994, 1)',
+        fill: 'backwards' as const,
+      };
+      const play = (el: HTMLElement, frames: Keyframe[], delay = 0) => {
+        const animation = el.animate(frames, { ...timing, delay });
+        this.viewMotion.push(animation);
+        return animation;
+      };
+
+      // Collapse the toolbar surface without moving its controls or reflowing the rows below.
+      play(nav, [
+        { height: navHeight + 'px', marginBottom: height - navHeight + 'px', justifyContent: 'flex-start' },
+        { height: height + 'px', marginBottom: '0px', justifyContent: 'flex-start' },
+      ]);
+      const dy = before.top - after.top;
+      Object.assign(outgoing.style, {
+        position: 'absolute', top: before.top - nav.getBoundingClientRect().top + 'px',
+        left: before.left - nav.getBoundingClientRect().left + 'px', width: before.width + 'px',
+        zIndex: '2', pointerEvents: 'none',
+      });
+      nav.parentElement!.append(outgoing);
+      this.outgoingRow = outgoing;
+      play(outgoing, [
+        { translate: '0 0', opacity: 1 },
+        { opacity: 0, offset: .65 },
+        { translate: '0 ' + -dy + 'px', opacity: 0 },
+      ]).onfinish = () => outgoing.remove();
+      play(incoming, [
+        { translate: '0 ' + dy + 'px', opacity: 0 },
+        { opacity: 1, offset: .68 },
+        { translate: '0 0', opacity: 1 },
+      ]);
+      const note = host.querySelector<HTMLElement>('.schedule-note');
+      if (note) play(note, [{ opacity: 0 }, { opacity: 1 }], 150);
+
+      // Keep the hour rail in place while the selected day expands into the available width.
+      const cols = scroll.querySelectorAll<HTMLElement>('.grid > .page-track > .col');
+      const focus = cols[next === 'week' ? index : 0];
+      if (focus && index >= 0) {
+        const width = focus.parentElement!.clientWidth;
+        const slot = width / 7;
+        const start = next === 'week' ? width - 6 : slot;
+        const end = next === 'week' ? slot : width;
+        const direction = getComputedStyle(focus).direction === 'rtl' ? -1 : 1;
+        const x = next === 'week' ? 0 : direction * index * slot;
+        play(focus, [
+          { flex: '0 0 ' + start + 'px', translate: x + 'px 0' },
+          { flex: '0 0 ' + end + 'px', translate: '0 0' },
+        ], 55);
+        for (const col of cols) {
+          if (col !== focus) play(col, [{ opacity: 0 }, { opacity: 1 }], 80);
+        }
+      }
+      const margin = parseFloat(getComputedStyle(scroll).marginBlockStart);
+      if (grid && gridInset) {
+        play(grid, [
+          { marginBlockStart: gridInset },
+          { marginBlockStart: getComputedStyle(grid).marginBlockStart },
+        ], 60);
+      }
+      play(scroll, [
+        { marginBlockStart: margin + delta + 'px' },
+        { marginBlockStart: margin + 'px' },
+      ], 60);
+      void Promise.allSettled(this.viewMotion.map(animation => animation.finished)).then(() => {
+        if (this.outgoingRow === outgoing) this.clearViewMotion();
+      });
+    }, { injector: this.injector });
+  }
+
+  private readonly viewMotion: Animation[] = [];
+  private outgoingRow?: HTMLElement;
+
+  private clearViewMotion(): void {
+    for (const animation of this.viewMotion.splice(0)) animation.cancel();
+    this.outgoingRow?.remove();
+    this.outgoingRow = undefined;
   }
 
   protected showDentist(id: string | null): void {
@@ -581,34 +761,322 @@ export class Schedule {
 
   /** A day back or on, or a week in the week view. */
   protected shift(direction: -1 | 1): void {
-    this.selected.update((d) => addDays(d, direction * (this.view() === 'week' ? 7 : 1)));
+    this.select(addDays(this.selected(), direction * (this.view() === 'week' ? 7 : 1)));
   }
 
   protected goToday(): void {
     this.scrolledToNow = false;
-    this.selected.set(new Date());
+    this.select(new Date());
   }
 
   protected select(date: Date): void {
+    const previous = this.selected();
+    const changingWeek = !isSameDay(
+      this.weekStart(),
+      startOfWeek(date, { weekStartsOn: SATURDAY }),
+    );
+    const samePage = this.view() === 'week' ? !changingWeek : isSameDay(previous, date);
+    this.cancelRange();
+    this.hover.set(null);
+    if (!samePage && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const direction = date > previous ? 1 : -1;
+      this.slideIndicator(date, changingWeek ? direction : 0);
+      this.slidePages(direction, changingWeek);
+    }
     this.selected.set(date);
+  }
+
+  private slideIndicator(date: Date, weekDirection: number): void {
+    const strip = this.host.nativeElement.querySelector<HTMLElement>('.nav > .strip-window > .strip');
+    const marker = strip?.querySelector<HTMLElement>('.strip__indicator');
+    if (!strip || !marker) return;
+    const index = weekdayIndex(date);
+    const target = strip.querySelectorAll<HTMLElement>(':scope > .strip__day')[index];
+    if (!target) return;
+    // Sample the current position even when a previous spring is still moving.
+    const current = marker.getBoundingClientRect().left;
+    const origin = weekDirection
+      ? strip.parentElement!.getBoundingClientRect().left -
+        weekDirection * strip.offsetWidth +
+        this.weekOffset()
+      : strip.getBoundingClientRect().left;
+    const delta = current - origin - target.offsetLeft;
+    const timing = weekDirection ? this.weekTiming() : dayMotion;
+    // Interpolate the same displacement in RTL day slots, so even skipped days
+    // pick up the foreground colour only while the marker passes over them.
+    const viewport = strip.parentElement!;
+    const pitch = (strip.offsetWidth + parseFloat(getComputedStyle(strip).columnGap)) / 7;
+    viewport.getAnimations().filter(a => a.id === 'day-ink').forEach(a => a.cancel());
+    viewport.animate(
+      [{ '--pb-day-position': index - delta / pitch }, { '--pb-day-position': index }],
+      { ...timing, id: 'day-ink' },
+    );
+    marker.getAnimations().forEach((animation) => animation.cancel());
+    marker.animate(
+      [{ transform: `translateX(${delta}px)` }, { transform: 'translateX(0)' }],
+      timing,
+    );
+  }
+
+  private swipe?: { x: number; y: number; id: number; time: number };
+  private swipeOffset = 0;
+  private weekTouch?: { x: number; y: number; track: HTMLElement | null; time: number };
+  private readonly weekOffset = signal(0);
+  protected readonly adjacentWeek = computed(() => {
+    const dx = this.weekOffset();
+    if (!dx) return null;
+    const direction = Math.sign(dx);
+    return {
+      transform: `translateX(calc(${-100 * direction}% + ${dx}px))`,
+      days: this.strip().map((day) => {
+        const date = addDays(day.date, 7 * direction);
+        return {
+          key: day.key,
+          weekday: day.weekday,
+          dayNumber: formatPersianNumber(getDate(date)),
+        };
+      }),
+    };
+  });
+
+  protected startWeekSwipe(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') return;
+    if (!event.isPrimary) return this.cancelWeekSwipe();
+    const track = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('.strip');
+    this.weekTouch = { x: event.clientX, y: event.clientY, track, time: 0 };
+  }
+
+  protected moveWeekSwipe(event: PointerEvent): void {
+    const start = this.weekTouch;
+    if (!start?.track || event.pointerType !== 'touch') return;
+    const dx = event.clientX - start.x;
+    if (!this.weekOffset() && Math.abs(dx) < Math.max(6, Math.abs(event.clientY - start.y))) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!start.time) start.time = performance.now();
+    start.track.style.transform = `translateX(${dx}px)`;
+    this.weekOffset.set(dx);
+  }
+
+  protected cancelWeekSwipe(): void {
+    const track = this.weekTouch?.track;
+    if (track && this.weekOffset()) {
+      const transform = track.style.transform;
+      track.style.transform = '';
+      track.animate([{ transform }, { transform: 'translateX(0)' }], {
+        duration: 340,
+        easing: calendarSpring,
+      });
+    }
+    this.weekTouch = undefined;
+    this.weekOffset.set(0);
+  }
+
+  protected finishWeekSwipe(event: PointerEvent): void {
+    const start = this.weekTouch;
+    if (!start || event.pointerType !== 'touch') return;
+    const dx = event.clientX - start.x;
+    if (Math.abs(dx) < Math.max(32, Math.abs(event.clientY - start.y) * 1.5))
+      return this.cancelWeekSwipe();
+    this.select(addDays(this.selected(), dx > 0 ? 7 : -7));
+    this.weekOffset.set(0);
+    this.weekTouch = undefined;
+  }
+
+  protected startSwipe(event: PointerEvent): void {
+    if (event.pointerType !== 'touch') return;
+    this.swipe = event.isPrimary
+      ? { x: event.clientX, y: event.clientY, id: event.pointerId, time: event.timeStamp }
+      : undefined;
+    if (!event.isPrimary) {
+      this.touchHold?.abort();
+      this.resetSwipe();
+    }
+  }
+
+  protected moveSwipe(event: PointerEvent): void {
+    const start = this.swipe;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    if (!this.swipeOffset && Math.abs(dx) < Math.max(8, Math.abs(event.clientY - start.y) * 1.5))
+      return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.swipeOffset = dx;
+    for (const track of this.host.nativeElement.querySelectorAll<HTMLElement>('.agenda > .grid')) {
+      track.style.transform = `translateX(${dx}px)`;
+    }
+  }
+
+  protected resetSwipe(): void {
+    this.swipe = undefined;
+    if (!this.swipeOffset) return;
+    for (const track of this.host.nativeElement.querySelectorAll<HTMLElement>('.agenda > .grid')) {
+      const transform = track.style.transform;
+      track.style.transform = '';
+      track.animate([{ transform }, { transform: 'translateX(0)' }], {
+        duration: 620,
+        easing: calendarSpring,
+      });
+    }
+    this.swipeOffset = 0;
+  }
+
+  protected endSwipe(event: PointerEvent): void {
+    const start = this.swipe;
+    this.swipe = undefined;
+    if (start?.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const velocity = Math.abs(dx) / Math.max(1, event.timeStamp - start.time);
+    const threshold = velocity > 0.45 ? 32 : (event.currentTarget as HTMLElement).clientWidth / 4;
+    if (Math.abs(dx) < Math.max(threshold, Math.abs(event.clientY - start.y) * 1.5)) {
+      this.resetSwipe();
+      return;
+    }
+    this.ignoreClick = true;
+    this.shift(dx > 0 ? 1 : -1);
+    this.swipeOffset = 0;
+  }
+
+  // When the user pulls the timetable across a week boundary it leads instead.
+  private weekTiming(): KeyframeAnimationOptions {
+    return {
+      ...weekMotion,
+      duration: this.weekOffset() ? 400 : weekMotion.duration,
+      delay: this.swipeOffset ? 4 * frameMs : 0,
+      fill: 'backwards',
+    };
+  }
+
+  /** Keep the outgoing view inert until the spring settles. */
+  private slidePages(direction: number, changingWeek: boolean): void {
+    const host = this.host.nativeElement;
+    const pulledFor = this.weekTouch?.time ? performance.now() - this.weekTouch.time : 0;
+    const delay = changingWeek && !this.swipeOffset ? Math.max(0, followDelay - pulledFor) : 0;
+    const tracks = changingWeek
+      ? '.strip-window > .strip:not(.adjacent), .heads > .page-track, .agenda > .grid'
+      : '.agenda > .grid';
+    for (const track of host.querySelectorAll<HTMLElement>(tracks)) {
+      const lower = track.classList.contains('grid');
+      const offset = lower ? this.swipeOffset : this.weekOffset();
+      const timing: KeyframeAnimationOptions = lower
+        ? {
+            ...dayMotion,
+            delay,
+            fill: 'backwards',
+          }
+        : this.weekTiming();
+      const active = track.getAnimations();
+      const previous = track.querySelector<HTMLElement>(':scope > .previous-page');
+      const interrupted = previous && active.length ? getComputedStyle(track).transform : null;
+      const old = track.cloneNode(true) as HTMLElement;
+      active.forEach((animation) => animation.cancel());
+      track.style.transform = '';
+      previous?.remove();
+      old.style.transform = interrupted ?? '';
+      old.inert = true;
+      old.classList.add('previous-page');
+      if (!lower) old.style.setProperty('--week-shift', String(direction * 7));
+      old.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+      old.querySelectorAll('.ghost, .strip__indicator').forEach((node) => node.remove());
+      track.append(old);
+      const slide = track.animate(
+        [
+          { transform: `translateX(calc(${-100 * direction}% + ${offset}px))` },
+          { transform: 'translateX(0)' },
+        ],
+        timing,
+      );
+      old.style.left = `${100 * direction}%`;
+      const clear = () => old.remove();
+      slide.onfinish = slide.oncancel = clear;
+    }
   }
 
   private readonly pickMenu = viewChild<MatMenu>('pickMenu');
 
   /** A day picked on the calendar: go there, and put the calendar away. */
   protected pickDay(date: Date): void {
-    this.selected.set(date);
+    this.select(date);
     this.pickMenu()?.closed.emit('click');
   }
 
   /** A week column's head opens that day. */
   protected openDay(date: Date): void {
     this.selected.set(date);
-    this.chosenView.set('day');
+    this.setView('day');
+  }
+
+  protected beginRange(event: PointerEvent, col: Column): void {
+    if (!event.isPrimary || event.button !== 0) return;
+    this.ignoreClick = false;
+    const minutes = this.minutesAt(event);
+    this.pressedMinute = minutes;
+    const target = event.currentTarget as HTMLElement;
+    if (event.pointerType === 'touch') {
+      // A quick vertical gesture still scrolls. Hold first to reserve a range.
+      this.touchHold?.abort();
+      const hold = new AbortController();
+      this.touchHold = hold;
+      const timer = window.setTimeout(() => {
+        this.swipe = undefined;
+        this.rangeStart = { id: event.pointerId, y: event.clientY, key: col.key, minutes };
+        this.hover.set({ key: col.key, ...bookingRange(minutes, minutes, this.hours()) });
+      }, 360);
+      hold.signal.addEventListener('abort', () => clearTimeout(timer));
+      target.addEventListener(
+        'touchmove',
+        (move) => {
+          if (this.rangeStart && move.cancelable) move.preventDefault();
+        },
+        { passive: false, signal: hold.signal },
+      );
+      return;
+    }
+    this.rangeStart = { id: event.pointerId, y: event.clientY, key: col.key, minutes };
+    this.hover.set({ key: col.key, minutes });
+    target.setPointerCapture(event.pointerId);
+  }
+
+  protected cancelRange(): void {
+    this.touchHold?.abort();
+    if (!this.rangeStart) return;
+    this.ignoreClick = true;
+    this.rangeStart = undefined;
+    this.hover.set(null);
+  }
+
+  protected finishRange(event: PointerEvent, col: Column): void {
+    this.touchHold?.abort();
+    if (this.rangeStart?.id !== event.pointerId) return;
+    this.onPointer(event, col);
+    const range = this.hover();
+    this.rangeStart = undefined;
+    if (!range?.duration) return;
+    this.ignoreClick = true;
+    this.hover.set(null);
+    this.bookFromGrid(event, range.key, range.minutes, range.duration);
   }
 
   protected onPointer(event: PointerEvent, col: Column): void {
-    if (event.pointerType === 'touch' || this.drag()) return;
+    if (this.drag()) return;
+    const start = this.rangeStart;
+    if (event.pointerType === 'touch' && !start) {
+      if (
+        this.swipe &&
+        Math.hypot(event.clientX - this.swipe.x, event.clientY - this.swipe.y) > DRAG_SLACK
+      ) {
+        this.touchHold?.abort();
+      }
+      return;
+    }
+    if (start) {
+      if (start.id !== event.pointerId) return;
+      if (!this.hover()?.duration && Math.abs(event.clientY - start.y) < DRAG_SLACK) return;
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      const cursor = this.hours().start + Math.max(0, event.clientY - rect.top) / PPM;
+      const range = bookingRange(start.minutes, cursor, this.hours());
+      this.hover.set({ key: start.key, ...range });
+      return;
+    }
     const minutes = this.minutesAt(event);
     const current = this.hover();
     if (current?.key !== col.key || current.minutes !== minutes) {
@@ -618,11 +1086,24 @@ export class Schedule {
 
   /** A free hour tapped: book it. */
   protected onGridClick(event: MouseEvent, col: Column): void {
-    this.newAppointment(col.key, minutesToClock(this.minutesAt(event)));
+    if (this.ignoreClick && event.detail) return;
+    const minutes = this.pressedMinute ?? this.minutesAt(event);
+    this.pressedMinute = undefined;
+    this.hover.set(null);
+    this.bookFromGrid(event, col.key, minutes);
   }
 
-  protected newAppointment(day = keyOf(this.selected()), time?: string): void {
-    this.booking.book({ day, time, dentistId: this.focus()?.id }).subscribe();
+  private bookFromGrid(event: MouseEvent, day: string, start: number, minutes?: number): void {
+    this.booking
+      .book(
+        { day, time: minutesToClock(start), minutes, dentistId: this.focus()?.id },
+        event.currentTarget as HTMLElement,
+      )
+      .subscribe();
+  }
+
+  protected newAppointment(): void {
+    this.booking.book({ day: keyOf(this.selected()), dentistId: this.focus()?.id }).subscribe();
   }
 
   /** A fitting or follow-up booked for the day with no hour: give it one. */
@@ -693,7 +1174,7 @@ export class Schedule {
       }
       // Shown in its new place at once; the reload every write brings confirms it.
       this.booking
-        .move(a, to.key, time)
+        .move(a, to.key, time, (restored) => this.restoreVisit(restored))
         .pipe(finalize(() => this.drag.set(null)))
         .subscribe((saved) =>
           this.shown.update((range) => ({
@@ -702,6 +1183,38 @@ export class Schedule {
           })),
         );
     });
+  }
+
+  /** Measure across columns too: a week move can recreate the button in another day. */
+  private restoreVisit(restored: Appointment): void {
+    if (this.destroyRef.destroyed) return;
+    const host = this.host.nativeElement;
+    const card = () => host.querySelector<HTMLElement>(
+      `.agenda > .grid > .page-track > .col > .appt[data-visit-id="${CSS.escape(restored.id)}"]`,
+    );
+    const from = card()?.getBoundingClientRect();
+    this.shown.update(range => ({
+      ...range,
+      appointments: range.appointments.map(a => a.id === restored.id ? restored : a),
+    }));
+    if (!from || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    afterNextRender(() => {
+      const el = card();
+      if (!el) return;
+      el.classList.remove('appt--in');
+      const to = el.getBoundingClientRect();
+      if (!to.width || !to.height) return;
+      el.animate([
+        {
+          translate: `${from.left - to.left}px ${from.top - to.top}px`,
+          scale: `${from.width / to.width} ${from.height / to.height}`,
+          transformOrigin: 'top left',
+          zIndex: 3,
+        },
+        { translate: '0 0', scale: '1', transformOrigin: 'top left', zIndex: 3 },
+      ], dayMotion);
+    }, { injector: this.injector });
   }
 
   protected blockLabel(b: Block): string {
@@ -732,9 +1245,9 @@ export class Schedule {
     held: number,
     length: number,
   ): { key: string; minutes: number } | null {
-    const bodies = [...this.host.nativeElement.querySelectorAll('.col')].map((el) =>
-      el.getBoundingClientRect(),
-    );
+    const bodies = [
+      ...this.host.nativeElement.querySelectorAll('.agenda > .grid > .page-track > .col'),
+    ].map((el) => el.getBoundingClientRect());
     const i = bodies.findIndex((r) => event.clientX >= r.left && event.clientX < r.right);
     const col = this.columns()[i];
     if (!col) return null;

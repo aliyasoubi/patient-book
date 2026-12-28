@@ -66,6 +66,7 @@ import {
   PbSelectField,
   PbSurface,
 } from '../../shared/ui';
+import { toListTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, SelectOption } from '../../shared/ui';
 import type { Patient, ReferralSource, TreatmentType } from './data/patient.model';
 import type { EducationLevel, Gender } from '../../core/models/common.model';
@@ -293,7 +294,7 @@ export class PatientList {
     () => (this.width() ?? window.innerWidth) < CARD_LAYOUT_BELOW,
   );
 
-  /** The desktop scroll container; rows scroll inside it, not the page. */
+  /** The scroll container for desktop rows or compact cards. */
   private readonly tableWrap = viewChild<ElementRef<HTMLElement>>('tableWrap');
   /** Kept by a passive listener — see {@link PageScroll} for why not read on destroy. */
   private tableScrollTop = 0;
@@ -740,6 +741,8 @@ export class PatientList {
   }
 
   protected onPage(event: PageEvent): void {
+    const wrap = this.tableWrap()?.nativeElement;
+    if (wrap) toListTop(wrap);
     this.page.set(event.pageIndex + 1);
     this.limit.set(event.pageSize);
   }
