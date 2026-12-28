@@ -124,12 +124,14 @@ export interface Span {
   start: number;
   end: number;
   dentistId?: string | null;
+  patientId?: string | null;
 }
 
-/** What a new visit has to fit: the clinic's dental units, and the dentist it is with. */
+/** What a new visit has to fit: the clinic's dental units, and the dentist and patient it is with. */
 export interface Room {
   units: number;
   dentistId: string | null;
+  patientId?: string | null;
 }
 
 export interface Slot {
@@ -139,6 +141,8 @@ export interface Slot {
   busy: boolean;
   /** Its dentist has another visit during it. */
   dentistBusy: boolean;
+  /** Its patient has another visit during it. */
+  patientBusy: boolean;
   /** Already over, on today's page. */
   past: boolean;
 }
@@ -157,12 +161,13 @@ export function slotsFor(
 ): Slot[] {
   const slots: Slot[] = [];
   for (let m = DAY_START; m + SLOT_MINUTES <= DAY_END; m += SLOT_MINUTES) {
-    const { full, sameDentist } = fitOf(booked, m, length, room);
+    const { full, sameDentist, samePatient } = fitOf(booked, m, length, room);
     slots.push({
       minutes: m,
       time: minutesToClock(m),
       busy: full.length > 0,
       dentistBusy: sameDentist.length > 0,
+      patientBusy: samePatient.length > 0,
       past: nowMinutes !== null && m < nowMinutes,
     });
   }
@@ -181,15 +186,17 @@ export function clashes<T extends { start: number; end: number }>(
 /**
  * What stands in the way of a visit from `start` for `length` minutes: the
  * visits that, at some moment of it, already fill every unit — not the others
- * a long visit meets on the way; and those of its own dentist, who may still
- * go between two units while an anaesthetic takes effect.
+ * a long visit meets on the way; those of its own dentist, who may still go
+ * between two units while an anaesthetic takes effect; and those of its own
+ * patient — most often one call taken twice, but also a lab fitting beside a
+ * follow-up, as a visit holds only one of them. So staff are told, not stopped.
  */
 export function fitOf<T extends Span>(
   booked: readonly T[],
   start: number,
   length: number,
-  { units, dentistId }: Room,
-): { full: T[]; sameDentist: T[] } {
+  { units, dentistId, patientId }: Room,
+): { full: T[]; sameDentist: T[]; samePatient: T[] } {
   const over = clashes(booked, start, length);
   // How many run at once can only rise at the start, or where one of them begins.
   const moments = [start, ...over.map((b) => b.start).filter((m) => m > start)];
@@ -198,5 +205,6 @@ export function fitOf<T extends Span>(
   return {
     full: over.filter((b) => filling.has(b)),
     sameDentist: dentistId ? over.filter((b) => b.dentistId === dentistId) : [],
+    samePatient: patientId ? over.filter((b) => b.patientId === patientId) : [],
   };
 }

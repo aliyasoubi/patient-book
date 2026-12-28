@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 
+import { formatJalaliLong } from '../../shared/pipes/jalali.pipe';
+import { formatPersianNumber } from '../../shared/pipes/persian-number.pipe';
 import { ApiErrorBody, ApiErrorCode, ApiErrorParams } from './api-error-code';
 
 /**
@@ -169,6 +171,11 @@ export class ApiErrorTranslator {
         return this.t('error.appointmentPastMidnight');
       case 'ERR_APPOINTMENT_LINK_UNAVAILABLE':
         return this.t('error.appointmentLinkUnavailable');
+      case 'ERR_PATIENT_HAS_APPOINTMENTS':
+        return this.t('error.patientHasAppointments', {
+          day: formatJalaliLong(String(params['day']), this.i18n),
+          time: formatPersianNumber(String(params['time'])),
+        });
       case 'ERR_DENTIST_NAME_TAKEN':
         return this.t('error.dentistNameTaken', params);
       case 'ERR_NOT_FOUND':

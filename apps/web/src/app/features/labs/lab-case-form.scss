@@ -456,3 +456,8 @@
     translate: 0 6px;
   }
 }
+
+/* The patient's medical history, under the row it belongs to. */
+.medical {
+  --pb-reveal-gap: var(--pb-space-4);
+}

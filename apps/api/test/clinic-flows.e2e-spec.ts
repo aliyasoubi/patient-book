@@ -169,6 +169,22 @@ describeIfWritable('clinic flows (e2e)', () => {
       expect(res.body).not.toHaveProperty('accessToken');
     });
 
+    it('stops guessing at one account, and still lets a colleague at the same address in', async () => {
+      const guess = (username: string) =>
+        http()
+          .post('/api/auth/login')
+          .send({ username, password: `${password}-guess` });
+      const target = `e2e-guessed-${runId}`;
+      for (let i = 0; i < 5; i++) await guess(target).expect(401);
+      await guess(target).expect(429);
+      await guess(target.toUpperCase()).expect(429);
+
+      await http()
+        .post('/api/auth/login')
+        .send({ username: receptionistUsername, password })
+        .expect(200);
+    });
+
     it('issues a token that identifies the user, and refuses requests without one', async () => {
       const me = await asAdmin(http().get('/api/auth/me')).expect(200);
       expect(me.body).toMatchObject({
@@ -180,8 +196,6 @@ describeIfWritable('clinic flows (e2e)', () => {
       expect((anonymous.body as ErrorBody).code).toBe(ErrorCode.Unauthorized);
     });
 
-    // Sign-in allows five attempts a minute and this suite has made four, so
-    // the one more browser this needs is all there is.
     it('lists where an account is signed in, and an administrator ends one at once', async () => {
       const second = await http()
         .post('/api/auth/login')

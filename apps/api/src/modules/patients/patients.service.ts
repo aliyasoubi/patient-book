@@ -4,6 +4,7 @@ import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
 import { Patient } from './patient.entity';
 import { PatientTreatment } from '../treatments/patient-treatment.entity';
+import { todayIso } from '../labs/lab-stage';
 import { TreatmentType } from '../treatments/treatment-type.entity';
 import { ReferralSource } from '../treatments/referral-source.entity';
 import {
@@ -367,6 +368,7 @@ export class PatientsService {
     await this.dataSource.transaction(async (manager) => {
       const patient = await this.findPatientForAudit(manager, id, false, false);
       if (!patient) throw AppException.notFound(ErrorCode.PatientNotFound);
+      await this.assertNotBooked(manager, id);
 
       await manager.softDelete(Patient, id);
       await this.audit.recordRequired(
@@ -380,6 +382,33 @@ export class PatientsService {
         manager,
       );
     });
+  }
+
+  /**
+   * A visit still to come is dealt with before its file goes: called off when
+   * the patient is not coming, or moved to their other file when this one was
+   * a duplicate. Which of the two is staff's to say, so neither is done here.
+   */
+  private async assertNotBooked(
+    manager: EntityManager,
+    patientId: string,
+  ): Promise<void> {
+    const [next] = await manager.query<
+      Array<{ day: Date | string; time: string }>
+    >(
+      `SELECT day, to_char("startTime", 'HH24:MI') AS time
+         FROM appointments
+        WHERE "patientId" = $1 AND status = 'booked' AND day >= $2
+        ORDER BY day, "startTime"
+        LIMIT 1`,
+      [patientId, todayIso()],
+    );
+    if (next) {
+      throw AppException.conflict(ErrorCode.PatientHasAppointments, {
+        day: JalaliDate.fromStored(next.day)!.format(),
+        time: next.time,
+      });
+    }
   }
 
   async restore(id: string, userId: string | null): Promise<PatientResponse> {

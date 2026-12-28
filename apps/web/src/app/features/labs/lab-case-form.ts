@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { MedicalNote } from '../../shared/components/medical-note';
 import { FaDatePipe } from '../../shared/pipes/jalali.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -133,6 +134,7 @@ const teethUnlessJawWork = (control: AbstractControl<LabToothWork[]>): Validatio
   selector: 'pb-lab-case-form',
   standalone: true,
   imports: [
+    MedicalNote,
     NgTemplateOutlet,
     FaDatePipe,
     PbFormSkeleton,

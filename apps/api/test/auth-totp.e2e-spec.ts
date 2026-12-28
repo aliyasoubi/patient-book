@@ -17,8 +17,8 @@ import { ErrorCode, UserRole } from '../src/domain';
  * Two-step sign-in for an administrator, end to end: set up, sign in with a
  * code and with a recovery code, each once, and turn it off.
  *
- * Its own file, so its own app: sign-in allows five tries a minute, and the
- * clinic flows spend most of theirs. Writes, so skipped outside a throwaway
+ * Its own file, so its own app: the tries it spends signing in are not the
+ * clinic flows' to run out of. Writes, so skipped outside a throwaway
  * database, as those are.
  */
 const dbName = process.env.DB_NAME ?? '';

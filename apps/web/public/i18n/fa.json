@@ -276,13 +276,16 @@
     "time": "ساعت",
     "fromTo": "{{from}} تا {{to}}",
     "slotBusy": "{{time}}، یونیت خالی نیست",
+    "slotPatientBusy": "{{time}}، این بیمار نوبت دیگری دارد",
     "slotDentistBusy": "{{time}}، دندانپزشک نوبت دیگری دارد",
     "timeRequired": "ساعت نوبت را انتخاب کنید.",
     "clash": "هم‌زمان با نوبت {{names}}",
     "unitsFull": "هر {{units}} یونیت پر است: {{names}}",
     "andMore": "{{names}} و {{count}} نوبت دیگر",
+    "patientClash": "این بیمار {{from}} تا {{to}} نوبت دیگری هم دارد.",
     "dentistClash": "{{dentist}} هم‌زمان نوبت دیگری هم دارد: {{names}}",
     "landingFull": "یونیت خالی نیست",
+    "landingPatientBusy": "این بیمار نوبت دیگری دارد",
     "landingDentistBusy": "دندانپزشک نوبت دیگری دارد",
     "dentist": "دندانپزشک",
     "withDentist": "با {{name}}",
@@ -1419,7 +1422,8 @@
     "appointmentNotFound": "این نوبت پیدا نشد؛ شاید حذف شده باشد.",
     "appointmentModified": "این نوبت هم‌زمان توسط کاربر دیگری تغییر کرده است؛ دفتر به‌روز شد.",
     "appointmentPastMidnight": "نوبت باید پیش از نیمه‌شب تمام شود.",
-    "appointmentLinkUnavailable": "این کار دیگر منتظر نوبت نیست یا نوبت دیگری دارد."
+    "appointmentLinkUnavailable": "این کار دیگر منتظر نوبت نیست یا نوبت دیگری دارد.",
+    "patientHasAppointments": "این بیمار {{day}}، ساعت {{time}} نوبت دارد. پیش از بایگانی، نوبت را لغو کنید یا به پرونده درست منتقل کنید."
   },
   "paginator": {
     "itemsPerPage": "تعداد در هر صفحه:",

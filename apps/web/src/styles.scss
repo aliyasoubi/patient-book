@@ -552,7 +552,8 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
  * Something shown only when a choice is made (a field that a tick opens):
  * kept in the page and opened on its own height, 0fr → 1fr, so what follows
  * slides rather than jumps. In a field grid the closed one also gives back
- * the row gap above it. Mark it `inert` while closed.
+ * the row gap above it (`--pb-reveal-gap`, where that is not the usual one).
+ * Mark it `inert` while closed.
  */
 .pb-reveal {
   display: grid;
@@ -560,7 +561,7 @@ html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content {
   // stretched item would keep the margin's height while closed.
   align-self: start;
   grid-template-rows: 0fr;
-  margin-block-start: calc(-1 * var(--pb-space-3));
+  margin-block-start: calc(-1 * var(--pb-reveal-gap, var(--pb-space-3)));
   opacity: 0;
   transition:
     grid-template-rows var(--pb-duration-long) var(--pb-ease-emphasized),

@@ -156,6 +156,21 @@ describe('fitOf', () => {
     expect(ids(fit.sameDentist)).toEqual(['a']);
     expect(fitOf(booked, ...tenTo(30), { units: 5, dentistId: null }).sameDentist).toEqual([]);
   });
+
+  it('names the patient’s own visits at that hour, and no one’s when booked under a name', () => {
+    const booked = [
+      { ...at('a', '09:30', '10:15'), patientId: 'p1' },
+      { ...at('b', '10:00', '10:30'), patientId: 'p2' },
+      { ...at('c', '10:30', '11:00'), patientId: 'p1' },
+      { ...at('d', '10:00', '10:30'), patientId: null },
+    ];
+    const room = { units: 9, dentistId: null };
+    // The one that begins as this ends is no clash.
+    expect(ids(fitOf(booked, ...tenTo(30), { ...room, patientId: 'p1' }).samePatient)).toEqual([
+      'a',
+    ]);
+    expect(fitOf(booked, ...tenTo(30), { ...room, patientId: null }).samePatient).toEqual([]);
+  });
 });
 
 describe('landingStart', () => {

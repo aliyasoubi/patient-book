@@ -79,11 +79,13 @@ describeIfWritable('appointment flows (e2e)', () => {
   let db: DataSource;
   let staffToken: string;
   let viewerToken: string;
+  let dentistToken: string;
   let labId: string;
   let patientId: string;
 
   const staffUsername = `e2e-appt-reception-${runId}`;
   const viewerUsername = `e2e-appt-viewer-${runId}`;
+  const dentistUsername = `e2e-appt-dentist-${runId}`;
   // Fixture credentials for this run only; never a real account's.
   const password = `E2e!${runId}Pass`;
   const userIds: string[] = [];
@@ -97,6 +99,9 @@ describeIfWritable('appointment flows (e2e)', () => {
     req.set('Authorization', `Bearer ${staffToken}`);
   const asViewer = (req: request.Test) =>
     req.set('Authorization', `Bearer ${viewerToken}`);
+
+  const asDentist = (req: request.Test) =>
+    req.set('Authorization', `Bearer ${dentistToken}`);
 
   async function login(username: string): Promise<string> {
     const res = await http()
@@ -175,6 +180,7 @@ describeIfWritable('appointment flows (e2e)', () => {
     for (const [username, role] of [
       [staffUsername, UserRole.Receptionist],
       [viewerUsername, UserRole.Viewer],
+      [dentistUsername, UserRole.Dentist],
     ] as const) {
       const saved = await users.save(
         users.create({
@@ -190,6 +196,7 @@ describeIfWritable('appointment flows (e2e)', () => {
     }
     staffToken = await login(staffUsername);
     viewerToken = await login(viewerUsername);
+    dentistToken = await login(dentistUsername);
 
     const lab = await asStaff(http().post('/api/labs'))
       .send({ name: `لابراتوار نوبت ${runId}` })
@@ -392,6 +399,36 @@ describeIfWritable('appointment flows (e2e)', () => {
     await asViewer(http().post('/api/appointments'))
       .send({ recordedName: 'x', day: inDays(1), time: '10:00', minutes: 30 })
       .expect(403);
+  });
+
+  it('does not archive a patient who is still booked', async () => {
+    const file = await asStaff(http().post('/api/patients'))
+      .send({
+        fileNo: `7${Date.now().toString().slice(-9)}`,
+        firstName: 'آرش',
+        lastName: 'آزمون',
+      })
+      .expect(201);
+    const { id } = file.body as { id: string };
+    patientIds.push(id);
+    const day = inDays(5);
+    const visit = await book({
+      patientId: id,
+      day,
+      time: '09:00',
+      minutes: 30,
+    });
+
+    const refused = await asDentist(
+      http().delete(`/api/patients/${id}`),
+    ).expect(409);
+    expect(refused.body).toMatchObject({
+      code: ErrorCode.PatientHasAppointments,
+      params: { day, time: '09:00' },
+    });
+
+    await setStatus(visit, 'cancelled');
+    await asDentist(http().delete(`/api/patients/${id}`)).expect(204);
   });
 
   it('takes the name from the file, and refuses a change made from an old copy', async () => {
