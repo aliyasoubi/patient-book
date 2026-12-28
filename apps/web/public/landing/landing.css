@@ -449,6 +449,9 @@ a {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* The chart's own height, kept while its drawings load so the page does not
+     jump: the labels, and the teeth, which grow with the card up to a point. */
+  min-block-size: calc(170px + min(34.5cqi, 229px));
   margin-block: 12px;
   padding: 40px 12px 24px;
   border-radius: 20px;
@@ -746,6 +749,7 @@ a {
   .mouth {
     --lift-unit: 0.6px;
 
+    min-block-size: calc(159px + 34.5cqi);
     padding: 32px 8px 16px;
   }
 
