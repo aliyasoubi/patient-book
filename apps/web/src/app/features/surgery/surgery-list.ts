@@ -1,7 +1,16 @@
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -41,7 +50,7 @@ import {
   PbSwitcher,
   ToastService,
 } from '../../shared/ui';
-import { toListTop } from '../../shared/ui/scroll-edges';
+import { answerFromTop, toListTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, SwitcherOption } from '../../shared/ui';
 import { FollowUpRow, FollowUpRowSkeleton } from './follow-up-row';
 import type {
@@ -306,7 +315,16 @@ export class SurgeryList {
   /** Bumped by {@link retry} and after a write, to re-run the current query unchanged. */
   private readonly reloadTick = signal(0);
 
+  private readonly scrollArea = viewChild<ElementRef<HTMLElement>>('scrollArea');
+
   constructor() {
+    answerFromTop(this.scrollArea, () => [
+      this.query(),
+      this.followUp(),
+      this.unlinkedOnly(),
+      this.archivedOnly(),
+    ]);
+
     this.fetchTrigger$
       .pipe(
         switchMap((query) =>

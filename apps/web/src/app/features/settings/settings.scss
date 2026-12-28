@@ -10,8 +10,9 @@
   gap: var(--pb-space-4);
 }
 
-/* The page is what the split measures: a container cannot query itself. */
+/* The page is what the split measures: a container cannot query itself, nor an inline box be measured. */
 :host {
+  display: block;
   container: settings / inline-size;
 }
 

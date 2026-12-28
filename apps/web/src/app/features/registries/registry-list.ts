@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -38,7 +48,7 @@ import {
   PbSearchField,
   ToastService,
 } from '../../shared/ui';
-import { toListTop } from '../../shared/ui/scroll-edges';
+import { answerFromTop, toListTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, SwitcherOption } from '../../shared/ui';
 import type { LineIconName } from '../../shared/ui/icon/line-icons';
 import type { RegistryCase } from '../../core/models/common.model';
@@ -199,7 +209,16 @@ export class RegistryList {
   /** Bumped by {@link retry} and after a write, to re-run the current query unchanged. */
   private readonly reloadTick = signal(0);
 
+  private readonly scrollArea = viewChild<ElementRef<HTMLElement>>('scrollArea');
+
   constructor() {
+    answerFromTop(this.scrollArea, () => [
+      this.query(),
+      this.unlinkedOnly(),
+      this.archivedOnly(),
+      this.sortDir(),
+    ]);
+
     this.fetchTrigger$
       .pipe(
         switchMap(({ kind, query }) =>

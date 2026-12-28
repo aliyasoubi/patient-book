@@ -114,6 +114,10 @@
   }
 }
 
+.sheet {
+  --list-head: 48px;
+}
+
 .sheet__head {
   position: sticky;
   inset-block-start: 0;

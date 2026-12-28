@@ -335,7 +335,10 @@
 /* ── Bookings with no hour yet ──────────────────────────────────── */
 
 .schedule-note {
-  block-size: 48px;
+  /* One line's room, so the book holds still from day to day; more lines on a busy one. */
+  min-block-size: 48px;
+  max-block-size: 25vh;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
@@ -348,7 +351,8 @@
 
   /* A phone has no room to keep for a note that is not there. */
   @include page-fit.flowing {
-    block-size: auto;
+    min-block-size: 0;
+    max-block-size: none;
     margin-block: 0;
 
     &:empty {
@@ -381,7 +385,7 @@
 
 .day-only {
   display: flex;
-  overflow-x: auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--pb-space-2) var(--pb-space-3);
   padding: 3px var(--pb-space-2);
@@ -402,7 +406,9 @@
 
 .day-only__items {
   display: flex;
-  flex: none;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  min-inline-size: 0;
   gap: var(--pb-space-2);
 }
 

@@ -703,6 +703,17 @@ mat-dialog-content.has-more-below + mat-dialog-actions {
   }
 }
 
+/* Focused only to be scrolled by the keyboard, like the page itself. */
+.pb-list-scroll:focus {
+  outline: none;
+}
+
+/* Keyboard focus moving up a list stops below the headings pinned over it,
+   whether the list scrolls or the page does. */
+.pb-list-scroll :is(a, button, input) {
+  scroll-margin-block-start: var(--list-head, 0px);
+}
+
 @include page-fit.fitted {
   /* The toolbar and paginator keep their natural height. The scroll area extends
      through the page gutters so wheel and touch gestures work beside the rows. */

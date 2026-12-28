@@ -19,6 +19,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -71,7 +72,7 @@ import {
   PbSurface,
   ToastService,
 } from '../../shared/ui';
-import { toListTop } from '../../shared/ui/scroll-edges';
+import { answerFromTop, toListTop } from '../../shared/ui/scroll-edges';
 import type {
   SwitcherOption,
   FilterChipOption,
@@ -362,8 +363,16 @@ export class LabBoard {
   }>();
   private readonly reloadTick = signal(0);
 
+  private readonly scrollArea = viewChild<ElementRef<HTMLElement>>('scrollArea');
+
   constructor() {
     this.loadLabs();
+    answerFromTop(this.scrollArea, () => [
+      this.query(),
+      this.labId(),
+      this.focus(),
+      this.archivedOnly(),
+    ]);
 
     this.fetch$
       .pipe(

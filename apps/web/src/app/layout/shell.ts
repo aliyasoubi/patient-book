@@ -19,6 +19,7 @@ import { AuthService } from '../core/services/auth.service';
 import { PageEntrance } from '../core/services/page-entrance.service';
 import { PageScroll } from '../core/services/page-scroll.service';
 import { PbButton, PbIcon, PbLogo } from '../shared/ui';
+import { scrollListByKey } from '../shared/ui/scroll-edges';
 import { SHELL_NAV } from './shell-nav';
 import { Sidebar } from './sidebar/sidebar';
 import { Spotlight } from './spotlight/spotlight';
@@ -104,6 +105,8 @@ export class Shell {
   protected readonly pageHasSearch = computed(() => this.path() === '/patients');
 
   private readonly page = viewChild<ElementRef<HTMLElement>>('page');
+
+  protected readonly scrollListByKey = scrollListByKey;
 
   /** The skip link: the next Tab lands on the page's first control. */
   protected skipToPage(): void {

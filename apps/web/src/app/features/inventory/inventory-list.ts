@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  ElementRef,
   afterNextRender,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -58,6 +60,7 @@ import {
   PbIcon,
   ToastService,
 } from '../../shared/ui';
+import { answerFromTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, StatTileTone } from '../../shared/ui';
 import { StockRow } from './stock-row';
 import { filterCounts, shelfBrands, shelfFlags, type ShelfFlags } from './inventory-overview';
@@ -295,7 +298,16 @@ export class InventoryList {
   private readonly fetchTrigger$ = new Subject<InventoryQuery>();
   private readonly reloadTick = signal(0);
 
+  private readonly scrollArea = viewChild<ElementRef<HTMLElement>>('scrollArea');
+
   constructor() {
+    answerFromTop(this.scrollArea, () => [
+      this.query(),
+      this.filter(),
+      this.category(),
+      this.archivedOnly(),
+    ]);
+
     afterNextRender(() =>
       requestAnimationFrame(() => requestAnimationFrame(() => this.settled.set(true))),
     );
