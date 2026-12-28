@@ -66,7 +66,7 @@ import {
   PbSelectField,
   PbSurface,
 } from '../../shared/ui';
-import { toListTop } from '../../shared/ui/scroll-edges';
+import { answerFromTop, toListTop } from '../../shared/ui/scroll-edges';
 import type { FilterChipOption, SelectOption } from '../../shared/ui';
 import type { Patient, ReferralSource, TreatmentType } from './data/patient.model';
 import type { EducationLevel, Gender } from '../../core/models/common.model';
@@ -596,6 +596,8 @@ export class PatientList {
       if (url.limit !== this.limit()) this.limit.set(url.limit);
       if (url.page !== this.page()) this.page.set(url.page);
     });
+
+    answerFromTop(this.tableWrap, () => [this.debouncedQuery(), this.filters()]);
 
     // Any change to query, paging, sorting or filters refetches. Resetting to
     // page 1 happens in the handlers, not here, so paging itself does not loop.

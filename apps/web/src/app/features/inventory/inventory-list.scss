@@ -292,6 +292,10 @@
     margin-inline: -1px;
   }
 
+  @include page-fit.fitted {
+    --list-head: 80px;
+  }
+
   @include page-fit.flowing {
     overflow: clip;
     border-block: 1px solid color-mix(in srgb, var(--pb-neutral-300) 55%, transparent);
