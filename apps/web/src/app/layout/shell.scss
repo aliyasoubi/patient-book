@@ -107,6 +107,7 @@ $gutter: var(--pb-space-3);
 
   &.is-handset {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 }
 
@@ -257,24 +258,13 @@ $gutter: var(--pb-space-3);
   &:focus {
     outline: none;
   }
-  --page-focus-clearance: 88px;
-  scroll-padding-block-end: var(--page-focus-clearance);
-
-  &--with-bottom-nav {
-    scroll-padding-block-end: calc(
-      72px + env(safe-area-inset-bottom) + var(--page-focus-clearance)
-    );
-    padding-block-end: calc(72px + env(safe-area-inset-bottom));
-  }
+  scroll-padding-block-end: 88px;
 }
 
 /* ── Phone ─────────────────────────────────────────────────────────── */
 
 .bottom-nav {
-  position: fixed;
   z-index: 30;
-  inset-inline: 0;
-  inset-block-end: 0;
   display: flex;
   justify-content: space-around;
   block-size: calc(64px + env(safe-area-inset-bottom));
@@ -337,6 +327,9 @@ $gutter: var(--pb-space-3);
   z-index: 31;
   inset-inline: var(--pb-space-3);
   inset-block-end: calc(72px + env(safe-area-inset-bottom));
+  max-block-size: calc(100dvh - 84px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--pb-space-1);

@@ -228,6 +228,10 @@ export class Schedule {
   protected readonly canEdit = inject(AuthService).can('editAppointments');
 
   private readonly breakpoints = inject(BreakpointObserver);
+  protected readonly shortScreen = toSignal(
+    this.breakpoints.observe('(max-height: 500px)').pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
   protected readonly wide = toSignal(this.breakpoints.observe(WIDE).pipe(map((r) => r.matches)), {
     initialValue: true,
   });
@@ -527,6 +531,18 @@ export class Schedule {
   private scrolledToNow = false;
 
   constructor() {
+    afterNextRender(() => {
+      const host = this.host.nativeElement;
+      const title = host.querySelector('pb-page-header');
+      const header = host.querySelector('.calendar-header');
+      if (!title || !header || typeof IntersectionObserver === 'undefined') return;
+      const observer = new IntersectionObserver(
+        ([entry]) => header.classList.toggle('is-stuck', !entry.isIntersecting),
+        { root: host.closest('main.page') },
+      );
+      observer.observe(title);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
     this.destroyRef.onDestroy(() => this.touchHold?.abort());
     // Every minute, and on coming back to the page: the line for now moves on,
     // and the book is read again, as others write in it too.
