@@ -46,9 +46,25 @@
       {{ categoryLabel(category()) | translate }}
     </h2>
     <div #scrollArea class="count__rows pb-list-scroll pb-list-scroll--rounded">
+      @if (stale().size) {
+        <!-- What to count again is right under this, at the top of the sheet. -->
+        <pb-banner
+          class="count__stale"
+          role="alert"
+          tone="warning"
+          icon="warning"
+          [title]="'inventoryCount.staleTitle' | translate"
+        >
+          {{ 'inventoryCount.staleHint' | translate: { count: (stale().size | faNum) } }}
+        </pb-banner>
+      }
       <ul class="sheet">
         @for (item of items(); track item.id) {
-          <li class="sheet__row" [class.sheet__row--changed]="changedIds().has(item.id)">
+          <li
+            class="sheet__row"
+            [class.sheet__row--changed]="changedIds().has(item.id)"
+            [class.sheet__row--stale]="stale().has(item.id)"
+          >
             <div class="sheet__what">
               <div class="sheet__name">
                 <strong dir="auto">{{ item.name }}</strong>
@@ -66,6 +82,15 @@
                       : { count: (item.quantity | faNum), unit: (unitLabel(item.unit) | translate) }
                 }}
               </span>
+              @if (stale().has(item.id)) {
+                <span class="sheet__stale">
+                  @if (stale().get(item.id); as typed) {
+                    {{ 'inventoryCount.recount' | translate: { typed: (typed | faNum) } }}
+                  } @else {
+                    {{ 'inventoryCount.relevel' | translate }}
+                  }
+                </span>
+              }
             </div>
             <div class="sheet__fields">
               <pb-text-field

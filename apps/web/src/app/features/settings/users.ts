@@ -16,8 +16,8 @@ import {
   PbIconButton,
   PbStatusChip,
   PbSurface,
-  PbSwitch,
 } from '../../shared/ui';
+import { ConfirmDialog, type ConfirmData } from '../../shared/components/confirm-dialog';
 import { UserDialog, type UserDialogData } from './user-dialog';
 import { UserPasswordDialog } from './user-password-dialog';
 
@@ -38,7 +38,6 @@ import { UserPasswordDialog } from './user-password-dialog';
     PbIconButton,
     PbStatusChip,
     PbSurface,
-    PbSwitch,
   ],
   templateUrl: './users.html',
   styleUrl: './users.scss',
@@ -104,8 +103,28 @@ export class Users {
       });
   }
 
-  /** Off: the account cannot sign in, and is signed out wherever it is. */
-  protected setActive(user: UserAccount, isActive: boolean): void {
+  /** Off is asked first: the account cannot sign in, and is signed out wherever it is. */
+  protected changeAccess(user: UserAccount): void {
+    if (this.busy() || user.id === this.auth.user()?.id) return;
+    if (!user.isActive) {
+      this.setActive(user, true);
+      return;
+    }
+    const data: ConfirmData = {
+      title: this.i18n.instant('users.disableTitle', { name: user.fullName }),
+      message: this.i18n.instant('users.disableHint', { username: user.username }),
+      confirmLabel: this.i18n.instant('users.disableButton'),
+      tone: 'warn',
+    };
+    this.dialog
+      .open(ConfirmDialog, { data, width: '420px', maxWidth: '92vw' })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) this.setActive(user, false);
+      });
+  }
+
+  private setActive(user: UserAccount, isActive: boolean): void {
     this.busy.set(user.id);
     this.userService.update(user.id, { isActive }).subscribe({
       next: () => {

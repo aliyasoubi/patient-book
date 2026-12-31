@@ -11,6 +11,7 @@ import { lockImplantFile } from '../implants/implant-file-lock';
 import type { InventoryMovement } from '../inventory/inventory-movement.entity';
 import { Patient } from '../patients/patient.entity';
 import {
+  assertNoHeldVisit,
   dropHeldAppointments,
   HeldAppointment,
   heldAppointments,
@@ -248,8 +249,8 @@ export class SurgeryService {
   /**
    * One call and what it came to. "Booked" and "declined" settle the
    * follow-up as the card's status would, and clear the next call; the other
-   * two leave it as it stands, with the day to call again. Like the card's
-   * status it needs no version: it overwrites nothing anyone else edits.
+   * two leave it as it stands, with the day to call again. A held visit is
+   * not settled by a call: it is moved or called off as a visit.
    */
   async recordContact(
     id: string,
@@ -263,12 +264,31 @@ export class SurgeryService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!item) throw AppException.notFound(ErrorCode.SurgeryItemNotFound);
+      if (
+        dto.expectedVersion !== undefined &&
+        dto.expectedVersion !== item.version
+      ) {
+        throw AppException.conflict(ErrorCode.SurgeryItemModified);
+      }
       const wasBooked = item.followUpStatus === FollowUpStatus.Booked;
+      // "No day yet" is said (`null`), never left to be guessed.
+      if (
+        dto.outcome === ContactOutcome.Booked &&
+        dto.appointmentAt === undefined
+      ) {
+        throw AppException.badRequest(ErrorCode.ValidationFailed, {
+          field: 'appointmentAt',
+        });
+      }
 
       const settles =
         dto.outcome === ContactOutcome.Booked ||
         dto.outcome === ContactOutcome.Declined;
       if (settles) {
+        if (wasBooked && dto.expectedVersion === undefined) {
+          throw AppException.conflict(ErrorCode.SurgeryItemModified);
+        }
+        await assertNoHeldVisit(manager, { surgeryId: id });
         await this.assign(
           item,
           {
@@ -777,8 +797,9 @@ export class SurgeryService {
       const queue = manager.getRepository(SurgeryQueueItem);
       // Lock and read in one, then the version check: a concurrent edit
       // waits here, reads the bumped version and is refused. A follow-up
-      // status alone needs no version, but one sent is checked: that is an
-      // Undo, which must not put back a status over someone's newer one.
+      // status alone needs no version unless a visit is held for it, which it
+      // would call off; one sent is always checked, so neither an Undo nor a
+      // row read earlier puts a status over someone's newer one.
       const item = await queue.findOne({
         where: { id },
         lock: { mode: 'pessimistic_write' },
@@ -789,16 +810,34 @@ export class SurgeryService {
         expectedVersion !== undefined ||
         nextContactAt !== undefined ||
         !isFollowUpChange(dto);
+      if (!versioned && item.followUpStatus === FollowUpStatus.Booked) {
+        await assertNoHeldVisit(manager, { surgeryId: id });
+      }
       if (versioned && item.version !== expectedVersion) {
         throw AppException.conflict(ErrorCode.SurgeryItemModified);
       }
+      if (dto.patientId !== undefined && dto.patientId !== item.patientId) {
+        await assertNoHeldVisit(manager, { surgeryId: id });
+      }
       assertMayWriteClinicalNotes(role, [[dto.notes, item.notes]]);
       const wasBooked = item.followUpStatus === FollowUpStatus.Booked;
+      const previousDay = item.followUpAppointmentAt;
       const registered = await this.assign(
         item,
         dto,
         manager.getRepository(ImplantCase),
       );
+      // A held appointment must be moved in the calendar, never by rewriting the source day.
+      if (
+        wasBooked &&
+        item.followUpStatus === FollowUpStatus.Booked &&
+        (previousDay ? JalaliDate.fromStored(previousDay)?.format() : null) !==
+          (item.followUpAppointmentAt
+            ? JalaliDate.fromStored(item.followUpAppointmentAt)?.format()
+            : null)
+      ) {
+        await assertNoHeldVisit(manager, { surgeryId: id });
+      }
       // The Undo of a booking or a decline: back to open, with the day to
       // call again that the change cleared.
       if (
@@ -834,8 +873,12 @@ export class SurgeryService {
   async remove(id: string, userId: string | null): Promise<void> {
     await this.queue.manager.transaction(async (manager) => {
       const queue = manager.getRepository(SurgeryQueueItem);
-      const item = await queue.findOne({ where: { id } });
+      const item = await queue.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!item) throw AppException.notFound(ErrorCode.SurgeryItemNotFound);
+      await assertNoHeldVisit(manager, { surgeryId: id });
       await queue.softDelete(id);
       await this.audit.recordRequired(
         {

@@ -4,6 +4,7 @@ import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
 import { Patient } from './patient.entity';
 import { PatientTreatment } from '../treatments/patient-treatment.entity';
+import { refreshLabSearch } from '../labs/lab-search';
 import { todayIso } from '../labs/lab-stage';
 import { TreatmentType } from '../treatments/treatment-type.entity';
 import { ReferralSource } from '../treatments/referral-source.entity';
@@ -339,11 +340,15 @@ export class PatientsService {
         }
       }
 
+      const previousFileNo = patient.fileNo;
       const before = this.snapshot(patient);
       await this.assign(patient, dto, manager.getRepository(ReferralSource));
       patient.updatedById = userId;
 
       await manager.save(Patient, patient);
+      if (patient.fileNo !== previousFileNo) {
+        await refreshLabSearch(manager, patient.id, patient.fileNo);
+      }
       if (dto.treatments !== undefined) {
         await this.syncTreatments(manager, patient.id, dto.treatments);
       }
@@ -409,6 +414,22 @@ export class PatientsService {
         time: next.time,
       });
     }
+    const untimed = await manager.query<Array<{ id: string }>>(
+      `SELECT c.id FROM lab_cases c
+          WHERE c."patientId"=$1 AND c."deletedAt" IS NULL AND c."deliveredAt" IS NULL
+            AND c."appointmentAt">=$2
+            AND NOT EXISTS (SELECT 1 FROM lab_case_trips t WHERE t."labCaseId"=c.id AND t."receivedAt" IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a."labCaseId"=c.id AND a.day=c."appointmentAt" AND a.status='arrived')
+        UNION ALL
+        SELECT s.id FROM surgery_queue s
+          WHERE s."patientId"=$1 AND s."deletedAt" IS NULL AND s.status<>'cancelled'
+            AND s."followUpStatus"='booked' AND s."followUpAppointmentAt">=$2
+            AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a."surgeryId"=s.id AND a.day=s."followUpAppointmentAt" AND a.status='arrived')
+        LIMIT 1`,
+      [patientId, todayIso()],
+    );
+    if (untimed.length)
+      throw AppException.conflict(ErrorCode.PatientHasUntimedVisit);
   }
 
   async restore(id: string, userId: string | null): Promise<PatientResponse> {

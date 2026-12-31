@@ -609,6 +609,12 @@ export class InventoryService {
       const lines = [...dto.lines].sort((a, b) => a.id.localeCompare(b.id));
       for (const line of lines) {
         const item = await this.lock(manager, line.id);
+        if (
+          line.expectedVersion !== undefined &&
+          item.version !== line.expectedVersion
+        ) {
+          throw AppException.conflict(ErrorCode.InventoryItemModified);
+        }
         if (line.quantity !== undefined && line.quantity !== item.quantity) {
           const lots = await loadLots(manager, item.id);
           const changes = count(lots, line.quantity);

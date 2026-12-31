@@ -55,6 +55,7 @@ export interface InventoryMovementInput {
 
 /** One item of a stocktake; only what changed is sent. */
 export interface InventoryCountLine {
+  expectedVersion: number;
   id: string;
   quantity?: number;
   /** `null` stops reordering it by level. */

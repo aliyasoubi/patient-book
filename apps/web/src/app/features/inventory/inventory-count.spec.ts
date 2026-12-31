@@ -1,7 +1,8 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { InventoryItem } from '../../core/models/common.model';
@@ -89,5 +90,73 @@ describe('InventoryCount', () => {
     countAs('6');
     sheet.save();
     expect(count).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again only for what moved while the shelf was counted, at the top of the sheet', () => {
+    const shelves: Subject<InventoryItem[]>[] = [];
+    const count = vi
+      .fn()
+      .mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({ status: 409, error: { code: 'ERR_INVENTORY_ITEM_MODIFIED' } }),
+        ),
+      )
+      .mockReturnValue(of({ counted: 2, minimums: 0 }));
+    TestBed.configureTestingModule({
+      imports: [InventoryCount],
+      providers: [
+        provideRouter([]),
+        provideTranslateService(),
+        {
+          provide: InventoryService,
+          useValue: {
+            list: () => {
+              const shelf = new Subject<InventoryItem[]>();
+              shelves.push(shelf);
+              return shelf;
+            },
+            count,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(InventoryCount);
+    fixture.detectChanges();
+    const shelf = (lidocaine: number, version: number) => [
+      { ...item('a', 'Implant 4x10'), version: 1 },
+      { ...item('b', 'Lidocaine'), quantity: lidocaine, version },
+    ];
+    shelves[0].next(shelf(3, 1));
+    fixture.detectChanges();
+    const sheet = fixture.componentInstance as unknown as {
+      form: { controls: Record<string, { controls: { counted: { setValue(v: string): void } } }> };
+      save(): void;
+    };
+    const countAs = (id: string, value: string) =>
+      sheet.form.controls[id].controls.counted.setValue(value);
+    countAs('a', '5');
+    countAs('b', '2');
+    sheet.save();
+
+    // Four more came in while the shelf was being counted.
+    shelves[1].next(shelf(7, 2));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('pb-banner[role=alert]')).not.toBeNull();
+    const rows = [...root.querySelectorAll('.sheet__row')];
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      'Lidocaine',
+      'Implant 4x10',
+    ]);
+    expect(rows.map((row) => row.classList.contains('sheet__row--stale'))).toEqual([true, false]);
+
+    // The other count is still there, and both go against the shelf as it is now.
+    countAs('b', '6');
+    sheet.save();
+    expect(count).toHaveBeenLastCalledWith([
+      { id: 'b', expectedVersion: 2, quantity: 6 },
+      { id: 'a', expectedVersion: 1, quantity: 5 },
+    ]);
   });
 });

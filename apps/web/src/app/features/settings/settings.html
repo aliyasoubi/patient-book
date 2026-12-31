@@ -8,7 +8,7 @@
       <section class="set__card" style="--_i: 0">
         <div class="who-row">
           <div class="who">
-            <span class="who__avatar" aria-hidden="true">{{ initial() }}</span>
+            <pb-avatar [name]="auth.user()?.fullName ?? ''" size="large" tone="primary" />
             <div>
               <span class="who__name">{{ auth.user()?.fullName }}</span>
               <span class="who__meta">

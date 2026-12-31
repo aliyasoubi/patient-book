@@ -85,6 +85,16 @@ async function heldElsewhere(
   });
 }
 
+/** Called while holding the source row lock, before relinking or archiving it. */
+export async function assertNoHeldVisit(
+  manager: EntityManager,
+  where: { labCaseId: string } | { surgeryId: string },
+): Promise<void> {
+  if (await heldElsewhere(manager, where, undefined)) {
+    throw AppException.conflict(ErrorCode.SourceHasBooking);
+  }
+}
+
 async function lockLabCase(
   manager: EntityManager,
   id: string,
@@ -193,8 +203,12 @@ export async function holdFollowUp(
   surgeryId: string,
   day: Date,
   appointmentId?: string,
+  contactVersion?: number,
 ): Promise<{ owner: LinkOwner; changes: Record<string, unknown> | null }> {
   const item = await lockFollowUp(manager, surgeryId);
+  if (contactVersion !== undefined && item.version !== contactVersion) {
+    throw AppException.conflict(ErrorCode.SurgeryItemModified);
+  }
   const state = followUpState(item);
   if (
     state === 'none' ||
