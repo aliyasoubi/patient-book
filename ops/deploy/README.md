@@ -169,15 +169,38 @@ names. Running it again changes nothing.
 
 ## Releases
 
-A release is a git tag, `vMAJOR.MINOR.PATCH`, on a commit of `main`. Make one
-on GitHub: **Actions → Release → Run workflow**, and choose which number goes
-up. The workflow checks that CI passed on `main`, works out the next version,
-tags it and publishes a GitHub Release listing every pull request merged since
-the last one. The tag is the version; nothing in the repository is bumped for
-it, and nothing ships until you [deploy it](#shipping-a-change).
+A release is a git tag, `vMAJOR.MINOR.PATCH`, on a commit of `main`. The tag
+is the version; nothing in the repository is bumped for it.
 
-Pushing the tag from a computer does the same, through the same checks. One
-that is not on `main`, or skips a number, gets no Release:
+```text
+feature branch ──PR──► dev ──PR──► main ──CI──► tag + GitHub Release ──► server
+```
+
+Merging `dev` into `main` makes the release and deploys it. Once CI passes on
+`main`, the Release workflow reads the commit subjects since the last release:
+
+| Commits since the last release            | Release | Deployed             |
+| ----------------------------------------- | ------- | -------------------- |
+| any `feat!:`, `fix!:`, `BREAKING CHANGE:` | MAJOR   | no, press **Deploy** |
+| any `feat:`                               | MINOR   | yes                  |
+| anything else                             | PATCH   | yes                  |
+| only `ci:`, `docs:`, `test:`              | none    | no                   |
+
+A migration that drops, renames or rewrites stored data must be marked with
+the `!`; nothing else tells the workflow, and unmarked it deploys by itself.
+After a MAJOR, releases wait for **Deploy** until one of that major version has
+been shipped with it.
+
+Both branches are protected by the rulesets in `.github/rulesets/` (pull
+request and green CI required, no force push, no deletion). GitHub does not
+read those files: after changing one, import it again under **Settings →
+Rules → Rulesets**. Merge `dev` into `main` with a merge commit, never a
+squash, or the two histories part. The default branch has to stay `main`,
+because GitHub runs the Release workflow from there.
+
+A release can still be made by hand, and is then published but not deployed:
+**Actions → Release → Run workflow**, or pushing the tag from a computer. A
+tag that is not on `main`, or skips a number, gets no Release:
 
 ```bash
 git tag -a v1.5.0 -m "v1.5.0" origin/main && git push origin v1.5.0
@@ -207,8 +230,9 @@ checkout with local edits, checks the tag out and runs `deploy.sh` as that
 version. Run it bare to list the releases and what ran here when (each good
 deploy adds a line to `ops/deploy/deploys.log`).
 
-From GitHub it is **Actions → Deploy → Run workflow**, with the version. The
-workflow checks that the tag exists and that CI passed on it, then runs the
+Merging into `main` does this by itself ([Releases](#releases)). To ship a
+major release or an older one, use **Actions → Deploy → Run workflow**, with
+the version. The workflow checks that the tag exists and that CI passed on it, then runs the
 same `ship.sh` on the server over SSH ([The Deploy button](#the-deploy-button)).
 
 A plain `git pull && ./ops/deploy/deploy.sh` still works and ships whatever
