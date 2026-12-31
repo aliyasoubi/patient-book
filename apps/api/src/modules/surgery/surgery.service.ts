@@ -15,6 +15,7 @@ import {
   dropHeldAppointments,
   HeldAppointment,
   heldAppointments,
+  relinkHeldVisit,
   restoreHeldAppointment,
 } from '../appointments/appointment-links';
 import {
@@ -816,17 +817,24 @@ export class SurgeryService {
       if (versioned && item.version !== expectedVersion) {
         throw AppException.conflict(ErrorCode.SurgeryItemModified);
       }
-      if (dto.patientId !== undefined && dto.patientId !== item.patientId) {
-        await assertNoHeldVisit(manager, { surgeryId: id });
-      }
       assertMayWriteClinicalNotes(role, [[dto.notes, item.notes]]);
       const wasBooked = item.followUpStatus === FollowUpStatus.Booked;
       const previousDay = item.followUpAppointmentAt;
+      const previousPatient = item.patientId;
       const registered = await this.assign(
         item,
         dto,
         manager.getRepository(ImplantCase),
       );
+      const visitLinked =
+        dto.patientId === undefined || item.patientId === previousPatient
+          ? null
+          : await relinkHeldVisit(
+              manager,
+              { surgeryId: id },
+              previousPatient,
+              item.patientId,
+            );
       // A held appointment must be moved in the calendar, never by rewriting the source day.
       if (
         wasBooked &&
@@ -860,6 +868,7 @@ export class SurgeryService {
           changes: {
             ...dto,
             ...(nextContactAt === undefined ? {} : { nextContactAt }),
+            ...(visitLinked ? { appointmentLinked: visitLinked } : {}),
             ...appointments,
           },
         },

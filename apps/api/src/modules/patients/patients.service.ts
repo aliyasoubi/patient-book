@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Not, Repository } from 'typeorm';
 
 import { Patient } from './patient.entity';
 import { PatientTreatment } from '../treatments/patient-treatment.entity';
-import { refreshLabSearch } from '../labs/lab-search';
+import { lockPatientLabCases, refreshLabSearch } from '../labs/lab-search';
 import { todayIso } from '../labs/lab-stage';
 import { TreatmentType } from '../treatments/treatment-type.entity';
 import { ReferralSource } from '../treatments/referral-source.entity';
@@ -304,6 +304,16 @@ export class PatientsService {
     role?: string,
   ): Promise<PatientResponse> {
     await this.dataSource.transaction(async (manager) => {
+      // A new file number is written on the patient's lab cases too, and those
+      // are locked before the patient, as a booking for one does. Read without
+      // a lock: a number changed meanwhile fails the version check below.
+      if (
+        dto.fileNo &&
+        (await manager.existsBy(Patient, { id, fileNo: Not(dto.fileNo) }))
+      ) {
+        await lockPatientLabCases(manager, id);
+      }
+
       // Row lock first, then the version check inside it. A concurrent update
       // blocks here until this one commits, re-reads the bumped version, and
       // is refused — so the check and the write are atomic, not just adjacent.

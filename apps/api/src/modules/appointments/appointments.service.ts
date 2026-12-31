@@ -163,7 +163,8 @@ export class AppointmentsService {
 
   /**
    * What a booking for this patient could be for: their lab work back at
-   * the clinic and not yet booked by an appointment, and their open
+   * the clinic and not held by a booked appointment — a fitting attended but
+   * not delivered can need another — and their open
    * follow-ups — offered on the booking form, so the visit is booked as
    * what it is. And the dentist of their latest visit, whom the next one is
    * most likely with.
@@ -190,8 +191,7 @@ export class AppointmentsService {
             AND NOT EXISTS (SELECT 1 FROM lab_case_trips t
                              WHERE t."labCaseId" = c.id AND t."receivedAt" IS NULL)
             AND NOT EXISTS (SELECT 1 FROM appointments a
-                             WHERE a."labCaseId" = c.id
-                               AND (a.status = 'booked' OR (a.status = 'arrived' AND a.day = c."appointmentAt")))
+                             WHERE a."labCaseId" = c.id AND a.status = 'booked')
           ORDER BY c."createdAt"`,
         [patientId],
       ),

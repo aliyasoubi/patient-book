@@ -63,6 +63,15 @@ function wholeOrBlank(control: AbstractControl<string>): ValidationErrors | null
   return !raw || /^\d{1,6}$/.test(raw) ? null : { pattern: true };
 }
 
+/** What is to be counted again, at the top of the sheet. */
+const staleFirst = (
+  items: InventoryItem[],
+  stale: ReadonlyMap<string, unknown>,
+): InventoryItem[] => [
+  ...items.filter((i) => stale.has(i.id)),
+  ...items.filter((i) => !stale.has(i.id)),
+];
+
 const isCategory = (value: unknown): value is InventoryCategory =>
   INVENTORY_CATEGORIES.includes(value as InventoryCategory);
 
@@ -139,6 +148,8 @@ export class InventoryCount implements HasUnsavedChanges {
   protected readonly changedIds = computed(() => new Set(this.changes().map((l) => l.id)));
   /** Items to count again: they moved after they were counted, with the count typed. */
   protected readonly stale = signal<ReadonlyMap<string, string | null>>(new Map());
+  /** The rest of the sheet was saved, with these still to count again. */
+  protected readonly restSaved = signal(false);
   protected readonly saveLabel = computed(() => {
     this.i18n.currentLang();
     const n = this.changes().length;
@@ -168,6 +179,7 @@ export class InventoryCount implements HasUnsavedChanges {
     if (!isCategory(value) || value === this.category()) return;
     const go = () => {
       this.category.set(value);
+      this.stale.set(new Map());
       this.load();
     };
     if (!this.hasUnsavedChanges()) return go();
@@ -192,8 +204,12 @@ export class InventoryCount implements HasUnsavedChanges {
     this.failed.set(false);
     this.shelfLoad = this.inventory.list({ category: this.category() }).subscribe({
       next: (items) => {
-        this.fill(items);
-        this.stale.set(new Map());
+        const asked = this.stale();
+        const stale = new Map(
+          items.flatMap((i) => (asked.has(i.id) ? [[i.id, asked.get(i.id) ?? null] as const] : [])),
+        );
+        this.fill(staleFirst(items, stale));
+        this.stale.set(stale);
         this.loading.set(false);
         this.saving.set(false);
       },
@@ -222,6 +238,21 @@ export class InventoryCount implements HasUnsavedChanges {
       );
     }
     this.items.set(items);
+  }
+
+  /** The items asked for again that nobody has counted since, as typed at first. */
+  private notRecounted(): Map<string, string | null> {
+    const lines = new Map(this.changes().map((l) => [l.id, l]));
+    return new Map(
+      [...this.stale()].filter(([id, typed]) => {
+        const row = this.form.controls[id];
+        const line = lines.get(id);
+        // Typed again as recorded is counted too, though there is nothing to send.
+        return typed === null
+          ? !row?.controls.min.dirty && line?.minQuantity === undefined
+          : !row?.controls.counted.dirty && line?.quantity === undefined;
+      }),
+    );
   }
 
   protected row(id: string): RowGroup {
@@ -253,6 +284,10 @@ export class InventoryCount implements HasUnsavedChanges {
             minimums: formatPersianCount(minimums),
           }),
         );
+        // Those not counted again are still asked for on the sheet to come.
+        const left = this.notRecounted();
+        this.stale.set(left);
+        this.restSaved.set(left.size > 0);
         this.load();
       },
       // Nothing was saved: the sheet stays as typed, to try again.
@@ -281,14 +316,12 @@ export class InventoryCount implements HasUnsavedChanges {
       next: (items) => {
         const { rows, stale } = carryOver(this.items(), items, this.form.getRawValue());
         // Refused before and still not counted again: asked for once more.
-        for (const [id, typed] of this.stale()) {
-          if (!stale.has(id) && !this.changedIds().has(id)) stale.set(id, typed);
+        for (const [id, typed] of this.notRecounted()) {
+          if (!stale.has(id)) stale.set(id, typed);
         }
-        this.fill(
-          [...items.filter((i) => stale.has(i.id)), ...items.filter((i) => !stale.has(i.id))],
-          rows,
-        );
+        this.fill(staleFirst(items, stale), rows);
         this.stale.set(stale);
+        this.restSaved.set(false);
         this.saving.set(false);
         // Every number typed still stands: said, and Save sends them again.
         if (!stale.size) this.toast.error(this.errors.translate(refused));

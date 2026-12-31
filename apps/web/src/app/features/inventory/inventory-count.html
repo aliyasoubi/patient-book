@@ -53,9 +53,15 @@
           role="alert"
           tone="warning"
           icon="warning"
-          [title]="'inventoryCount.staleTitle' | translate"
+          [title]="
+            (restSaved() ? 'inventoryCount.staleLeftTitle' : 'inventoryCount.staleTitle')
+              | translate
+          "
         >
-          {{ 'inventoryCount.staleHint' | translate: { count: (stale().size | faNum) } }}
+          {{
+            (restSaved() ? 'inventoryCount.staleLeftHint' : 'inventoryCount.staleHint')
+              | translate: { count: (stale().size | faNum) }
+          }}
         </pb-banner>
       }
       <ul class="sheet">

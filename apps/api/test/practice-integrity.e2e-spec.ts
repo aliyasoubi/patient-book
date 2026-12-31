@@ -18,6 +18,9 @@ import { User, BCRYPT_COST } from '../src/modules/users/user.entity';
 
 type Id = { id: string };
 type Patient = Id & { fileNo: string };
+/** Who a row is for: a file, or only a name when there is none yet. */
+type Who = Id | { patientId: null; recordedName: string };
+const fileOf = (who: Who) => ('id' in who ? who.id : null);
 type Visit = Id & { version: number; status: string };
 type QueueItem = Id & { version: number; followUpStatus: string };
 type Range = { appointments: Visit[]; dayOnly: Id[] };
@@ -140,10 +143,10 @@ const run = randomUUID().replace(/-/g, '').slice(0, 12);
     patients.push(data.id);
     return data;
   }
-  async function follow(p: Patient, day?: string): Promise<QueueItem> {
+  async function follow(p: Who, day?: string): Promise<QueueItem> {
     const item = (
       await post('surgery-queue', {
-        patientId: p.id,
+        patientId: fileOf(p),
         recordedName: 'بیمار آزمایشی',
         surgeryDate: format(addMonths(new Date(), -3), 'yyyy/MM/dd'),
         followUpMonths: 3,
@@ -157,10 +160,11 @@ const run = randomUUID().replace(/-/g, '').slice(0, 12);
   }
   const range = (day: string) =>
     get<Range>('appointments?from=' + day + '&to=' + day);
-  const book = async (p: Patient, day: string, link: object = {}) =>
+  const book = async (p: Who, day: string, link: object = {}) =>
     (
       await post('appointments', {
-        patientId: p.id,
+        patientId: fileOf(p),
+        ...('id' in p ? {} : { recordedName: p.recordedName }),
         day,
         time: '11:15',
         minutes: 30,
@@ -254,7 +258,7 @@ const run = randomUUID().replace(/-/g, '').slice(0, 12);
     await mark(a, 'arrived').expect(400);
     expect((await get<Visit>('appointments/' + a.id)).status).toBe('booked');
   });
-  async function makeLab(p: Patient, withTeeth = false) {
+  async function makeLab(p: Who, withTeeth = false) {
     const lab = (
       await post('labs', { name: 'کارگاه ' + run + ' ' + labs.length }).expect(
         201,
@@ -264,7 +268,7 @@ const run = randomUUID().replace(/-/g, '').slice(0, 12);
     const c = (
       await post('lab-cases', {
         labId: lab.id,
-        patientId: p.id,
+        patientId: fileOf(p),
         recordedName: 'نام نمونه',
         ...(withTeeth
           ? {
@@ -282,7 +286,7 @@ const run = randomUUID().replace(/-/g, '').slice(0, 12);
     cases.push(c.id);
     return c;
   }
-  async function received(p: Patient) {
+  async function received(p: Who) {
     const c = await makeLab(p);
     return (
       await post('lab-cases/' + c.id + '/receive', { date: when(-1) }).expect(
@@ -317,6 +321,61 @@ const run = randomUUID().replace(/-/g, '').slice(0, 12);
       expectedVersion: latest.version,
     }).expect(409);
     expect(await get('lab-cases/' + c.id)).toMatchObject({ patientId: p.id });
+  });
+  it('a booked case and its visit take the file made for them later, and only that one', async () => {
+    const p = await patient(),
+      other = await patient();
+    const named = { patientId: null, recordedName: 'بیمار آزمایشی' };
+    const lab = await received(named);
+    const surgery = await follow(named);
+    for (const [url, id, link] of [
+      ['lab-cases/', lab.id, { labCaseId: lab.id }],
+      ['surgery-queue/', surgery.id, { surgeryId: surgery.id }],
+    ] as const) {
+      const visit = await book(named, when(3), link);
+      const give = async (patientId: string) =>
+        patch(url + id, {
+          patientId,
+          expectedVersion: (await get<Visit>(url + id)).version,
+        });
+      expect((await give(p.id)).status).toBe(200);
+      expect(await get('appointments/' + visit.id)).toMatchObject({
+        status: 'booked',
+        patient: { id: p.id },
+      });
+      expect((await give(other.id)).status).toBe(409);
+    }
+  });
+  it('an attended fitting not yet delivered can be booked for another', async () => {
+    const p = await patient(),
+      c = await received(p);
+    const a = await book(p, when(0), { labCaseId: c.id });
+    const offered = async () =>
+      (
+        await get<{ labCases: Id[] }>(
+          'appointments/patients/' + p.id + '/links',
+        )
+      ).labCases.map((x) => x.id);
+    expect(await offered()).not.toContain(c.id);
+    await mark(a, 'arrived').expect(200);
+    expect(await offered()).toContain(c.id);
+    await book(p, when(5), { labCaseId: c.id });
+    expect(await offered()).not.toContain(c.id);
+  });
+  it('a file number corrected while a fitting is booked fails neither', async () => {
+    for (let round = 0; round < 8; round++) {
+      const p = await patient(),
+        c = await received(p);
+      const { version } = await get<Visit>('patients/' + p.id);
+      const [, saved] = await Promise.all([
+        book(p, when(3), { labCaseId: c.id }),
+        patch('patients/' + p.id, {
+          fileNo: '6' + p.fileNo.slice(1),
+          expectedVersion: version,
+        }),
+      ]);
+      expect(saved.status).toBe(200);
+    }
   });
   it('a lab with a live booking must be resolved before archive', async () => {
     const p = await patient(),

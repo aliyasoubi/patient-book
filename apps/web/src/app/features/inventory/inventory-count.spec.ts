@@ -92,7 +92,8 @@ describe('InventoryCount', () => {
     expect(count).toHaveBeenCalledTimes(2);
   });
 
-  it('asks again only for what moved while the shelf was counted, at the top of the sheet', () => {
+  /** A sheet with both items counted, refused as Lidocaine moved meanwhile, and read again. */
+  const refusedSheet = () => {
     const shelves: Subject<InventoryItem[]>[] = [];
     const count = vi
       .fn()
@@ -143,6 +144,11 @@ describe('InventoryCount', () => {
     shelves[1].next(shelf(7, 2));
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
+    return { shelves, count, fixture, shelf, sheet, countAs, root };
+  };
+
+  it('asks again only for what moved while the shelf was counted, at the top of the sheet', () => {
+    const { shelves, count, fixture, shelf, sheet, countAs, root } = refusedSheet();
     expect(root.querySelector('pb-banner[role=alert]')).not.toBeNull();
     const rows = [...root.querySelectorAll('.sheet__row')];
     expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual([
@@ -151,6 +157,25 @@ describe('InventoryCount', () => {
     ]);
     expect(rows.map((row) => row.classList.contains('sheet__row--stale'))).toEqual([true, false]);
 
+    // Saved without counting it again: the rest goes, and it is still asked for.
+    sheet.save();
+    expect(count).toHaveBeenLastCalledWith([{ id: 'a', expectedVersion: 1, quantity: 5 }]);
+    shelves[2].next([{ ...item('a', 'Implant 4x10'), quantity: 5, version: 2 }, shelf(7, 2)[1]]);
+    fixture.detectChanges();
+    expect(root.querySelector('pb-banner[role=alert]')).not.toBeNull();
+    expect(root.querySelector('.sheet__row--stale strong')?.textContent).toBe('Lidocaine');
+
+    // Counted again, there is nothing left to ask for.
+    countAs('b', '6');
+    sheet.save();
+    expect(count).toHaveBeenLastCalledWith([{ id: 'b', expectedVersion: 2, quantity: 6 }]);
+    shelves[3].next(shelf(6, 3));
+    fixture.detectChanges();
+    expect(root.querySelector('pb-banner[role=alert]')).toBeNull();
+  });
+
+  it('sends the count kept and the one made again together', () => {
+    const { count, sheet, countAs } = refusedSheet();
     // The other count is still there, and both go against the shelf as it is now.
     countAs('b', '6');
     sheet.save();

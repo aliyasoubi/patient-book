@@ -14,6 +14,7 @@ import {
   dropHeldAppointments,
   HeldAppointment,
   heldAppointments,
+  relinkHeldVisit,
   moveHeldAppointment,
   restoreHeldAppointment,
 } from '../appointments/appointment-links';
@@ -304,10 +305,17 @@ export class LabCasesService {
       if (c.version !== expectedVersion) {
         throw AppException.conflict(ErrorCode.LabCaseModified);
       }
-      if (dto.patientId !== undefined && dto.patientId !== c.patientId) {
-        await assertNoHeldVisit(manager, { labCaseId: id });
-      }
+      const previousPatient = c.patientId;
       const chart = await this.assign(c, dto, manager);
+      const visitLinked =
+        c.patientId === previousPatient
+          ? null
+          : await relinkHeldVisit(
+              manager,
+              { labCaseId: id },
+              previousPatient,
+              c.patientId,
+            );
       await cases.save(c);
       await this.writeTeeth(id, chart, manager);
 
@@ -339,7 +347,10 @@ export class LabCasesService {
           action: 'update',
           entity: 'lab_case',
           entityId: id,
-          changes: dto,
+          changes: {
+            ...dto,
+            ...(visitLinked ? { appointmentLinked: visitLinked } : {}),
+          },
         },
         manager,
       );
