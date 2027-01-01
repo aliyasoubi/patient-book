@@ -3,15 +3,18 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { addDays, differenceInCalendarDays } from 'date-fns-jalali';
 import { EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
 
+import { labSearchText } from './lab-search';
 import { LabCase } from './lab-case.entity';
 import { LabCaseTooth } from './lab-case-tooth.entity';
 import { LabTrip } from './lab-trip.entity';
 import { Lab } from './lab.entity';
 import { Patient } from '../patients/patient.entity';
 import {
+  assertNoHeldVisit,
   dropHeldAppointments,
   HeldAppointment,
   heldAppointments,
+  relinkHeldVisit,
   moveHeldAppointment,
   restoreHeldAppointment,
 } from '../appointments/appointment-links';
@@ -302,7 +305,17 @@ export class LabCasesService {
       if (c.version !== expectedVersion) {
         throw AppException.conflict(ErrorCode.LabCaseModified);
       }
+      const previousPatient = c.patientId;
       const chart = await this.assign(c, dto, manager);
+      const visitLinked =
+        c.patientId === previousPatient
+          ? null
+          : await relinkHeldVisit(
+              manager,
+              { labCaseId: id },
+              previousPatient,
+              c.patientId,
+            );
       await cases.save(c);
       await this.writeTeeth(id, chart, manager);
 
@@ -322,6 +335,9 @@ export class LabCasesService {
           trip.expectedAt = expectedReturn(trip.sentAt, trip.waitDays);
           await trips.save(trip);
         }
+      }
+      // A tooth swap can leave the aggregate work types and teeth identical.
+      if ((tripEdit || chart !== null) && c.version === expectedVersion) {
         await cases.increment({ id }, 'version', 1);
       }
 
@@ -331,7 +347,10 @@ export class LabCasesService {
           action: 'update',
           entity: 'lab_case',
           entityId: id,
-          changes: dto,
+          changes: {
+            ...dto,
+            ...(visitLinked ? { appointmentLinked: visitLinked } : {}),
+          },
         },
         manager,
       );
@@ -628,8 +647,12 @@ export class LabCasesService {
   async remove(id: string, userId: string | null): Promise<void> {
     await this.cases.manager.transaction(async (manager) => {
       const cases = manager.getRepository(LabCase);
-      const c = await cases.findOne({ where: { id } });
+      const c = await cases.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!c) throw AppException.notFound(ErrorCode.LabCaseNotFound);
+      await assertNoHeldVisit(manager, { labCaseId: id });
       await cases.softDelete(id);
       await this.audit.recordRequired(
         {
@@ -766,11 +789,7 @@ export class LabCasesService {
             .findOne({ where: { id: c.patientId }, select: { fileNo: true } })
         )?.fileNo
       : null;
-    c.searchText = searchKey(
-      [c.recordedName, fileNo, c.teeth, c.teethFdi.join(' '), c.implantBrand]
-        .filter(Boolean)
-        .join(' '),
-    );
+    c.searchText = labSearchText(c, fileNo ?? null);
     return chart;
   }
 

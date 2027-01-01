@@ -43,13 +43,18 @@
           </div>
           <div class="user__actions">
             @if (!u.self) {
-              <pb-switch
-                [checked]="u.isActive"
-                [disabled]="busy() === u.id"
-                (checkedChange)="setActive(u, $event)"
+              <pb-button
+                type="button"
+                variant="stroked"
+                [disabled]="!!busy()"
+                [ariaLabel]="
+                  (u.isActive ? 'users.disableTitle' : 'users.enableTitle')
+                    | translate: { name: u.fullName }
+                "
+                (click)="changeAccess(u)"
               >
-                {{ 'users.active' | translate }}
-              </pb-switch>
+                {{ (u.isActive ? 'users.disableButton' : 'users.enableButton') | translate }}
+              </pb-button>
               <pb-icon-button
                 icon="key"
                 [ariaLabel]="'users.resetLabel' | translate: { name: u.fullName }"

@@ -44,6 +44,7 @@ export interface SurgeryQuery extends RegistryQuery {
 
 /** A call and what it came to; dates are Jalali days. */
 export interface RecordContactInput {
+  expectedVersion?: number;
   outcome: ContactOutcome;
   note?: string | null;
   nextContactAt?: string | null;

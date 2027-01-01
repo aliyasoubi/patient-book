@@ -95,27 +95,12 @@
     font-weight: 600;
   }
 
-  /* The person: a letter tile, the name, and who they are in the practice. */
+  /* The person: their avatar, the name, and who they are in the practice. */
   .who {
     display: flex;
     align-items: center;
     gap: var(--pb-space-4);
     min-inline-size: 0;
-  }
-
-  .who__avatar {
-    display: inline-grid;
-    flex: 0 0 auto;
-    place-items: center;
-    inline-size: 56px;
-    block-size: 56px;
-    border-radius: 18px;
-    background: color-mix(in srgb, var(--pb-brand) 12%, var(--pb-surface));
-    color: var(--pb-brand-strong);
-    font-size: 1.375rem;
-    font-weight: 800;
-    line-height: 1;
-    text-box: trim-both cap alphabetic;
   }
 
   .who__name {

@@ -78,6 +78,8 @@ export interface AppointmentDialogData {
   /** Booked as this lab fitting or follow-up, fixed by where the form was opened. */
   labCase?: { id: string; labName?: string | null; workTypes?: LabWorkType[] };
   followUp?: { id: string; kind: SurgeryKind };
+  /** The call that booked it, written down with the booking or not at all. */
+  contact?: { version: number; note: string | null };
   /** The dentist whose visits the book was showing when the form was opened. */
   dentistId?: string | null;
   /** Offer «booked, no day yet»: the follow-up list books with or without one. */
@@ -537,6 +539,9 @@ export class AppointmentDialog {
       ...(patient ? {} : { mobile: mobile.trim() || null }),
       ...(this.data.labCase ? { labCaseId: this.data.labCase.id } : {}),
       ...(this.data.followUp ? { surgeryId: this.data.followUp.id } : {}),
+      ...(this.data.contact
+        ? { contactVersion: this.data.contact.version, contactNote: this.data.contact.note }
+        : {}),
       ...(kind === 'lab' ? { labCaseId: id } : {}),
       ...(kind === 'followUp' ? { surgeryId: id } : {}),
       // Not asked, not said: the visit keeps whoever it is with.

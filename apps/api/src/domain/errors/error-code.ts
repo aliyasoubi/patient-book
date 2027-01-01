@@ -161,6 +161,9 @@ export enum ErrorCode {
   LetterheadModified = 'ERR_LETTERHEAD_MODIFIED',
 
   // -- Appointments -----------------------------------------------------
+  FutureAttendance = 'ERR_FUTURE_ATTENDANCE',
+  SourceHasBooking = 'ERR_SOURCE_HAS_BOOKING',
+  PatientHasUntimedVisit = 'ERR_PATIENT_HAS_UNTIMED_VISIT',
   AppointmentNotFound = 'ERR_APPOINTMENT_NOT_FOUND',
   /** As {@link ErrorCode.PatientModified}, for an appointment. */
   AppointmentModified = 'ERR_APPOINTMENT_MODIFIED',

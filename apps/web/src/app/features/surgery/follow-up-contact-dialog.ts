@@ -23,6 +23,8 @@ import { markSubmitted } from '../../shared/ui/form-submitted';
 
 export interface FollowUpContactDialogData {
   item: SurgeryQueueItem;
+  /** The call as written before it could be saved, to go on with. */
+  draft?: RecordContactInput;
 }
 
 const OUTCOMES: readonly (FilterChipOption & { value: ContactOutcome })[] = [
@@ -179,7 +181,10 @@ const HISTORY_SHOWN = 5;
         [disabled]="!outcome()"
         (click)="submit()"
       >
-        {{ 'followUpContact.save' | translate }}
+        {{
+          (outcome() === 'booked' ? 'followUpContact.chooseTime' : 'followUpContact.save')
+            | translate
+        }}
       </pb-button>
     </mat-dialog-actions>
   `,
@@ -314,17 +319,27 @@ export class FollowUpContactDialog {
   protected readonly item = this.data.item;
   /** The letter on the patient's tile. */
   protected readonly initial = (this.item.recordedName || '').trim().charAt(0);
-  protected readonly outcomes = OUTCOMES;
+  // A held appointment can only be moved or cancelled through the appointment actions.
+  protected readonly outcomes = this.item.appointment
+    ? OUTCOMES.filter((entry) => entry.value !== 'booked' && entry.value !== 'declined')
+    : OUTCOMES;
   protected readonly soon = SOON;
   protected readonly outcomeLabel = contactOutcomeLabel;
 
-  protected readonly outcome = signal<ContactOutcome | null>(null);
+  /** What the draft said, unless the row no longer allows it. */
+  protected readonly outcome = signal<ContactOutcome | null>(
+    this.outcomes.find((o) => o.value === this.data.draft?.outcome)?.value ?? null,
+  );
   protected readonly history = signal<FollowUpContact[]>([]);
   protected readonly historyFailed = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    nextContactAt: [null as Date | null],
-    note: ['', Validators.maxLength(300)],
+    nextContactAt: [
+      this.data.draft?.nextContactAt
+        ? this.dateAdapter.deserialize(this.data.draft.nextContactAt)
+        : null,
+    ],
+    note: [this.data.draft?.note ?? '', Validators.maxLength(300)],
   });
 
   private readonly nextCallValue = toSignal(this.form.controls.nextContactAt.valueChanges, {
@@ -373,12 +388,10 @@ export class FollowUpContactDialog {
       date ? this.dateAdapter.toIso8601(date) : null;
     const opensAgain = outcome === 'no_answer' || outcome === 'call_later';
     this.ref.close({
+      expectedVersion: this.item.version,
       outcome,
       note: note.trim() || null,
       nextContactAt: opensAgain ? day(nextContactAt) : null,
-      // The day and hour are given next, in the appointment book; until then
-      // a booked row keeps the day it has.
-      appointmentAt: outcome === 'booked' ? this.item.followUpAppointmentAt : null,
     });
   }
 

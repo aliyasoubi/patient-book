@@ -1,11 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/services/auth.service';
 import { Accent, ThemeService, ThemeMode } from '../../core/services/theme.service';
 import { Users } from './users';
 import { roleLabel } from '../../shared/labels';
-import { PbButton, PbIcon, PbPage, PbPageHeader, PbSwitcher } from '../../shared/ui';
+import { PbAvatar, PbButton, PbIcon, PbPage, PbPageHeader, PbSwitcher } from '../../shared/ui';
 import type { SwitcherOption } from '../../shared/ui';
 
 /**
@@ -16,7 +16,7 @@ import type { SwitcherOption } from '../../shared/ui';
 @Component({
   selector: 'pb-settings',
   standalone: true,
-  imports: [PbButton, PbIcon, PbSwitcher, PbPageHeader, TranslatePipe, PbPage, Users],
+  imports: [PbAvatar, PbButton, PbIcon, PbSwitcher, PbPageHeader, TranslatePipe, PbPage, Users],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
@@ -36,8 +36,6 @@ export class Settings {
     { value: 'sage', label: 'settings.accentSage' },
     { value: 'dusk', label: 'settings.accentDusk' },
   ];
-  /** The letter on the person's tile. */
-  protected readonly initial = computed(() => (this.auth.user()?.fullName ?? '').trim().charAt(0));
 
   protected setTheme(mode: ThemeMode): void {
     this.theme.set(mode);
