@@ -44,8 +44,14 @@
   padding-inline-end: var(--pb-space-2);
   font: var(--mat-sys-body-medium);
 
-  &.is-off .dentists__name {
-    color: var(--mat-sys-on-surface-variant);
+  &.is-off {
+    pb-dentist-mark {
+      opacity: 0.45;
+    }
+
+    .dentists__name {
+      color: var(--mat-sys-on-surface-variant);
+    }
   }
 }
 

@@ -13,6 +13,7 @@ import {
   layoutLanes,
   minutesToClock,
   slotsFor,
+  standing,
 } from './schedule-layout';
 
 describe('bookingRange', () => {
@@ -76,6 +77,17 @@ describe('layoutLanes', () => {
     // b is over by 09:45, so c takes its column.
     expect(by['c'].lane).toBe(1);
     expect(placed.every((p) => p.lanes === 2)).toBe(true);
+  });
+
+  it('puts the lower rank first of those that start together, however long', () => {
+    const placed = layoutLanes([
+      { ...visit('second', '09:00', '11:00'), rank: 1 },
+      { ...visit('first', '09:00', '09:30'), rank: 0 },
+    ]);
+    expect(placed.map((p) => [p.item.id, p.lane])).toEqual([
+      ['first', 0],
+      ['second', 1],
+    ]);
   });
 
   it('starts a new group once the last one is over', () => {
@@ -170,6 +182,37 @@ describe('fitOf', () => {
       'a',
     ]);
     expect(fitOf(booked, ...tenTo(30), { ...room, patientId: null }).samePatient).toEqual([]);
+  });
+});
+
+describe('standing', () => {
+  const span = (from: string, to: string) => ({
+    start: clockToMinutes(from),
+    end: clockToMinutes(to),
+  });
+  const book = [span('11:00', '11:30'), span('09:00', '10:00'), span('10:00', '10:30')];
+  const now = (clock: string) => {
+    const { busy, until } = standing(book, clockToMinutes(clock));
+    return [busy, until === null ? null : minutesToClock(until)];
+  };
+
+  it('is busy through visits that follow one another, until the first gap', () => {
+    expect(now('09:20')).toEqual([true, '10:30']);
+    expect(now('11:00')).toEqual([true, '11:30']);
+  });
+
+  it('is free until the next visit, and from then on when there is none', () => {
+    expect(now('08:30')).toEqual([false, '09:00']);
+    expect(now('10:30')).toEqual([false, '11:00']);
+    expect(now('11:30')).toEqual([false, null]);
+  });
+
+  it('looks past a short visit inside a long one', () => {
+    const both = [span('09:00', '11:00'), span('09:15', '09:30'), span('10:45', '11:15')];
+    expect(standing(both, clockToMinutes('09:20'))).toEqual({
+      busy: true,
+      until: clockToMinutes('11:15'),
+    });
   });
 });
 

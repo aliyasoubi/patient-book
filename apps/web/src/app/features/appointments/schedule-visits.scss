@@ -68,6 +68,20 @@
     --_bg: var(--pb-success-container);
   }
 
+  /* Where two or more dentists work the colour says whose; its icon says what for, and a tick that they came. */
+  &.is-owned {
+    --_tone: var(--dentist);
+    --_bg: color-mix(in srgb, var(--dentist) 13%, var(--pb-card));
+
+    .appt__time {
+      color: color-mix(in srgb, var(--_tone) 72%, var(--pb-graphite));
+    }
+
+    &[data-status='arrived'] .appt__name {
+      padding-inline-end: 18px;
+    }
+  }
+
   &[data-status='missed'] {
     --_tone: var(--pb-neutral-400);
     --_bg: var(--pb-well);
@@ -238,6 +252,26 @@
   font-feature-settings: var(--pb-font-numeric);
 }
 
+/* They came: the card's colour is its dentist's, so a tick of its own says it. */
+.appt__came {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pb-success-ink);
+  color: var(--pb-card);
+
+  .is-short & {
+    inset-block-start: calc(50% - 8px);
+  }
+}
+
 /* The patient has a medical history to read, on the card behind it. */
 .appt__medical {
   color: var(--pb-warn-ink);
@@ -280,6 +314,29 @@
   content: '· ';
 }
 
+/* Narrow: the name has a line to itself, and the hour goes under it. A short
+   visit has one line for both: the hour carries the marks to be seen. */
+@container (max-width: 150px) {
+  .appt:not(.is-short) {
+    .appt__name {
+      grid-area: 1 / 1 / 2 / -1;
+    }
+
+    .appt__time {
+      grid-area: 2 / 1;
+    }
+
+    .appt__meta {
+      grid-area: 2 / 2;
+    }
+  }
+
+  /* The colour says it, and what for needs the room. */
+  .appt__what + .appt__dentist {
+    display: none;
+  }
+}
+
 /* Too narrow for it all: the book's own hours say when, so the name says who. */
 @container (max-width: 92px) {
   .appt__time,
@@ -292,6 +349,18 @@
     font-size: 0.6875rem;
     line-height: 1.3;
     white-space: normal;
+  }
+}
+
+/* A word wide, in the week: the name keeps the top, the tick goes to the foot. */
+@container (max-width: 72px) {
+  .appt.is-owned[data-status='arrived'] .appt__name {
+    padding-inline-end: 0;
+  }
+
+  .appt__came {
+    inset-block: auto 4px;
+    inset-inline-end: 4px;
   }
 }
 
