@@ -16,6 +16,8 @@ import {
   labPurpose,
 } from './appointment-labels';
 import type { Appointment, AppointmentStatus } from './data/appointment.model';
+import { AppointmentSetupService } from './data/appointment-setup.service';
+import { DentistMark } from './dentist-mark';
 
 export interface AppointmentSheetData {
   appointment: Appointment;
@@ -36,6 +38,7 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
   selector: 'pb-appointment-sheet',
   standalone: true,
   imports: [
+    DentistMark,
     ScrollEdges,
     MatDialogModule,
     RouterLink,
@@ -113,7 +116,7 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
 
       @if (a.dentist; as dentist) {
         <p class="dentist">
-          <pb-icon name="user" [size]="16" />
+          <pb-dentist-mark [dentist]="dentist" />
           {{ 'appointments.withDentist' | translate: { name: dentist.name } }}
         </p>
       }
@@ -279,9 +282,6 @@ export type AppointmentSheetAction = AppointmentStatus | 'edit';
       color: var(--pb-graphite);
       font-size: 0.875rem;
       font-weight: 700;
-      pb-icon {
-        color: var(--pb-neutral-500);
-      }
     }
     .reason {
       margin: 0;
@@ -308,6 +308,12 @@ export class AppointmentSheet {
   private readonly router = inject(Router);
 
   protected readonly a = this.data.appointment;
+
+  constructor() {
+    // Opened from a patient's page, nothing has asked yet whose colour is whose.
+    const setup = inject(AppointmentSetupService);
+    if (this.a.dentist && !setup.settled()) setup.load();
+  }
 
   /**
    * A first visit booked under a name: the file is made from it, and it is

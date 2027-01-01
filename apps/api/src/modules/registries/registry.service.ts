@@ -143,13 +143,13 @@ export class RegistryService<T extends RegistryCase> {
       }
     }
     let recordedName = dto.recordedName;
-    if (!recordedName && dto.patientId) {
+    if (dto.patientId) {
       const patient = await manager.findOne(Patient, {
         where: { id: dto.patientId },
         select: { id: true, firstName: true, lastName: true },
       });
       if (!patient) throw AppException.notFound(ErrorCode.PatientNotFound);
-      recordedName = `${patient.firstName} ${patient.lastName}`.trim();
+      recordedName ||= `${patient.firstName} ${patient.lastName}`.trim();
     }
     const entity = repository.create({
       ...dto,
@@ -198,6 +198,9 @@ export class RegistryService<T extends RegistryCase> {
         throw AppException.conflict(ErrorCode.RegistryCaseModified);
       }
       if (dto.patientId && dto.patientId !== existing.patientId) {
+        if (!(await manager.existsBy(Patient, { id: dto.patientId }))) {
+          throw AppException.notFound(ErrorCode.PatientNotFound);
+        }
         await this.assertPatientFree(manager, dto.patientId, id);
       }
 

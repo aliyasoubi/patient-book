@@ -17,6 +17,10 @@
     scroll-padding-block: var(--pb-space-4);
   }
 
+  &__stale {
+    margin-block-end: var(--pb-space-3);
+  }
+
   &__bar {
     display: flex;
     justify-content: flex-end;
@@ -85,9 +89,21 @@
       background: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);
     }
 
+    /* To be counted again: it moved after it was counted. */
+    &--stale {
+      border-inline-start-color: var(--pb-on-warning-container);
+      background: color-mix(in srgb, var(--pb-warning-container) 45%, transparent);
+    }
+
     @media (max-width: 720px) {
       flex-wrap: wrap;
     }
+  }
+
+  &__stale {
+    font: var(--mat-sys-body-small);
+    font-weight: 600;
+    color: var(--pb-on-warning-container);
   }
 
   &__what {

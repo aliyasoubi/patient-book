@@ -256,6 +256,12 @@ export class UpdateSurgeryDto extends PartialType(
  * open, with the day to call again.
  */
 export class RecordContactDto {
+  @ApiPropertyOptional({ minimum: 1 })
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  expectedVersion?: number;
+
   @ApiProperty({ enum: ContactOutcome })
   @IsEnum(ContactOutcome)
   outcome!: ContactOutcome;
@@ -273,7 +279,7 @@ export class RecordContactDto {
   @IsOptional()
   nextContactAt?: string | null;
 
-  /** Booked: the day of the appointment, when it is known. */
+  /** Booked: the day of the appointment, or `null` when none is set yet. */
   @ApiPropertyOptional({ example: '1405/08/12' })
   @Validate(IsJalaliDateConstraint)
   @IsOptional()

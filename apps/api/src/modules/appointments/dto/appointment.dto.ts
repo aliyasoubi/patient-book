@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PartialType,
+} from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEnum,
@@ -59,6 +64,20 @@ export class QueryAppointmentsDto {
 }
 
 export class CreateAppointmentDto {
+  /** A contact is recorded together with a new surgery booking, under the same row lock. */
+  @ApiPropertyOptional({ minimum: 1 })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  contactVersion?: number;
+
+  @ApiPropertyOptional({ maxLength: 300 })
+  @Transform(text)
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  contactNote?: string | null;
+
   @ApiPropertyOptional({
     description: 'The patient’s file, when they have one',
   })
@@ -131,7 +150,9 @@ export class CreateAppointmentDto {
 }
 
 /** A change to a booking: another day or hour, length, reason or who. */
-export class UpdateAppointmentDto extends PartialType(CreateAppointmentDto) {
+export class UpdateAppointmentDto extends PartialType(
+  OmitType(CreateAppointmentDto, ['contactVersion', 'contactNote'] as const),
+) {
   @ApiProperty()
   @IsInt()
   @Min(1)

@@ -19,9 +19,11 @@ import type { PageEvent } from '@angular/material/paginator';
 import {
   catchError,
   debounceTime,
+  defaultIfEmpty,
   distinctUntilChanged,
   EMPTY,
   map,
+  of,
   Subject,
   switchMap,
   tap,
@@ -476,9 +478,10 @@ export class SurgeryList {
       this.confirmDecline(item);
       return;
     }
+    // On the row as shown: reopening one that holds a visit calls the visit off.
     this.saveStatus(
       item,
-      { followUpStatus: status },
+      { followUpStatus: status, expectedVersion: item.version },
       item.followUpStatus,
       item.followUpAppointmentAt,
     );
@@ -511,35 +514,52 @@ export class SurgeryList {
       });
   }
 
-  /** A call was made: write down what it came to, and when to call again. */
-  protected recordCall(item: SurgeryQueueItem): void {
+  /**
+   * A call was made: write down what it came to, and when to call again.
+   * `draft` is one already written that was not saved, to go on with.
+   */
+  protected recordCall(item: SurgeryQueueItem, draft?: RecordContactInput): void {
     if (this.updating()) return;
     this.dialog
       .open<FollowUpContactDialog, FollowUpContactDialogData, RecordContactInput | undefined>(
         FollowUpContactDialog,
-        { data: { item }, width: '480px', maxWidth: '92vw', autoFocus: false },
+        { data: { item, draft }, width: '480px', maxWidth: '92vw', autoFocus: false },
       )
       .afterClosed()
       .subscribe((result) => {
         if (!result) return;
-        this.updating.set(item.id);
-        this.registry.recordContact(item.id, result).subscribe({
-          next: (saved) => {
-            this.updating.set(null);
-            this.toast.success(this.i18n.instant('followUpContact.saved'));
-            this.retry();
-            // The call booked the patient: now the day and the hour, in the book.
-            if (result.outcome === 'booked') this.bookAppointment(saved);
-          },
-          error: (error: unknown) => {
-            this.updating.set(null);
-            if (isHandledByCaller(error)) {
-              this.toast.error(this.errors.translate(error));
-            }
-            this.retry();
-          },
-        });
+        // Booked: the day and the hour come next, and the call is saved with them.
+        if (result.outcome === 'booked') this.bookAppointment(item, result);
+        else this.saveCall(item, result);
       });
+  }
+
+  private saveCall(item: SurgeryQueueItem, call: RecordContactInput): void {
+    this.updating.set(item.id);
+    this.registry.recordContact(item.id, call).subscribe({
+      next: () => {
+        this.updating.set(null);
+        this.toast.success(this.i18n.instant('followUpContact.saved'));
+        this.retry();
+      },
+      error: (error: unknown) => {
+        this.updating.set(null);
+        if (isHandledByCaller(error)) {
+          this.toast.error(this.errors.translate(error));
+        }
+        this.retry();
+        // Someone changed the row meanwhile: the call was still made.
+        if (error instanceof HttpErrorResponse && error.status === 409) this.resumeCall(item, call);
+      },
+    });
+  }
+
+  /** Back to a call written but not saved, on the row as it stands now. */
+  private resumeCall(item: SurgeryQueueItem, call: RecordContactInput): void {
+    this.registry
+      .getSurgery(item.id)
+      .pipe(catchError(() => of(item)))
+      .subscribe((current) => this.recordCall(current, call));
   }
 
   /** The next call is due: today or a day already gone by. */
@@ -551,9 +571,10 @@ export class SurgeryList {
    * A day and an hour in the appointment book; on a booked row this moves
    * the booking. The book marks the follow-up booked and carries the Undo.
    * The front desk does not always have the day to hand, so a row not yet
-   * booked can also be booked with none.
+   * booked can also be booked with none. `call` is the one that booked it:
+   * saved with the booking, and gone back to when the form is closed without one.
    */
-  protected bookAppointment(item: SurgeryQueueItem): void {
+  protected bookAppointment(item: SurgeryQueueItem, call?: RecordContactInput): void {
     this.booking
       .book(
         item.appointment
@@ -563,14 +584,24 @@ export class SurgeryList {
               patient: item.patient,
               recordedName: item.recordedName,
               day: item.followUpAppointmentAt ?? undefined,
+              contact: call ? { version: item.version, note: call.note ?? null } : undefined,
               allowNoDay: item.followUpStatus !== 'booked',
             },
       )
+      .pipe(defaultIfEmpty(null))
       .subscribe((result) => {
+        if (!result) {
+          if (call) this.resumeCall(item, call);
+          return;
+        }
         if (result.kind !== 'noDay') return;
+        if (call) {
+          this.saveCall(item, { ...call, appointmentAt: null });
+          return;
+        }
         this.saveStatus(
           item,
-          { followUpStatus: 'booked', followUpAppointmentAt: null },
+          { followUpStatus: 'booked', followUpAppointmentAt: null, expectedVersion: item.version },
           item.followUpStatus,
           item.followUpAppointmentAt,
         );

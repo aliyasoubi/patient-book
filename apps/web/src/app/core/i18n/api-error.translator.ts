@@ -163,6 +163,12 @@ export class ApiErrorTranslator {
         return this.t('error.insuranceLetterNotFound');
       case 'ERR_LETTERHEAD_MODIFIED':
         return this.t('error.letterheadModified');
+      case 'ERR_FUTURE_ATTENDANCE':
+        return this.t('error.futureAttendance');
+      case 'ERR_SOURCE_HAS_BOOKING':
+        return this.t('error.sourceHasBooking');
+      case 'ERR_PATIENT_HAS_UNTIMED_VISIT':
+        return this.t('error.patientHasUntimedVisit');
       case 'ERR_APPOINTMENT_NOT_FOUND':
         return this.t('error.appointmentNotFound');
       case 'ERR_APPOINTMENT_MODIFIED':

@@ -308,6 +308,12 @@ export class InventoryMovementDto {
 
 /** One item of a stocktake: what was counted on the shelf, and its reorder level. */
 export class InventoryCountLineDto {
+  @ApiPropertyOptional({ minimum: 1 })
+  @IsInt()
+  @Min(1)
+  @ValidateIf((_, value) => value !== undefined)
+  expectedVersion?: number;
+
   @ApiProperty()
   @IsUUID()
   id!: string;

@@ -94,6 +94,8 @@ export interface AppointmentLinks {
 
 /** A booking as the form sends it. */
 export interface AppointmentInput {
+  contactVersion?: number;
+  contactNote?: string | null;
   patientId?: string | null;
   recordedName?: string;
   mobile?: string | null;

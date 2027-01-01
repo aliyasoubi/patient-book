@@ -20,11 +20,13 @@ import {
   QueryAppointmentsDto,
   UpdateAppointmentDto,
 } from './dto/appointment.dto';
+import { FollowUpContact } from '../surgery/follow-up-contact.entity';
 import { Patient } from '../patients/patient.entity';
 import { AuditService } from '../../application/services/audit.service';
 import { AppException } from '../../application/errors/app.exception';
 import {
   AppointmentStatus,
+  ContactOutcome,
   ErrorCode,
   FollowUpStatus,
   JalaliDate,
@@ -44,6 +46,18 @@ const stands = (s: AppointmentStatus): boolean =>
 
 const fullName = (p: Pick<Patient, 'firstName' | 'lastName'>): string =>
   `${p.firstName} ${p.lastName}`.trim();
+
+function validateAttendance(
+  day: Date | string,
+  status: AppointmentStatus,
+): void {
+  if (
+    status === AppointmentStatus.Arrived &&
+    differenceInCalendarDays(storedDate(day), new Date()) > 0
+  ) {
+    throw AppException.badRequest(ErrorCode.FutureAttendance);
+  }
+}
 
 /** A booking that names a lab case or follow-up for someone else's file. */
 const mismatch = (): AppException =>
@@ -106,7 +120,8 @@ export class AppointmentsService {
             AND NOT EXISTS (SELECT 1 FROM lab_case_trips t
                              WHERE t."labCaseId" = c.id AND t."receivedAt" IS NULL)
             AND NOT EXISTS (SELECT 1 FROM appointments a
-                             WHERE a."labCaseId" = c.id AND a.status = 'booked')
+                             WHERE a."labCaseId" = c.id
+                               AND (a.status = 'booked' OR (a.status = 'arrived' AND a.day = c."appointmentAt")))
           ORDER BY c."appointmentAt", c."recordedName"`,
         params,
       ),
@@ -120,7 +135,8 @@ export class AppointmentsService {
             AND s.status <> '${SurgeryStatus.Cancelled}'
             AND s."followUpAppointmentAt" BETWEEN $1 AND $2
             AND NOT EXISTS (SELECT 1 FROM appointments a
-                             WHERE a."surgeryId" = s.id AND a.status = 'booked')
+                             WHERE a."surgeryId" = s.id
+                               AND (a.status = 'booked' OR (a.status = 'arrived' AND a.day = s."followUpAppointmentAt")))
           ORDER BY s."followUpAppointmentAt", s."recordedName"`,
         params,
       ),
@@ -147,7 +163,8 @@ export class AppointmentsService {
 
   /**
    * What a booking for this patient could be for: their lab work back at
-   * the clinic and not yet booked by an appointment, and their open
+   * the clinic and not held by a booked appointment — a fitting attended but
+   * not delivered can need another — and their open
    * follow-ups — offered on the booking form, so the visit is booked as
    * what it is. And the dentist of their latest visit, whom the next one is
    * most likely with.
@@ -193,7 +210,8 @@ export class AppointmentsService {
             AND s.status <> '${SurgeryStatus.Cancelled}'
             AND s."followUpStatus" <> '${FollowUpStatus.Declined}'
             AND NOT EXISTS (SELECT 1 FROM appointments a
-                             WHERE a."surgeryId" = s.id AND a.status = 'booked')
+                             WHERE a."surgeryId" = s.id
+                               AND (a.status = 'booked' OR (a.status = 'arrived' AND a.day = s."followUpAppointmentAt")))
           ORDER BY s."followUpDate"`,
         [patientId],
       ),
@@ -237,6 +255,14 @@ export class AppointmentsService {
   }
 
   async create(dto: CreateAppointmentDto, userId: string | null) {
+    if (
+      (dto.contactVersion !== undefined && !dto.surgeryId) ||
+      (dto.contactNote != null && dto.contactVersion === undefined)
+    ) {
+      throw AppException.badRequest(ErrorCode.ValidationFailed, {
+        field: 'contactVersion',
+      });
+    }
     if (dto.labCaseId && dto.surgeryId) {
       throw AppException.badRequest(ErrorCode.ValidationFailed, {
         field: 'surgeryId',
@@ -254,10 +280,33 @@ export class AppointmentsService {
         mobile: dto.mobile ?? null,
       });
       this.schedule(a, dto);
-      const held = await this.hold(manager, a);
+      const held = await this.hold(manager, a, dto.contactVersion);
       await this.assignWho(manager, a, dto, held?.owner);
       await this.assignDentist(manager, a, dto.dentistId);
       const saved = await repo.save(a);
+      if (dto.contactVersion !== undefined && saved.surgeryId) {
+        await manager.getRepository(FollowUpContact).insert({
+          surgeryId: saved.surgeryId,
+          outcome: ContactOutcome.Booked,
+          note: dto.contactNote ?? null,
+          nextContactAt: null,
+          userId,
+        });
+        await this.audit.recordRequired(
+          {
+            userId,
+            action: 'update',
+            entity: 'surgery_queue',
+            entityId: saved.surgeryId,
+            changes: {
+              contact: ContactOutcome.Booked,
+              appointmentId: saved.id,
+              followUpAppointmentAt: dto.day,
+            },
+          },
+          manager,
+        );
+      }
       await this.audit.recordRequired(
         {
           userId,
@@ -308,6 +357,7 @@ export class AppointmentsService {
         time: dto.time ?? a.startTime,
         minutes: dto.minutes ?? a.durationMinutes,
       });
+      validateAttendance(a.day, a.status);
       if (dto.reason !== undefined) a.reason = dto.reason ?? '';
       if (dto.mobile !== undefined) a.mobile = dto.mobile ?? null;
       // A move only holds anew what a booking holds: a visit kept or missed
@@ -352,6 +402,7 @@ export class AppointmentsService {
   ) {
     return this.appointments.manager.transaction(async (manager) => {
       const a = await this.lock(manager, id, expectedVersion);
+      validateAttendance(a.day, status);
       const from = a.status;
       if (from === status) return this.findOne(id, manager);
       let linkChanges: Record<string, unknown> | null = null;
@@ -517,12 +568,14 @@ export class AppointmentsService {
   private async hold(
     manager: EntityManager,
     a: Appointment,
+    contactVersion?: number,
   ): Promise<{
     owner: LinkOwner;
     changes: Record<string, unknown> | null;
   } | null> {
     if (a.labCaseId) return holdLabCase(manager, a.labCaseId, a.day, a.id);
-    if (a.surgeryId) return holdFollowUp(manager, a.surgeryId, a.day, a.id);
+    if (a.surgeryId)
+      return holdFollowUp(manager, a.surgeryId, a.day, a.id, contactVersion);
     return null;
   }
 

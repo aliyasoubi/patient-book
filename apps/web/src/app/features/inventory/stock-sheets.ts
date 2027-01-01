@@ -33,7 +33,7 @@ export function changedLines(
   for (const item of items) {
     const row = rows[item.id];
     if (!row) continue;
-    const line: InventoryCountLine = { id: item.id };
+    const line: InventoryCountLine = { id: item.id, expectedVersion: item.version };
     const counted = whole(row.counted);
     if (counted !== null && counted !== item.quantity) line.quantity = counted;
     const min = row.min.trim() ? whole(row.min) : null;
@@ -43,6 +43,45 @@ export function changedLines(
     if (line.quantity !== undefined || line.minQuantity !== undefined) lines.push(line);
   }
   return lines;
+}
+
+/** What was typed on a sheet, matched against the shelf as it stands now. */
+export interface CarriedSheet {
+  /** Typed values still good, by item: the rest start from the record. */
+  rows: Record<string, CountRow>;
+  /** Items whose typed numbers no longer hold, with the count typed, if any. */
+  stale: Map<string, string | null>;
+}
+
+/**
+ * A sheet refused because the shelf changed under it. A typed number stands
+ * while the record it was typed against does: a count while the quantity is
+ * the same, a reorder level while the level is. Only the others are asked again.
+ */
+export function carryOver(
+  before: readonly InventoryItem[],
+  after: readonly InventoryItem[],
+  rows: Readonly<Record<string, CountRow | undefined>>,
+): CarriedSheet {
+  const old = new Map(before.map((item) => [item.id, item]));
+  const typed = new Map(changedLines(before, rows).map((line) => [line.id, line]));
+  const carried: CarriedSheet = { rows: {}, stale: new Map() };
+  for (const item of after) {
+    const was = old.get(item.id);
+    const row = rows[item.id];
+    if (!was || !row) continue;
+    const sameCount = item.quantity === was.quantity;
+    const sameLevel = item.minQuantity === was.minQuantity;
+    carried.rows[item.id] = {
+      counted: sameCount ? row.counted : String(item.quantity),
+      min: sameLevel ? row.min : String(item.minQuantity ?? ''),
+    };
+    const line = typed.get(item.id);
+    const lostCount = !sameCount && line?.quantity !== undefined;
+    const lostLevel = !sameLevel && line?.minQuantity !== undefined;
+    if (lostCount || lostLevel) carried.stale.set(item.id, lostCount ? row.counted.trim() : null);
+  }
+  return carried;
 }
 
 /**

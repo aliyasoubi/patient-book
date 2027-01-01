@@ -154,6 +154,22 @@ html {
   --pb-cat-slate-fg: light-dark(#3d4a54, #c0ccd4);
 
   /*
+   * Whose visit it is: one colour a dentist, the same on the book, the
+   * booking form and the clinic's list. In the order dentists are given them
+   * (`AppointmentSetupService.colorOf`): the first four are told apart, any
+   * against any, by readers with red-green colour blindness too; the last two
+   * are closer, and lean on the initial and the name beside them. None is the
+   * brand's orange, nor a status's green, amber or red.
+   * Each reads at 4.5:1 as an edge on a card, and under the initial drawn on it.
+   */
+  --pb-dentist-1: light-dark(#008290, #5ed9e6);
+  --pb-dentist-2: light-dark(#3347a8, #7a97fb);
+  --pb-dentist-3: light-dark(#8c2162, #e274ab);
+  --pb-dentist-4: light-dark(#93690d, #bd8708);
+  --pb-dentist-5: light-dark(#8962c5, #ae75d6);
+  --pb-dentist-6: light-dark(#09659f, #71bfff);
+
+  /*
    * Status colours with a fixed meaning. M3 has no success or warning role,
    * and `secondary`/`tertiary` carry no meaning of their own — tertiary is
    * the app's second categorical accent (female, created, unlinked), so

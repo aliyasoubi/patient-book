@@ -15,7 +15,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
 import { MatMenu, MatMenuModule } from '@angular/material/menu';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -69,12 +68,13 @@ import type { SwitcherOption } from '../../shared/ui';
 import { AppointmentBooking } from './appointment-booking';
 import { ScheduleTitle } from './schedule-title';
 import { scrollerOf } from '../../shared/ui/scroll-edges';
-import { followUpPurpose, labPurpose, type Purpose } from './appointment-labels';
+import { followUpPurpose, labPurpose, withoutTitle, type Purpose } from './appointment-labels';
 import { AppointmentSetupDialog } from './appointment-setup-dialog';
 import { openAppointmentSheet } from './appointment-sheet';
 import type { Appointment, AppointmentRange, DayOnlyBooking } from './data/appointment.model';
 import { AppointmentService } from './data/appointment.service';
 import { AppointmentSetupService } from './data/appointment-setup.service';
+import { DentistMark } from './dentist-mark';
 import {
   SLOT_MINUTES,
   bookingRange,
@@ -84,6 +84,7 @@ import {
   landingStart,
   layoutLanes,
   minutesToClock,
+  standing,
 } from './schedule-layout';
 
 type View = 'day' | 'week';
@@ -133,6 +134,8 @@ const ROOMY = 38;
 const WIDE = '(min-width: 1100px)';
 /** A phone: the strip under the title already names the weekday. */
 const NARROW = '(max-width: 560px)';
+/** The column of visits nobody was named for, in the URL as in `?dentist=`. */
+const NOBODY = 'none';
 
 interface Block {
   a: Appointment;
@@ -149,20 +152,45 @@ interface Block {
   arriving: boolean;
   /** Who it is with, where two or more dentists work. */
   dentist: string | null;
+  /** That dentist's colour; `null` where one works, and the colour says what it is for. */
+  color: string | null;
   /** One dentist's visits are looked at, and this is not one: it steps back. */
   faded: boolean;
 }
 
-/** A visit being dragged, and the hour it would land on. */
+/** One dentist's column in the day, and what its head says. */
+interface Lane {
+  id: string;
+  /** `null` for the visits nobody was named for. */
+  dentist: { id: string; name: string } | null;
+  name: string;
+  /** The name and {@link status} as far as a phone's shared width goes. */
+  short: string;
+  brief: string;
+  color: string;
+  /** One switched off keeps their visits, and takes no new one. */
+  bookable: boolean;
+  free: boolean;
+  status: string;
+}
+
+/** A visit being dragged, and the column, hour and dentist it would land on. */
 interface Drag {
   a: Appointment;
+  col: string;
   key: string;
   minutes: number;
+  dentistId: string | null;
 }
 
 interface Column {
+  /** The day, and in a day of dentists whose column it is. */
+  id: string;
   date: Date;
   key: string;
+  lane: Lane | null;
+  /** Another dentist's column is open: this one is a strip that shows when they are busy. */
+  slim: boolean;
   today: boolean;
   selected: boolean;
   weekday: string;
@@ -182,13 +210,17 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
  * or not, call it off or move it. With a mouse a visit is dragged to another
  * hour, or in the week to another day; and one due about now carries «آمد»
  * itself. Lab fittings and follow-ups booked here
- * carry their own colour, and moving them moves the lab board and the
- * follow-up list too. Those booked for a day with no hour — before the book
- * was kept here — wait above the hours, to be given one.
+ * carry their own icon — and colour, where one dentist works — and moving
+ * them moves the lab board and the follow-up list too. Those booked for a day
+ * with no hour — before the book was kept here — wait above the hours, to be
+ * given one.
  *
- * It is one book for every dentist and dental unit. One dentist's visits can
- * be picked out: the others step back but stay, so an hour that looks free
- * still has a unit free.
+ * Where two or more dentists work, each has a colour everywhere and a column
+ * in the day, always in the same place, whose head says whether they are free.
+ * A free hour in it books with them, and a visit dragged to it is theirs. A
+ * head tapped opens that column wide; the others narrow to strips that still
+ * show when they are busy, as every dentist shares the same dental units. In
+ * the week, a dentist picked out fades the others for the same reason.
  *
  * The day and view are in the URL, so a reload or a link lands on the same
  * page of the book.
@@ -198,8 +230,8 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
   host: { '(document:keydown.escape)': 'cancelRange()' },
   standalone: true,
   imports: [
+    DentistMark,
     ScheduleTitle,
-    MatIconModule,
     MatMenuModule,
     TranslatePipe,
     LoadError,
@@ -212,7 +244,7 @@ const keyOf = (d: Date): string => formatJalali(d, 'yyyy/MM/dd');
     PbSwitcher,
   ],
   templateUrl: './schedule.html',
-  styleUrls: ['./schedule.scss', './schedule-visits.scss'],
+  styleUrls: ['./schedule.scss', './schedule-lanes.scss', './schedule-visits.scss'],
 })
 export class Schedule {
   private readonly api = inject(AppointmentService);
@@ -228,10 +260,14 @@ export class Schedule {
   protected readonly canEdit = inject(AuthService).can('editAppointments');
 
   private readonly breakpoints = inject(BreakpointObserver);
+  protected readonly shortScreen = toSignal(
+    this.breakpoints.observe('(max-height: 500px)').pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
   protected readonly wide = toSignal(this.breakpoints.observe(WIDE).pipe(map((r) => r.matches)), {
     initialValue: true,
   });
-  private readonly narrow = toSignal(this.breakpoints.observe(NARROW).pipe(map((r) => r.matches)), {
+  protected readonly narrow = toSignal(this.breakpoints.observe(NARROW).pipe(map((r) => r.matches)), {
     initialValue: false,
   });
 
@@ -258,6 +294,7 @@ export class Schedule {
 
   /** Re-read every minute: the line for now, «today» after midnight, visits left unmarked. */
   private readonly now = signal(new Date());
+  private readonly nowMinutes = computed(() => this.now().getHours() * 60 + this.now().getMinutes());
 
   // -- Whose visits ---------------------------------------------------------
 
@@ -275,22 +312,24 @@ export class Schedule {
   // -- The book -------------------------------------------------------------
 
   private readonly reloads = signal(0);
-  protected readonly loading = signal(true);
+  private readonly reading = signal(true);
+  /** Until the dentists are known as well: they say whose columns the visits go in. */
+  protected readonly loading = computed(() => this.reading() || !this.setup.settled());
   protected readonly failed = signal(false);
 
   private readonly data = toSignal(
     combineLatest([toObservable(this.weekStart), toObservable(this.reloads)]).pipe(
       switchMap(([start]) => {
-        this.loading.set(true);
+        this.reading.set(true);
         return this.api.range(keyOf(start), keyOf(addDays(start, 6))).pipe(
           map((range) => {
             this.failed.set(false);
-            this.loading.set(false);
+            this.reading.set(false);
             return { range, start };
           }),
           catchError(() => {
             this.failed.set(true);
-            this.loading.set(false);
+            this.reading.set(false);
             return of(null);
           }),
           startWith(undefined),
@@ -302,6 +341,8 @@ export class Schedule {
   /** The last week that loaded: kept on screen while the next one is in flight. */
   private readonly shown = signal<AppointmentRange>({ appointments: [], dayOnly: [] });
   private readonly shownWeek = signal<Date | null>(null);
+  /** What is on screen is the week asked for, not the one before it. */
+  private readonly upToDate = computed(() => this.shownWeek() === this.weekStart());
 
   /** Every visit not called off, by day. */
   private readonly byDay = computed(() => {
@@ -336,45 +377,113 @@ export class Schedule {
 
   protected readonly gridHeight = computed(() => (this.hours().end - this.hours().start) * PPM);
 
+  /**
+   * The dentists' columns in the day, in the order the clinic keeps them:
+   * everyone working here, anyone else with a visit that day, and last the
+   * visits nobody was named for. None where one dentist works.
+   */
+  protected readonly lanes = computed<Lane[]>(() => {
+    if (this.view() === 'week' || !this.dentists().length) return [];
+    this.i18n.currentLang();
+    const visits = this.byDay().get(keyOf(this.selected())) ?? [];
+    const has = (id: string) => visits.some((a) => (a.dentist?.id ?? NOBODY) === id);
+    const known = this.setup.dentists();
+    // Added by a colleague since the list was read.
+    const unlisted = new Map(
+      visits.flatMap(({ dentist: d }) =>
+        d && !known.some((k) => k.id === d.id) ? [[d.id, { ...d, isActive: false }]] : [],
+      ),
+    );
+    const nobody = {
+      id: NOBODY,
+      name: this.i18n.instant('appointments.noDentist') as string,
+      isActive: false,
+    };
+    return [...known, ...unlisted.values(), nobody]
+      .filter((d) => d.isActive || has(d.id))
+      .map(({ id, name, isActive }) => ({
+        id,
+        name,
+        dentist: id === NOBODY ? null : { id, name },
+        short: withoutTitle(name, this.i18n),
+        color: this.setup.colorOf(id),
+        bookable: isActive || id === NOBODY,
+        ...this.laneHead(
+          id,
+          visits.filter((a) => (a.dentist?.id ?? NOBODY) === id),
+        ),
+      }));
+  });
+
+  /** Three or more side by side on a phone: a head has room for a word and an hour. */
+  protected readonly cramped = computed(
+    () => this.narrow() && this.lanes().length > 2 && !this.opened(),
+  );
+  /** Four or more: only the name, under the badge. */
+  protected readonly stacked = computed(() => this.cramped() && this.lanes().length > 3);
+
+  /** The column opened wide, its head tapped; `null` while all stand side by side. */
+  protected readonly opened = computed(
+    () => this.lanes().find((l) => l.id === this.chosenDentist()) ?? null,
+  );
+
   protected readonly columns = computed<Column[]>(() => {
     this.i18n.currentLang();
     const now = this.now();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const nowMinutes = this.nowMinutes();
     const selected = this.selected();
-    const days = this.view() === 'week' ? this.weekDays() : [selected];
-    const focus = this.focus();
+    const week = this.view() === 'week';
+    const focus = week ? this.focus() : null;
     const named = this.dentists().length > 0;
-    return days.map((date) => {
+    const lanes = this.lanes();
+    const opened = this.opened();
+    // For a button on a visit: not in the week's columns, nor in those several share on a phone.
+    const room =
+      !week &&
+      (this.wide() || !lanes.length || !!opened || (lanes.length === 2 && !this.narrow()));
+    const places: { date: Date; lane: Lane | null }[] = week
+      ? this.weekDays().map((date) => ({ date, lane: null }))
+      : lanes.length
+        ? lanes.map((lane) => ({ date: selected, lane }))
+        : [{ date: selected, lane: null }];
+    return places.map(({ date, lane }) => {
       const key = keyOf(date);
-      const items = (this.byDay().get(key) ?? []).map((a) => {
-        const start = clockToMinutes(a.time);
-        return { a, start, end: start + a.minutes };
-      });
+      const slim = !!lane && !!opened && lane.id !== opened.id;
+      const items = (this.byDay().get(key) ?? [])
+        .filter((a) => !lane || (a.dentist?.id ?? NOBODY) === lane.id)
+        .map((a) => {
+          const start = clockToMinutes(a.time);
+          const rank = named ? this.setup.rankOf(a.dentist?.id) : 0;
+          return { a, start, end: start + a.minutes, rank };
+        });
       const today = isSameDay(date, now);
       const past = date < now && !today;
-      const blocks = layoutLanes(items).map(({ item, lane, lanes }) => ({
+      const blocks = layoutLanes(items).map(({ item, lane: place, lanes: sharing }) => ({
         ...item,
-        lane,
-        lanes,
+        lane: place,
+        lanes: sharing,
         dentist: named ? (item.a.dentist?.name ?? null) : null,
+        color: named ? this.setup.colorOf(item.a.dentist?.id) : null,
         faded: this.fades(item.a, focus),
         top: (item.start - this.hours().start) * PPM,
         height: Math.max(item.a.minutes, SLOT_MINUTES) * PPM,
         purpose: this.purposeOf(item.a),
         unmarked: item.a.status === 'booked' && (past || (today && item.end <= nowMinutes)),
-        // The week's columns, and a phone's shared ones, have no room for it.
         arriving:
           this.canEdit &&
           today &&
           item.a.status === 'booked' &&
           item.start - nowMinutes <= ARRIVING_MINUTES &&
-          !this.fades(item.a, focus) &&
-          this.view() === 'day' &&
-          (lanes === 1 || this.wide()),
+          room &&
+          !slim &&
+          (sharing === 1 || this.wide()),
       }));
       return {
+        id: lane ? `${key}/${lane.id}` : key,
         date,
         key,
+        lane,
+        slim,
         today,
         selected: isSameDay(date, selected),
         weekday: this.i18n.instant(`dayShort.${JALALI_WEEKDAY_KEYS[getDay(date)]}`),
@@ -425,8 +534,9 @@ export class Schedule {
   // Don't flash an empty state while the next week's bookings are in flight.
   protected readonly dayEmpty = linkedSignal<boolean | undefined, boolean>({
     source: () => {
-      if (this.failed() || this.view() !== 'day') return false;
-      if (this.shownWeek() !== this.weekStart()) return undefined;
+      // The dentists' heads say it for each of them.
+      if (this.failed() || this.view() !== 'day' || this.lanes().length) return false;
+      if (!this.upToDate()) return undefined;
       return !this.columns()[0]?.blocks.length && !this.dayOnly().length;
     },
     computation: (empty, previous) => empty ?? previous?.value ?? false,
@@ -463,17 +573,16 @@ export class Schedule {
 
   /** Where the line for now falls, on today's column; `null` when today is not shown or the hour is off the grid. */
   protected readonly nowTop = computed(() => {
-    const now = this.now();
-    const minutes = now.getHours() * 60 + now.getMinutes();
+    const minutes = this.nowMinutes();
     const { start, end } = this.hours();
     return minutes < start || minutes > end ? null : (minutes - start) * PPM;
   });
 
   /** The free hour under the pointer, on the column it is over: what a click there books. */
-  protected readonly hover = signal<{ key: string; minutes: number; duration?: number } | null>(
+  protected readonly hover = signal<{ col: string; minutes: number; duration?: number } | null>(
     null,
   );
-  protected rangeStart?: { id: number; y: number; minutes: number; key: string };
+  protected rangeStart?: { id: number; y: number; minutes: number; col: string };
   private ignoreClick = false;
   private pressedMinute?: number;
   private touchHold?: AbortController;
@@ -484,11 +593,11 @@ export class Schedule {
   /** The visit held has moved: the click its release ends in is not a tap on it. */
   private dragged = false;
 
-  /** Where the visit being dragged would land, drawn on that day's column. */
+  /** Where the visit being dragged would land, drawn on that day's or dentist's column. */
   protected readonly landing = computed(() => {
     const drag = this.drag();
     if (!drag) return null;
-    const { a, key, minutes } = drag;
+    const { a, col, key, minutes, dentistId } = drag;
     const others = (this.byDay().get(key) ?? [])
       // One who did not come left the unit free.
       .filter((o) => o.id !== a.id && o.status !== 'missed')
@@ -500,11 +609,11 @@ export class Schedule {
       }));
     const { full, sameDentist, samePatient } = fitOf(others, minutes, a.minutes, {
       units: this.setup.units(),
-      dentistId: a.dentist?.id ?? null,
+      dentistId,
       patientId: a.patient?.id ?? null,
     });
     return {
-      key,
+      col,
       name: a.recordedName,
       time: formatPersianNumber(minutesToClock(minutes)),
       top: (minutes - this.hours().start) * PPM,
@@ -527,6 +636,18 @@ export class Schedule {
   private scrolledToNow = false;
 
   constructor() {
+    afterNextRender(() => {
+      const host = this.host.nativeElement;
+      const title = host.querySelector('pb-page-header');
+      const header = host.querySelector('.calendar-header');
+      if (!title || !header || typeof IntersectionObserver === 'undefined') return;
+      const observer = new IntersectionObserver(
+        ([entry]) => header.classList.toggle('is-stuck', !entry.isIntersecting),
+        { root: host.closest('main.page') },
+      );
+      observer.observe(title);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
     this.destroyRef.onDestroy(() => this.touchHold?.abort());
     // Every minute, and on coming back to the page: the line for now moves on,
     // and the book is read again, as others write in it too.
@@ -542,7 +663,7 @@ export class Schedule {
     // Keep the last week on screen until the next has come.
     effect(() => {
       const data = this.data();
-      if (data) {
+      if (data && !this.loading()) {
         this.shown.set(data.range);
         this.shownWeek.set(data.start);
       }
@@ -704,13 +825,16 @@ export class Schedule {
         { opacity: 1, offset: .68 },
         { translate: '0 0', opacity: 1 },
       ]);
-      const note = host.querySelector<HTMLElement>('.schedule-note');
-      if (note) play(note, [{ opacity: 0 }, { opacity: 1 }], 150);
+      for (const el of host.querySelectorAll<HTMLElement>('.schedule-note, .lanes')) {
+        play(el, [{ opacity: 0 }, { opacity: 1 }], 150);
+      }
 
       // Keep the hour rail in place while the selected day expands into the available width.
       const cols = scroll.querySelectorAll<HTMLElement>('.grid > .page-track > .col');
-      const focus = cols[next === 'week' ? index : 0];
-      if (focus && index >= 0) {
+      // A day that opens into a column a dentist grows from none of them.
+      const split = next === 'day' && cols.length > 1;
+      const focus = split || index < 0 ? undefined : cols[next === 'week' ? index : 0];
+      if (focus) {
         const width = focus.parentElement!.clientWidth;
         const slot = width / 7;
         const start = next === 'week' ? width - 6 : slot;
@@ -721,9 +845,9 @@ export class Schedule {
           { flex: '0 0 ' + start + 'px', translate: x + 'px 0' },
           { flex: '0 0 ' + end + 'px', translate: '0 0' },
         ], 55);
-        for (const col of cols) {
-          if (col !== focus) play(col, [{ opacity: 0 }, { opacity: 1 }], 80);
-        }
+      }
+      for (const col of cols) {
+        if (col !== focus) play(col, [{ opacity: 0 }, { opacity: 1 }], 80);
       }
       const margin = parseFloat(getComputedStyle(scroll).marginBlockStart);
       if (grid && gridInset) {
@@ -751,8 +875,10 @@ export class Schedule {
     this.outgoingRow = undefined;
   }
 
+  /** One dentist's column opened, or in the week their visits picked out; again, everyone's. */
   protected showDentist(id: string | null): void {
-    this.chosenDentist.set(id);
+    this.hover.set(null);
+    this.chosenDentist.update((chosen) => (chosen === id ? null : id));
   }
 
   /** The units and dentists the book is kept by; a new name shows on the visits at once. */
@@ -1022,8 +1148,8 @@ export class Schedule {
       this.touchHold = hold;
       const timer = window.setTimeout(() => {
         this.swipe = undefined;
-        this.rangeStart = { id: event.pointerId, y: event.clientY, key: col.key, minutes };
-        this.hover.set({ key: col.key, ...bookingRange(minutes, minutes, this.hours()) });
+        this.rangeStart = { id: event.pointerId, y: event.clientY, col: col.id, minutes };
+        this.hover.set({ col: col.id, ...bookingRange(minutes, minutes, this.hours()) });
       }, 360);
       hold.signal.addEventListener('abort', () => clearTimeout(timer));
       target.addEventListener(
@@ -1035,8 +1161,8 @@ export class Schedule {
       );
       return;
     }
-    this.rangeStart = { id: event.pointerId, y: event.clientY, key: col.key, minutes };
-    this.hover.set({ key: col.key, minutes });
+    this.rangeStart = { id: event.pointerId, y: event.clientY, col: col.id, minutes };
+    this.hover.set({ col: col.id, minutes });
     target.setPointerCapture(event.pointerId);
   }
 
@@ -1057,7 +1183,7 @@ export class Schedule {
     if (!range?.duration) return;
     this.ignoreClick = true;
     this.hover.set(null);
-    this.bookFromGrid(event, range.key, range.minutes, range.duration);
+    this.bookFromGrid(event, col, range.minutes, range.duration);
   }
 
   protected onPointer(event: PointerEvent, col: Column): void {
@@ -1078,13 +1204,13 @@ export class Schedule {
       const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
       const cursor = this.hours().start + Math.max(0, event.clientY - rect.top) / PPM;
       const range = bookingRange(start.minutes, cursor, this.hours());
-      this.hover.set({ key: start.key, ...range });
+      this.hover.set({ col: start.col, ...range });
       return;
     }
     const minutes = this.minutesAt(event);
     const current = this.hover();
-    if (current?.key !== col.key || current.minutes !== minutes) {
-      this.hover.set({ key: col.key, minutes });
+    if (current?.col !== col.id || current.minutes !== minutes) {
+      this.hover.set({ col: col.id, minutes });
     }
   }
 
@@ -1094,13 +1220,15 @@ export class Schedule {
     const minutes = this.pressedMinute ?? this.minutesAt(event);
     this.pressedMinute = undefined;
     this.hover.set(null);
-    this.bookFromGrid(event, col.key, minutes);
+    this.bookFromGrid(event, col, minutes);
   }
 
-  private bookFromGrid(event: MouseEvent, day: string, start: number, minutes?: number): void {
+  /** With the dentist whose column it is, or whose visits are picked out in the week. */
+  private bookFromGrid(event: MouseEvent, col: Column, start: number, minutes?: number): void {
+    const dentistId = col.lane ? col.lane.dentist?.id : this.focus()?.id;
     this.booking
       .book(
-        { day, time: minutesToClock(start), minutes, dentistId: this.focus()?.id },
+        { day: col.key, time: minutesToClock(start), minutes, dentistId },
         event.currentTarget as HTMLElement,
       )
       .subscribe();
@@ -1138,7 +1266,8 @@ export class Schedule {
 
   /**
    * A booked visit held with a mouse or pen and moved: let go, it is saved on
-   * the quarter hour it lies over; Escape leaves it where it was. A finger
+   * the quarter hour it lies over, and with the dentist whose column that is;
+   * Escape leaves it where it was. A finger
    * scrolls the book instead, and moves a visit from its sheet.
    */
   protected grab(event: PointerEvent, a: Appointment): void {
@@ -1164,21 +1293,23 @@ export class Schedule {
         if (!this.dragged && !far) return;
         this.dragged = true;
         this.hover.set(null);
-        const over = this.landingAt(e, held, a.minutes);
-        if (over) this.drag.set({ a, ...over });
+        const over = this.landingAt(e, held, a);
+        if (over) this.drag.set(over);
       });
 
     end.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((dropped) => {
       const to = this.drag();
       if (!to) return;
+      const { key: day, dentistId } = to;
       const time = minutesToClock(to.minutes);
-      if (!dropped || (to.key === a.day && time === a.time)) {
+      const stays = day === a.day && time === a.time && dentistId === (a.dentist?.id ?? null);
+      if (!dropped || stays) {
         this.drag.set(null);
         return;
       }
       // Shown in its new place at once; the reload every write brings confirms it.
       this.booking
-        .move(a, to.key, time, (restored) => this.restoreVisit(restored))
+        .move(a, { day, time, dentistId }, (restored) => this.restoreVisit(restored))
         .pipe(finalize(() => this.drag.set(null)))
         .subscribe((saved) =>
           this.shown.update((range) => ({
@@ -1243,20 +1374,63 @@ export class Schedule {
     return Math.min(Math.max(snapped, this.hours().start), this.hours().end - SLOT_MINUTES);
   }
 
-  /** The day and quarter hour under the pointer, for a visit held `held` pixels below its top. */
-  private landingAt(
-    event: PointerEvent,
-    held: number,
-    length: number,
-  ): { key: string; minutes: number } | null {
+  /**
+   * The day, dentist and quarter hour under the pointer, for a visit held
+   * `held` pixels below its top; `null` off the book, or over a dentist who
+   * takes no new visits.
+   */
+  private landingAt(event: PointerEvent, held: number, a: Appointment): Drag | null {
     const bodies = [
       ...this.host.nativeElement.querySelectorAll('.agenda > .grid > .page-track > .col'),
     ].map((el) => el.getBoundingClientRect());
     const i = bodies.findIndex((r) => event.clientX >= r.left && event.clientX < r.right);
     const col = this.columns()[i];
     if (!col) return null;
+    const dentistId = (col.lane ? col.lane.dentist : a.dentist)?.id ?? null;
+    if (col.lane && !col.lane.bookable && dentistId !== a.dentist?.id) return null;
     const minutes = this.hours().start + (event.clientY - held - bodies[i].top) / PPM;
-    return { key: col.key, minutes: landingStart(minutes, length, this.hours()) };
+    return {
+      a,
+      col: col.id,
+      key: col.key,
+      dentistId,
+      minutes: landingStart(minutes, a.minutes, this.hours()),
+    };
+  }
+
+  /** What a head says: of a dentist today, busy or free and until when; otherwise how many visits. */
+  private laneHead(
+    id: string,
+    visits: readonly Appointment[],
+  ): Pick<Lane, 'free' | 'status' | 'brief'> {
+    // Not «no visits» of a week still on its way.
+    if (!this.upToDate()) return { free: false, status: '', brief: '' };
+    if (!visits.length) {
+      // Today as well: they may not be in, and that is not «free».
+      return { free: false, status: this.i18n.instant('appointments.noVisits'), brief: '' };
+    }
+    if (id === NOBODY || !this.showingToday() || this.nowTop() === null) {
+      const count = formatPersianNumber(visits.length);
+      const status = this.i18n.instant('appointments.visitCount', { count });
+      return { free: false, status, brief: status };
+    }
+    const { busy, until } = standing(
+      visits
+        // One who did not come left the dentist free.
+        .filter((a) => a.status !== 'missed')
+        .map((a) => ({ start: clockToMinutes(a.time), end: clockToMinutes(a.time) + a.minutes })),
+      this.nowMinutes(),
+    );
+    const freeNow = this.i18n.instant('appointments.freeNow');
+    if (until === null) return { free: true, status: freeNow, brief: freeNow };
+    const time = formatPersianNumber(minutesToClock(until));
+    return {
+      free: !busy,
+      status: busy
+        ? this.i18n.instant('appointments.busyUntil', { time })
+        : this.i18n.instant('appointments.freeUntil', { time }),
+      brief: busy ? this.i18n.instant('appointments.until', { time }) : freeNow,
+    };
   }
 
   private fades(a: Appointment, focus: { id: string } | null): boolean {

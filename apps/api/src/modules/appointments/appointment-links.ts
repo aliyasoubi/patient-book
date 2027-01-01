@@ -85,6 +85,43 @@ async function heldElsewhere(
   });
 }
 
+/** Called while holding the source row lock, before archiving it or rewriting its day. */
+export async function assertNoHeldVisit(
+  manager: EntityManager,
+  where: { labCaseId: string } | { surgeryId: string },
+): Promise<void> {
+  if (await heldElsewhere(manager, where, undefined)) {
+    throw AppException.conflict(ErrorCode.SourceHasBooking);
+  }
+}
+
+/**
+ * A held case or follow-up is given a patient, by its own form: called once
+ * the patient is known to exist, while holding the source row lock. One that
+ * had no file takes the patient's, and its visit with it; a visit already
+ * someone's is never handed to another. Returns the visit linked, if any.
+ */
+export async function relinkHeldVisit(
+  manager: EntityManager,
+  where: { labCaseId: string } | { surgeryId: string },
+  from: string | null,
+  to: string | null,
+): Promise<string | null> {
+  const repo = manager.getRepository(Appointment);
+  const held = await repo.findOne({
+    where: { ...where, status: AppointmentStatus.Booked },
+    lock: { mode: 'pessimistic_write' },
+  });
+  if (!held) return null;
+  if (from || !to || (held.patientId && held.patientId !== to)) {
+    throw AppException.conflict(ErrorCode.SourceHasBooking);
+  }
+  if (held.patientId === to) return null;
+  held.patientId = to;
+  await repo.save(held);
+  return held.id;
+}
+
 async function lockLabCase(
   manager: EntityManager,
   id: string,
@@ -193,8 +230,12 @@ export async function holdFollowUp(
   surgeryId: string,
   day: Date,
   appointmentId?: string,
+  contactVersion?: number,
 ): Promise<{ owner: LinkOwner; changes: Record<string, unknown> | null }> {
   const item = await lockFollowUp(manager, surgeryId);
+  if (contactVersion !== undefined && item.version !== contactVersion) {
+    throw AppException.conflict(ErrorCode.SurgeryItemModified);
+  }
   const state = followUpState(item);
   if (
     state === 'none' ||

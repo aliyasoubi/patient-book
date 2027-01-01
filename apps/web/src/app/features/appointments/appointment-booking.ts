@@ -16,6 +16,7 @@ import {
 } from './appointment-dialog';
 import type { Appointment, AppointmentStatus } from './data/appointment.model';
 import { AppointmentService } from './data/appointment.service';
+import { AppointmentSetupService } from './data/appointment-setup.service';
 
 /** What each status change says once done. Literal keys for the i18n check. */
 const STATUS_DONE: Record<AppointmentStatus, string> = {
@@ -35,6 +36,7 @@ const STATUS_DONE: Record<AppointmentStatus, string> = {
 export class AppointmentBooking {
   private readonly dialog = inject(MatDialog);
   private readonly api = inject(AppointmentService);
+  private readonly setup = inject(AppointmentSetupService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(TranslateService);
   private readonly errors = inject(ApiErrorTranslator);
@@ -88,9 +90,13 @@ export class AppointmentBooking {
     );
   }
 
-  /** Dragged to another hour or day on the book: saved there, with the same Undo as a change made in the form. */
-  move(a: Appointment, day: string, time: string, onUndo?: (visit: Appointment) => void): Observable<Appointment> {
-    return this.api.update(a.id, { day, time, expectedVersion: a.version }).pipe(
+  /** Dragged to another hour, day or dentist on the book: saved there, with the same Undo as a change made in the form. */
+  move(
+    a: Appointment,
+    to: { day: string; time: string; dentistId?: string | null },
+    onUndo?: (visit: Appointment) => void,
+  ): Observable<Appointment> {
+    return this.api.update(a.id, { ...to, expectedVersion: a.version }).pipe(
       tap((saved) => this.saved(saved, a, onUndo)),
       catchError((error: unknown) => {
         this.failed(error);
@@ -142,14 +148,25 @@ export class AppointmentBooking {
   private saved(a: Appointment, before: Appointment | null, onUndo?: (visit: Appointment) => void): void {
     this.changed.next();
     const sameHour = before?.day === a.day && before.time === a.time;
+    const handed = !!before && !!a.dentist && a.dentist.id !== before.dentist?.id;
     const done = !before
       ? 'appointments.bookedDone'
-      : sameHour
-        ? 'appointments.changedDone'
-        : 'appointments.movedDone';
+      : handed
+        ? 'appointments.handedDone'
+        : sameHour
+          ? 'appointments.changedDone'
+          : 'appointments.movedDone';
+    // One switched off takes no visit back: no Undo that would only be refused.
+    const gone =
+      a.dentist?.id !== before?.dentist?.id &&
+      this.setup.dentists().some((d) => d.id === before?.dentist?.id && !d.isActive);
     const ref = this.toast.success(
-      this.i18n.instant(done, { name: a.recordedName, when: this.when(a) }),
-      { action: this.i18n.instant('appointments.undo') },
+      this.i18n.instant(done, {
+        name: a.recordedName,
+        when: this.when(a),
+        dentist: a.dentist?.name,
+      }),
+      gone ? {} : { action: this.i18n.instant('appointments.undo') },
     );
     ref.onAction().subscribe(() => {
       const undo: Observable<unknown> = before
