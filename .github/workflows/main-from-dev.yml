@@ -1,0 +1,24 @@
+name: Main from dev
+
+# main is what runs at the clinic, so it only takes dev. A ruleset can require
+# a pull request but not say where from; it requires this check instead.
+# `edited` covers a pull request whose base is changed to main later.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  from-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          FROM: ${{ github.event.pull_request.head.repo.full_name }}:${{ github.head_ref }}
+        run: |
+          if [[ "$FROM" != "$GITHUB_REPOSITORY:dev" ]]; then
+            echo "::error::main only takes pull requests from dev; change this one's base to dev"
+            exit 1
+          fi
