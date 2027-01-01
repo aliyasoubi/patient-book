@@ -13,7 +13,7 @@
   }
 }
 
-.schedule-note + .calendar-scroll {
+.calendar-header + .calendar-scroll {
   --hint-spacing-shift: 6px;
 
   @media (max-width: 560px) {
@@ -72,20 +72,84 @@
   pointer-events: none;
 }
 
+.calendar-header {
+  display: contents;
+}
+
+@mixin sticky-calendar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  background: var(--pb-canvas);
+  padding-block: var(--pb-space-2);
+  margin-block: calc(-1 * var(--pb-space-2));
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    block-size: 16px;
+    pointer-events: none;
+    background: linear-gradient(var(--scroll-shadow-color), transparent);
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 220ms var(--pb-ease-standard);
+    }
+  }
+}
+
+@include page-fit.flowing {
+  .calendar-header[data-view='day'] {
+    .schedule-note {
+      max-block-size: 20dvh;
+    }
+
+    @media (min-height: 501px) {
+      @include sticky-calendar;
+      display: flex;
+      flex-direction: column;
+      gap: var(--pb-space-2);
+
+      &.is-stuck::after {
+        opacity: 1;
+      }
+    }
+
+    // In landscape let the days scroll away so the hours still have room.
+    @media (max-height: 500px) {
+      .schedule-note {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 5;
+        background: var(--pb-canvas);
+        padding-block: var(--pb-space-2);
+        margin-block: calc(-1 * var(--pb-space-2));
+
+        @media (prefers-reduced-motion: no-preference) {
+          transition: box-shadow 220ms var(--pb-ease-standard);
+        }
+      }
+
+      &.is-stuck .schedule-note {
+        box-shadow: 0 10px 16px -10px var(--scroll-shadow-color);
+      }
+    }
+  }
+}
+
 .pinned {
   position: relative;
 
-  /* Where the whole page scrolls, on the page's own ground: the book passes
-     under it and not around its corners. */
   @include page-fit.flowing {
-    --pinned-gap: var(--pb-space-2);
-
-    position: sticky;
-    z-index: 5;
-    inset-block-start: 0;
-    margin-block-start: calc(-1 * var(--pinned-gap));
-    padding-block-start: var(--pinned-gap);
-    background: var(--pb-canvas);
+    &[data-view='week'] {
+      position: sticky;
+      z-index: 5;
+      inset-block-start: 0;
+      margin-block-start: calc(-1 * var(--pb-space-2));
+      padding-block-start: var(--pb-space-2);
+      background: var(--pb-canvas);
+    }
   }
 
   .strip-window,
