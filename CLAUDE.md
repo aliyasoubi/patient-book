@@ -82,14 +82,22 @@ npm run i18n:check    # also rejects hard-coded Persian text in .ts/.html
 npm run icons:check   # a new Material Symbol needs `npm run icons:build --workspace=web`
 ```
 
+## Branches
+
+Work goes on a branch cut from `dev` and into `dev` by pull request. `main`
+only takes a pull request from `dev`, and **merging it deploys to the
+clinic**. Neither can be pushed to directly. Commit subjects choose the
+version, so prefix them: `feat:` minor, `fix:` patch, `feat!:`/`fix!:` major.
+
 ## Releases
 
 A release is a tag `vMAJOR.MINOR.PATCH` on `main`, published as a GitHub
 Release. The tag is the version; nothing in the repo is bumped for it, and
 the `package.json` versions mean nothing. MAJOR when migrations drop, rename
 or rewrite stored data, MINOR for something new staff can do, PATCH for
-fixes only. The Release workflow on GitHub makes one (pushing the tag does
-too) and the Deploy workflow ships one by name; on the server that is
+fixes only. Merging `dev` into `main` makes and ships one, except a MAJOR,
+which waits for the Deploy workflow; that ships any release by name, and on
+the server it is
 `./ops/deploy/ship.sh v1.4.0` (`ops/deploy/README.md`, "Releases").
 
 ## Conventions that bite

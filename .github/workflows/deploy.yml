@@ -1,11 +1,17 @@
 name: Deploy
+# Release looks for this name to tell whether a major version has been shipped.
+run-name: Deploy ${{ inputs.version }}
 
-# Manual only, on purpose: this ships to a live server holding real patient
-# records for one clinic. CI (ci.yml) already gates every push with tests,
-# migrations, and e2e; this workflow is the separate, deliberate "go" button
-# a human presses for one release, by name. Rolling back is the same button
-# with the release before.
+# Ships one release, by name, to a live server holding real patient records.
+# Release (release.yml) calls it after dev is merged into main. By hand it is
+# the button for a rollback (the release before) and for a major release,
+# which is never shipped by itself.
 on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       version:

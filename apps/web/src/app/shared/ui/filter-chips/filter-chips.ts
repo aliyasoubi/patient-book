@@ -9,6 +9,8 @@ export interface FilterChipOption {
   value: string;
   label: string;
   icon?: string;
+  /** A colour of its own, as a CSS value: a dot before the label, and the chip's tint once chosen. */
+  color?: string;
   /** Resolve `label` as an i18n key. Dynamic API-provided labels leave this false. */
   translate?: boolean;
 }
@@ -36,6 +38,8 @@ export interface FilterChipOption {
           type="button"
           class="chip"
           [class.is-on]="isSelected(option.value)"
+          [style.--pb-brand]="option.color"
+          [style.--pb-brand-strong]="option.color"
           [attr.aria-pressed]="isSelected(option.value)"
           (click)="toggle(option.value)"
         >
@@ -49,6 +53,8 @@ export interface FilterChipOption {
                   <mat-icon>{{ option.icon }}</mat-icon>
                 }
               </span>
+            } @else if (option.color) {
+              <span class="chip__icon chip__dot"></span>
             }
           </span>
           <span class="chip__label">{{
@@ -151,6 +157,13 @@ export interface FilterChipOption {
         font-size: 16px;
         font-variation-settings: 'wght' 300;
       }
+    }
+
+    .chip__dot {
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 999px;
+      background: var(--pb-brand);
     }
 
     /* A chip with no icon makes room for its check only when chosen. */

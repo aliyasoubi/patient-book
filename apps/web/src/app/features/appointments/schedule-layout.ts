@@ -74,12 +74,15 @@ export interface Placed<T> {
  * Side by side where visits overlap, full width where they do not. Visits
  * that touch one another, directly or through a third, form a group; each
  * takes the first column free at its start, and every visit in the group is
- * as narrow as the group's busiest moment needs.
+ * as narrow as the group's busiest moment needs. Of those that start at the
+ * same minute the lower `rank` goes first.
  */
-export function layoutLanes<T extends { start: number; end: number }>(
+export function layoutLanes<T extends { start: number; end: number; rank?: number }>(
   items: readonly T[],
 ): Placed<T>[] {
-  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
+  const sorted = [...items].sort(
+    (a, b) => a.start - b.start || (a.rank ?? 0) - (b.rank ?? 0) || b.end - a.end,
+  );
   const placed: Placed<T>[] = [];
   let group: Placed<T>[] = [];
   let laneEnds: number[] = [];
@@ -117,6 +120,28 @@ export function landingStart(
   const snap = (m: number, round: (n: number) => number) => round(m / SLOT_MINUTES) * SLOT_MINUTES;
   const latest = snap(hours.end - length, Math.floor);
   return Math.max(hours.start, Math.min(snap(minutes, Math.round), latest));
+}
+
+/**
+ * How a dentist stands at `now`, by the book: with someone until their visits
+ * next leave a gap — one that starts as another ends leaves none — or free
+ * until the next one; `until` is `null` with no more to come.
+ */
+export function standing(
+  visits: readonly { start: number; end: number }[],
+  now: number,
+): { busy: boolean; until: number | null } {
+  let until = now;
+  let next: number | null = null;
+  for (const v of [...visits].sort((a, b) => a.start - b.start)) {
+    if (v.end <= now) continue;
+    if (v.start > until) {
+      next = v.start;
+      break;
+    }
+    until = Math.max(until, v.end);
+  }
+  return until > now ? { busy: true, until } : { busy: false, until: next };
 }
 
 /** A visit on the day, as another is weighed against it. */

@@ -299,7 +299,7 @@ export class AppointmentDialog {
     const own = this.original()?.dentist;
     const offered = this.setup.dentists().filter((d) => d.isActive || d.id === own?.id);
     return offered.length > 1 || own
-      ? offered.map((d) => ({ value: d.id, label: d.name }))
+      ? offered.map((d) => ({ value: d.id, label: d.name, color: this.setup.colorOf(d.id) }))
       : [];
   });
 

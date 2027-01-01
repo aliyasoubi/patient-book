@@ -1,12 +1,22 @@
 name: Release
 
 # Makes a release of what is on main: the next version number, its tag, and a
-# GitHub Release listing the pull requests merged since the last one. It ships
-# nothing; that stays a separate, deliberate press of Deploy (deploy.yml).
+# GitHub Release listing the pull requests merged since the last one.
 #
-# A tag pushed by hand (`git push origin v1.5.0`) goes through the same checks
-# and gets its GitHub Release too.
+# Merging dev into main does it all: once CI passes on main, the commit
+# subjects since the last release choose the number (a `!` as in `feat!:` is
+# major, `feat:` minor, anything else patch; only ci/docs/test commits make no
+# release) and it is deployed. A major release is published but not deployed:
+# its migrations change stored data, so a person presses Deploy (deploy.yml).
+#
+# Run by hand, or for a tag pushed by hand (`git push origin v1.5.0`), it goes
+# through the same checks and publishes, and ships nothing.
 on:
+  # Read from the default branch, which therefore has to stay main.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       bump:
@@ -17,26 +27,37 @@ on:
   push:
     tags: ["v*"]
 
-# Two at once would both work out the same next number.
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 permissions:
   contents: write
   checks: read
+  actions: read
 
 jobs:
   release:
+    # A pull request's CI run ends here too; only a push to main counts.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success')
+    # Two at once would both work out the same next number.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      ship: ${{ steps.publish.outputs.ship }}
     steps:
       # All of it: the last release and what came after are read from history.
+      # After CI, exactly the commit it passed on, not whatever main is by now.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
       - name: Check and publish the release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           BUMP: ${{ inputs.bump }}
@@ -59,8 +80,27 @@ jobs:
             grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' |
             grep -vxF "$pushed" | sort -V | tail -n 1)"
           [[ -n "$last" ]] || fail "found no release to count from"
-          [[ "$(git rev-list --count "$last..$sha")" -gt 0 ]] ||
+          if [[ "$(git rev-list --count "$last..$sha")" -eq 0 ]]; then
+            # A newer merge can have been released, with this one in it, first.
+            [[ "$GITHUB_EVENT_NAME" != workflow_run ]] || exit 0
             fail "nothing has been merged since $last"
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            subjects="$(git log --no-merges --format=%s "$last..$sha")"
+            bodies="$(git log --no-merges --format=%b "$last..$sha")"
+            if ! grep -qvE '^(ci|docs|test)(\([^)]*\))?: ' <<<"$subjects"; then
+              echo "Only ci, docs or test changes since $last: no release." >>"$GITHUB_STEP_SUMMARY"
+              exit 0
+            elif grep -qE '^[a-z]+(\([^)]*\))?!: ' <<<"$subjects" ||
+              grep -qE '^BREAKING[ -]CHANGE: ' <<<"$bodies"; then
+              BUMP=major
+            elif grep -qE '^feat(\([^)]*\))?: ' <<<"$subjects"; then
+              BUMP=minor
+            else
+              BUMP=patch
+            fi
+          fi
 
           IFS=. read -r major minor patch <<<"${last#v}"
           next_major="v$((major + 1)).0.0"
@@ -93,5 +133,32 @@ jobs:
 
           url="$(gh release create "$version" --target "$sha" --title "$version" \
             --generate-notes --notes-start-tag "$last")"
-          echo "Published [$version]($url). To ship it: Actions → Deploy → Run workflow, \`$version\`." \
-            >>"$GITHUB_STEP_SUMMARY"
+          # A fix on top of a major release nobody has shipped yet would take
+          # its migrations along, so it waits for the button too. v1 was live
+          # before this check.
+          ship=""
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$BUMP" != major ]]; then
+            ship=yes
+            if ((major > 1)); then
+              ship="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?event=workflow_dispatch&status=success&per_page=100" \
+                --jq "[.workflow_runs[].display_title | select(startswith(\"Deploy v$major.\"))] | first // empty")"
+            fi
+          fi
+          if [[ -n "$ship" ]]; then
+            echo "ship=$version" >>"$GITHUB_OUTPUT"
+            echo "Published [$version]($url); deploying it now." >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "Published [$version]($url). To ship it: Actions → Deploy → Run workflow, \`$version\`." \
+              >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy:
+    needs: release
+    if: needs.release.outputs.ship != ''
+    permissions:
+      contents: read
+      checks: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      version: ${{ needs.release.outputs.ship }}
+    secrets: inherit

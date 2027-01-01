@@ -147,6 +147,7 @@ export class AppointmentSetupController {
         .findOneByOrFail({ id: APPOINTMENT_SETTINGS_ID }),
       manager.getRepository(Dentist).find({
         select: { id: true, name: true, isActive: true },
+        // A dentist's colour in the web app goes by their place here: new ones must come last.
         order: { createdAt: 'ASC', name: 'ASC' },
       }),
     ]);

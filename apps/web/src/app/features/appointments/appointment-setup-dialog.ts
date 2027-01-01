@@ -8,6 +8,7 @@ import { PbButton, PbIconButton, PbSegmentedButton, PbSwitch } from '../../share
 import type { SegmentOption } from '../../shared/ui';
 import type { Dentist } from './data/appointment.model';
 import { AppointmentSetupService } from './data/appointment-setup.service';
+import { DentistMark } from './dentist-mark';
 import { DentistNameDialog } from './dentist-name-dialog';
 
 /** The counts offered at a tap; a clinic already set higher keeps its own beside them. */
@@ -22,6 +23,7 @@ const UNITS = [1, 2, 3, 4, 5, 6];
   selector: 'pb-appointment-setup-dialog',
   standalone: true,
   imports: [
+    DentistMark,
     ScrollEdges,
     MatDialogModule,
     TranslatePipe,
@@ -51,6 +53,7 @@ const UNITS = [1, 2, 3, 4, 5, 6];
         <ul class="dentists">
           @for (d of setup.dentists(); track d.id) {
             <li class="dentists__item" [class.is-off]="!d.isActive">
+              <pb-dentist-mark [dentist]="d" />
               <span class="dentists__name">{{ d.name }}</span>
               <pb-switch
                 [checked]="d.isActive"

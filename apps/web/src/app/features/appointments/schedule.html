@@ -44,49 +44,29 @@
             "
           />
           <span class="nav__spacer"></span>
-          @if (dentists().length) {
-            <button
-              type="button"
+          <!-- In the day each dentist has a column, and its head does this. -->
+          @if (view() === 'week' && dentists().length) {
+            <div
               class="whose"
-              [class.is-active]="!!focus()"
-              [matMenuTriggerFor]="whoseMenu"
-              [attr.aria-label]="
-                'appointments.whoseAria'
-                  | translate: { name: focus()?.name ?? ('appointments.allDentists' | translate) }
-              "
+              [class.is-many]="dentists().length > 3"
+              role="group"
+              [attr.aria-label]="'appointments.dentists' | translate"
             >
-              <pb-icon name="user" [size]="18" />
-              <span class="whose__name">{{
-                focus()?.name ?? ('appointments.allDentists' | translate)
-              }}</span>
-              <pb-icon class="whose__chevron" name="chevron-down" [size]="16" />
-            </button>
-            <mat-menu #whoseMenu="matMenu">
-              <button
-                mat-menu-item
-                type="button"
-                role="menuitemradio"
-                [attr.aria-checked]="!focus()"
-                (click)="showDentist(null)"
-              >
-                <mat-icon aria-hidden="true">{{ focus() ? 'group' : 'check' }}</mat-icon>
-                <span>{{ 'appointments.allDentists' | translate }}</span>
-              </button>
               @for (d of dentists(); track d.id) {
                 <button
-                  mat-menu-item
                   type="button"
-                  role="menuitemradio"
-                  [attr.aria-checked]="focus()?.id === d.id"
+                  class="whose__one"
+                  [class.is-off]="focus() && focus()?.id !== d.id"
+                  [attr.aria-pressed]="focus()?.id === d.id"
+                  [attr.aria-label]="'appointments.whoseAria' | translate: { name: d.name }"
+                  [attr.title]="d.name"
                   (click)="showDentist(d.id)"
                 >
-                  <mat-icon aria-hidden="true">{{
-                    focus()?.id === d.id ? 'check' : 'person'
-                  }}</mat-icon>
-                  <span>{{ d.name }}</span>
+                  <pb-dentist-mark [dentist]="d" />
+                  <span class="whose__name">{{ d.name }}</span>
                 </button>
               }
-            </mat-menu>
+            </div>
           }
           <pb-button
             variant="stroked"
@@ -190,7 +170,7 @@
       <pb-load-error [message]="'appointments.loadFailed' | translate" (retry)="reload()" />
     }
 
-    <div class="schedule-note">
+    <div class="schedule-note" [class.is-last]="!lanes().length">
       @if (dayOnly().length) {
         <section
           class="day-only"
@@ -233,6 +213,50 @@
         </p>
       }
     </div>
+
+    <!-- A head over each dentist's column: who, whether they are free, and the way to open it. -->
+    @if (lanes().length) {
+      <div
+        class="lanes"
+        role="group"
+        animate.enter="fade-in"
+        [class.is-stacked]="stacked()"
+        [attr.aria-label]="'appointments.dentists' | translate"
+      >
+        <span class="lanes__gutter">
+          @if (opened()) {
+            <button
+              type="button"
+              class="lanes__all"
+              animate.enter="fade-in"
+              [attr.aria-label]="'appointments.allDentists' | translate"
+              (click)="showDentist(null)"
+            >
+              {{ 'appointments.everyone' | translate }}
+            </button>
+          }
+        </span>
+        @for (lane of lanes(); track lane.id) {
+          <button
+            type="button"
+            class="lane"
+            [class.is-slim]="opened() && opened()?.id !== lane.id"
+            [style.--dentist]="lane.color"
+            [attr.aria-pressed]="opened()?.id === lane.id"
+            [attr.aria-label]="
+              lane.status ? lane.name + ('list.separator' | translate) + lane.status : lane.name
+            "
+            (click)="showDentist(lane.id)"
+          >
+            <pb-dentist-mark [dentist]="lane.dentist" [free]="lane.free" />
+            <span class="lane__text">
+              <strong>{{ narrow() ? lane.short : lane.name }}</strong>
+              <small>{{ cramped() ? lane.brief : lane.status }}</small>
+            </span>
+          </button>
+        }
+      </div>
+    }
   </div>
   @if (view() === 'week') {
     <div class="heads" (pointerdown)="startWeekSwipe($event)" (pointerup)="finishWeekSwipe($event)">
@@ -278,11 +302,26 @@
         </div>
 
         <div class="page-track">
-          @for (col of columns(); track col.key) {
-            <div class="col" [class.is-today]="col.today">
-              <!-- A free hour, clicked, is booked. Off the tab order: from the
-               keyboard, «نوبت جدید» books, with the hour picked in its form. -->
-              @if (canEdit) {
+          @for (col of columns(); track col.id) {
+            <div
+              class="col"
+              [class.is-today]="col.today"
+              [class.is-lane]="col.lane"
+              [class.is-slim]="col.slim"
+              [style.--dentist]="col.lane?.color"
+            >
+              @if (col.slim && col.lane; as lane) {
+                <!-- All of the strip is its head's button, for a pointer. -->
+                <button
+                  type="button"
+                  class="col__open"
+                  tabindex="-1"
+                  [attr.aria-label]="'appointments.whoseAria' | translate: { name: lane.name }"
+                  (click)="showDentist(lane.id)"
+                ></button>
+              } @else if (canEdit && (!col.lane || col.lane.bookable)) {
+                <!-- A free hour, clicked, is booked. Off the tab order: from the
+                 keyboard, «نوبت جدید» books, with the hour picked in its form. -->
                 <button
                   type="button"
                   class="col__book"
@@ -298,7 +337,7 @@
                 ></button>
               }
               @if (hover(); as h) {
-                @if (h.key === col.key) {
+                @if (h.col === col.id) {
                   <span
                     class="ghost"
                     [class.is-selecting]="h.duration"
@@ -327,6 +366,8 @@
                   animate.enter="appt--in"
                   [attr.data-status]="b.a.status"
                   [attr.data-kind]="b.purpose?.kind ?? 'visit'"
+                  [attr.inert]="col.slim ? '' : null"
+                  [class.is-owned]="b.color"
                   [class.is-short]="b.height < roomy"
                   [class.is-shared]="b.lanes > 1"
                   [class.is-unmarked]="b.unmarked"
@@ -337,13 +378,14 @@
                   [style.height.px]="b.height"
                   [style.--lane]="b.lane"
                   [style.--lanes]="b.lanes"
+                  [style.--dentist]="b.color"
                   [attr.aria-label]="blockLabel(b)"
                   (pointerdown)="grab($event, b.a)"
                   (click)="open(b.a, $event)"
                 >
                   <span class="appt__time">
                     {{ faNum(b.a.time) }}
-                    @if (b.a.status === 'arrived') {
+                    @if (b.a.status === 'arrived' && !b.color) {
                       <pb-icon name="circle-check" [size]="14" />
                     } @else if (b.a.status === 'missed') {
                       <pb-icon name="calendar-x" [size]="14" />
@@ -355,7 +397,10 @@
                     }
                   </span>
                   <strong class="appt__name">{{ b.a.recordedName }}</strong>
-                  @if (b.purpose || b.a.reason || b.dentist) {
+                  @if (b.a.status === 'arrived' && b.color) {
+                    <pb-icon class="appt__came" name="check" [size]="11" [stroke]="3" />
+                  }
+                  @if (b.purpose || b.a.reason || (b.dentist && !col.lane)) {
                     <span class="appt__meta">
                       @if (b.purpose; as p) {
                         <pb-icon [name]="p.icon" [size]="13" />
@@ -363,7 +408,7 @@
                       @if (b.purpose?.label || b.a.reason; as what) {
                         <span class="appt__what">{{ what }}</span>
                       }
-                      @if (b.dentist) {
+                      @if (b.dentist && !col.lane) {
                         <span class="appt__dentist">{{ b.dentist }}</span>
                       }
                     </span>
@@ -390,7 +435,7 @@
               }
 
               @if (landing(); as l) {
-                @if (l.key === col.key) {
+                @if (l.col === col.id) {
                   <span
                     class="landing"
                     aria-hidden="true"

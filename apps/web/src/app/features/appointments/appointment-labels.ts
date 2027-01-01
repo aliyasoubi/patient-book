@@ -36,6 +36,14 @@ export function followUpPurpose(kind: SurgeryKind | string, i18n: TranslateServi
   };
 }
 
+/** «رضایی» of «دکتر رضایی»: what tells dentists apart where there is room for one word. */
+export function withoutTitle(name: string, i18n: TranslateService): string {
+  const titles = (i18n.instant('appointments.dentistTitles') as string).split(' ');
+  const words = name.trim().split(/\s+/);
+  while (words.length > 1 && titles.includes(words[0])) words.shift();
+  return words.join(' ');
+}
+
 /** Literal keys, so the i18n check sees every one. */
 export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
   booked: 'appointmentStatus.booked',
